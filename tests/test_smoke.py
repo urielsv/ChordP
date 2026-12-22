@@ -8,7 +8,6 @@ from hypothesis import given
 from hypothesis import strategies as st
 from hypothesis.extra.numpy import arrays
 
-
 PACKAGES = [
     "chordp",
     "chordp.dsp",
