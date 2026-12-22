@@ -14,3 +14,6 @@ data/
 *.wav
 *.flac
 *.mp3
+
+# Written by commits.yml for the strict PR-title hook.
+.pr-title
