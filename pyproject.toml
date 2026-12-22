@@ -15,6 +15,7 @@ dependencies = [
 dev = [
     "hypothesis>=6.177.3",
     "pre-commit>=4.7.0",
+    "pyright>=1.1.414",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]
@@ -40,3 +41,12 @@ force-exclude = true
 [tool.ruff.lint]
 # D (docstrings) is off on purpose: long explanations live in docs/learn/.
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "NPY", "RUF", "PT"]
+
+[tool.pyright]
+# No include list: every first-party directory (including a future scripts/) is checked.
+# Pyright's default excludes already skip hidden directories (.agents, .venv).
+pythonVersion = "3.12"
+# Standard elsewhere: third-party stubs (librosa, plotly) are incomplete.
+typeCheckingMode = "standard"
+# The core must be fully typed.
+strict = ["src/chordp"]
