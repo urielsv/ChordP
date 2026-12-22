@@ -44,9 +44,11 @@ Límite: un import dinámico (`importlib.import_module("librosa")`) no lo detect
 
 ### pytest + hypothesis: propiedades en vez de ejemplos
 
-Un test de ejemplo dice "para esta entrada, esta salida". Un test de propiedad dice "para *cualquier* entrada válida, esto se cumple". El primer test del repo es de este tipo:
+Un test de ejemplo dice "para esta entrada, esta salida". Un test de propiedad dice "para *cualquier* entrada válida, esto se cumple". El test de propiedades del repo dice:
 
-$$\mathrm{IFFT}(\mathrm{FFT}(x)) = x \quad \text{para toda señal real } x \text{ de 1 a 256 muestras en } [-1, 1]$$
+$$\left|\mathrm{IFFT}(\mathrm{FFT}(x))_n - x_n\right| \le 10^{-12} \quad \text{para toda señal real } x \text{ de 1 a 256 muestras en } [-1, 1]$$
+
+No es una igualdad exacta: en float64 la ida y vuelta deja errores de redondeo del orden de $10^{-16}$. El experimento 4 muestra qué pasa si se exige igualdad.
 
 hypothesis genera las señales y, si una falla, la achica hasta el caso mínimo que sigue fallando (*shrinking*). Hay dos perfiles:
 
@@ -91,7 +93,7 @@ Cada doc sigue la misma plantilla: el problema que resuelve en el proyecto, la i
 
 | Regla | Dónde vive |
 |---|---|
-| Versiones fijas | [`uv.lock`](../../uv.lock), [`.python-version`](../../.python-version), dependencias en [`pyproject.toml:1`](../../pyproject.toml#L1) |
+| Versiones fijas | [`uv.lock`](../../uv.lock), [`.python-version`](../../.python-version), dependencias en [`pyproject.toml:10`](../../pyproject.toml#L10) |
 | Reglas de ruff | [`pyproject.toml:35`](../../pyproject.toml#L35) |
 | pyright strict en el núcleo | [`pyproject.toml:46`](../../pyproject.toml#L46) |
 | Frontera del núcleo | [`pyproject.toml:55`](../../pyproject.toml#L55) |
@@ -132,13 +134,14 @@ mv tests/test_smoke.py.bak tests/test_smoke.py
 Qué observar:
 
 1. `chordp is not allowed to import librosa`.
-2. Errores `reportMissingParameterType` solo en el archivo de `src/chordp`.
+2. Siete errores (`reportMissingParameterType`, `reportUnknownParameterType`, `reportUnknownVariableType`), todos en el archivo de `src/chordp`, ninguno en `tests/`.
 3. `[Bad commit message] >> agregué cosas`.
 4. El test falla con una señal como `x=array([0., 1., 1., ...])` y `Max relative difference among violations: inf`. hypothesis la achicó hasta valores simples (*shrinking*). La causa es la muestra en `0.`: la ida y vuelta por la FFT devuelve algo del orden de $10^{-16}$ en su lugar, y frente a un valor exacto de cero cualquier error relativo es infinito. Por eso los tests numéricos necesitan una tolerancia **absoluta** además de la relativa. Esta idea vuelve en la fase 1, al comparar la STFT propia contra librosa.
 
 ## Errores comunes y límites
 
 - **Olvidar `uv run pre-commit install`** en un clon nuevo: los hooks no corren y te enterás en CI.
+- **Instalar los hooks desde un worktree**: los worktrees comparten `.git/hooks`, y el hook apunta al `.venv` del worktree donde lo instalaste. Si borrás ese worktree, los hooks dejan de andar en todos. Instalalos desde el clon principal (`~/Developer/ChordP`).
 - **Cambiar `pyproject.toml` sin `uv lock`**: CI falla en `uv sync --locked`. Usá `uv add` y `uv remove`, que actualizan los dos archivos.
 - **Un hook "falla" porque arregló archivos**: ruff los reescribió. Revisá el diff, `git add` y volvé a commitear.
 - **Merge de `main` dentro de la rama**: el commit se acepta, pero preferí `git rebase origin/main` para un historial limpio.

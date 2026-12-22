@@ -1,6 +1,6 @@
 # AGENTS.md
 
-ChordP is a learning project: the owner builds a guitar voicing detector to learn DSP, MIR and guitar physics. Learning comes first, the working detector second. `docs/BRIEF.md` (Spanish) holds the initial decisions and the roadmap; read the sections that touch your task before starting it.
+ChordP is a learning project: the owner builds a guitar voicing detector to learn DSP, MIR and guitar physics. Learning comes first, the working detector second. `docs/BRIEF.md` (Spanish) holds the initial decisions. Read it before starting a phase (§8 roadmap), a feat in a new area (§2 pipeline, §2.1 tuning model, §3 stack) or a learning doc (§5 template).
 
 ## Rules
 
@@ -13,15 +13,17 @@ ChordP is a learning project: the owner builds a guitar voicing detector to lear
 
 ## Workflow
 
+A phase starts only after the previous one is closed: `grill-me` with the owner, then `to-spec` (parent issue) and `to-tickets` (sub-issues with blocking edges). Use `triage` to move issues through the labels; work only on tickets labelled `ready-for-agent` whose blockers are closed.
+
 One issue per ticket, one branch per ticket, one PR per branch.
 
 1. Branch from `main`: `feat/<issue>-<slug>`, `fix/...`, `docs/...`, `chore/...`, `ci/...`.
 2. Implement with the `implement` skill (red test first, via `tdd`).
 3. Review with the `code-review` skill; commit fixes on top. `fixup!` commits are fine inside a PR.
 4. Open the PR with the `pr` skill, `Closes #<issue>` in the body.
-5. Merge only after the owner approves in the conversation: `gh pr merge <n> --squash --auto`. Then update the owner's local `main` (`git pull --ff-only` in `~/Developer/ChordP`).
+5. Merge only after the owner approves in the conversation: `gh pr merge <n> --squash --auto`. Once `gh pr view <n> --json state` reports `MERGED`, update the owner's local `main` with `git pull --ff-only` in `~/Developer/ChordP` (owner's request).
 
-Commits and PR titles follow Conventional Commits: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `chore`, `ci`, `build`, optional scope (`feat(dsp): own STFT with Hann window`). The PR title becomes the squash commit on `main`, so CI checks it strictly. `main` is protected by the `protect-main` ruleset (`.github/rulesets/`): every change goes through a PR with `checks` and `commits` green.
+Commits and PR titles follow Conventional Commits: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `chore`, `ci`, `build`, optional scope (`feat(dsp): own STFT with Hann window`). The PR title becomes the squash commit on `main`, so CI checks it strictly.
 
 ## Commands
 
@@ -33,7 +35,7 @@ uv run ruff check
 uv run ruff format --check
 uv run pyright
 uv run lint-imports
-uv run python -m debugger     # from Phase 1
+uv run python -m debugger     # Phase 1; fails until the debugger exists
 ```
 
 ## Definition of Done (per feat)
@@ -55,4 +57,4 @@ The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready
 
 ### Domain docs
 
-Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. Learning docs live in `docs/learn/`. See `docs/agents/domain.md`.
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.

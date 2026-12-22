@@ -36,7 +36,7 @@ _Avoid_: shape, grip, tab
 ## Tuning
 
 **Cents**:
-Deviation of a measured frequency from its equal-temperament **Note**: $1200\log_2(f/f_{ET})$. 100 cents is one semitone.
+Unit of pitch deviation: 1/100 of an equal-temperament semitone. A frequency $f$ deviates $1200\log_2(f/f_{ET})$ cents from its **Note**.
 _ES_: cents
 
 **Global offset**:
@@ -77,6 +77,7 @@ _ES_: doc de aprendizaje
 **Synthetic bench**:
 Seeded synthetic guitar audio (Karplus-Strong) with exact ground truth, used to test and measure the pipeline.
 _ES_: banco sintético
+_Avoid_: test bench, synthetic dataset
 
 **Phase**:
 One row of the roadmap in `docs/BRIEF.md` §8, specified as a parent issue with its tickets.
