@@ -9,7 +9,7 @@ build/
 *.egg-info/
 .DS_Store
 
-# Audio and datasets are never committed (see AGENTS.md).
+# Audio and datasets are never committed (see docs/BRIEF.md section 3.4).
 data/
 *.wav
 *.flac

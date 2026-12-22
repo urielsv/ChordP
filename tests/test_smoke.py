@@ -9,7 +9,20 @@ from hypothesis import strategies as st
 from hypothesis.extra.numpy import arrays
 
 
-@pytest.mark.parametrize("name", ["chordp", "reference", "debugger"])
+PACKAGES = [
+    "chordp",
+    "chordp.dsp",
+    "chordp.pitch",
+    "chordp.tuning",
+    "chordp.theory",
+    "chordp.fretboard",
+    "chordp.synth",
+    "reference",
+    "debugger",
+]
+
+
+@pytest.mark.parametrize("name", PACKAGES)
 def test_package_is_importable(name: str) -> None:
     importlib.import_module(name)
 

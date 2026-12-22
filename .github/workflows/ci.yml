@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: pytest
+  checks:
+    name: checks
     runs-on: ubuntu-latest
     env:
       HYPOTHESIS_PROFILE: ci
@@ -23,5 +23,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-      - run: uv sync --locked
-      - run: uv run pytest
+      - name: Install (fails on a stale uv.lock)
+        run: uv sync --locked
+      - name: pytest
+        run: uv run pytest
