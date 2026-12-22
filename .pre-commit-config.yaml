@@ -19,12 +19,23 @@ repos:
         # ruff format also formats Python code blocks in Markdown (CI checks them too).
         types_or: [python, pyi, markdown]
         require_serial: true
-  # Single source of truth for allowed types: CI runs this same hook (see commits.yml).
+  # Single source of truth for allowed types: CI runs these same hooks (see commits.yml).
+  # Keep both type lists equal.
   - repo: https://github.com/compilerla/conventional-pre-commit
     rev: v4.5.0
     hooks:
+      # Every commit, locally and in CI. Lenient: allows "fixup!" and "squash!" commits
+      # inside a PR, since only the PR title lands on main (squash merge).
       - id: conventional-pre-commit
         stages: [commit-msg]
-        # --strict also rejects "fixup!", "squash!" and "Merge ..." messages, which the default
-        # mode lets through. Rebase instead of merging main into a branch.
-        args: [--strict, feat, fix, docs, test, refactor, perf, chore, ci, build]
+        args: [feat, fix, docs, test, refactor, perf, chore, ci, build]
+      # PR title only (CI). Strict: rejects "fixup!", "squash!" and "Merge ..." messages.
+      # The manual stage gets no message file from pre-commit, so CI writes the title to
+      # .pr-title (gitignored) and the hook reads that path.
+      - id: conventional-pre-commit
+        alias: conventional-pre-commit-strict
+        name: Conventional Commit (strict, PR title)
+        stages: [manual]
+        pass_filenames: false
+        always_run: true
+        args: [--strict, feat, fix, docs, test, refactor, perf, chore, ci, build, .pr-title]

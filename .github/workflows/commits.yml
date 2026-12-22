@@ -34,9 +34,10 @@ jobs:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          # check <label> <message> <hook id> <stage>
           check() {
             printf '%s\n' "$2" > "$RUNNER_TEMP/msg"
-            if uv run pre-commit run conventional-pre-commit --hook-stage commit-msg \
+            if uv run pre-commit run "$3" --hook-stage "$4" \
                 --commit-msg-filename "$RUNNER_TEMP/msg" > "$RUNNER_TEMP/out" 2>&1; then
               echo "ok   $1"
             else
@@ -44,11 +45,12 @@ jobs:
             fi
           }
           status=0
-          check "PR title" "$PR_TITLE"
+          printf '%s\n' "$PR_TITLE" > .pr-title
+          check "PR title" "$PR_TITLE" conventional-pre-commit-strict manual
           # Only the PR's own commits. Assigning first makes a git failure stop the job (fail closed).
           shas=$(git rev-list "$HEAD_SHA" --not "origin/$BASE_REF")
           if [ -z "$shas" ]; then echo "FAIL no commits found in the PR"; exit 1; fi
           for sha in $shas; do
-            check "${sha:0:7}" "$(git log -1 --format=%B "$sha")"
+            check "${sha:0:7}" "$(git log -1 --format=%B "$sha")" conventional-pre-commit commit-msg
           done
           exit $status
