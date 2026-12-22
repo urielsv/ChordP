@@ -32,7 +32,6 @@ addopts = ["--strict-markers"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py312"
 # Vendored skills are managed by skills-lock.json, not by us.
 extend-exclude = [".agents"]
 # Honor excludes even when pre-commit passes file paths explicitly.
@@ -41,6 +40,3 @@ force-exclude = true
 [tool.ruff.lint]
 # D (docstrings) is off on purpose: long explanations live in docs/learn/.
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "NPY", "RUF", "PT"]
-
-[tool.ruff.lint.isort]
-known-first-party = ["chordp", "reference", "debugger"]

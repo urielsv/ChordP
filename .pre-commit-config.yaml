@@ -14,5 +14,6 @@ repos:
         name: ruff format
         entry: uv run ruff format
         language: system
-        types_or: [python, pyi]
+        # ruff format also formats Python code blocks in Markdown (CI checks them too).
+        types_or: [python, pyi, markdown]
         require_serial: true
