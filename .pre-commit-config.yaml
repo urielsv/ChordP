@@ -1,5 +1,7 @@
 # Install once: uv run pre-commit install
 # ruff runs through uv so its version comes from uv.lock, same as CI.
+# Installs both the pre-commit and the commit-msg hooks.
+default_install_hook_types: [pre-commit, commit-msg]
 exclude: ^\.agents/
 repos:
   - repo: local
@@ -17,3 +19,10 @@ repos:
         # ruff format also formats Python code blocks in Markdown (CI checks them too).
         types_or: [python, pyi, markdown]
         require_serial: true
+  # Single source of truth for allowed types: CI runs this same hook (see ci.yml).
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+        args: [feat, fix, docs, test, refactor, perf, chore, ci, build]

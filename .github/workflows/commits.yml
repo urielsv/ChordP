@@ -1,0 +1,51 @@
+name: Commits
+
+# Separate from ci.yml so that editing a PR title re-runs only this check.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  commits:
+    name: commits
+    # Validates the PR title (it becomes the squash commit on main) and every commit in the PR,
+    # with the same conventional-pre-commit hook and types as .pre-commit-config.yaml.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install (fails on a stale uv.lock)
+        run: uv sync --locked
+      - name: Conventional Commits
+        env:
+          # Passed through env, never interpolated into the script.
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          check() {
+            printf '%s\n' "$2" > "$RUNNER_TEMP/msg"
+            if uv run pre-commit run conventional-pre-commit --hook-stage commit-msg \
+                --commit-msg-filename "$RUNNER_TEMP/msg" > /dev/null; then
+              echo "ok   $1"
+            else
+              echo "FAIL $1: $(head -n1 "$RUNNER_TEMP/msg")"; status=1
+            fi
+          }
+          status=0
+          check "PR title" "$PR_TITLE"
+          for sha in $(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA"); do
+            check "${sha:0:7}" "$(git log -1 --format=%B "$sha")"
+          done
+          exit $status
