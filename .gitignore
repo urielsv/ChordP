@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.hypothesis/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+.DS_Store
+
+# Audio and datasets are never committed (see AGENTS.md).
+data/
+*.wav
+*.flac
+*.mp3

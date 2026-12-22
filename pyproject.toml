@@ -1,0 +1,29 @@
+[project]
+name = "chordp"
+version = "0.0.0"
+description = "Guitar voicing detector built from scratch to learn DSP, MIR and guitar physics."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Uriel Sosa Vazquez" }]
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.5.5",
+]
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.177.3",
+    "pytest>=9.2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/chordp", "reference", "debugger"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers"]
