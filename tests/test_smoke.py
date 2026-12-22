@@ -3,6 +3,7 @@
 import importlib
 
 import numpy as np
+import numpy.typing as npt
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
@@ -33,5 +34,5 @@ def test_package_is_importable(name: str) -> None:
         elements=st.floats(min_value=-1.0, max_value=1.0),
     )
 )
-def test_inverse_fft_recovers_the_signal(x: np.ndarray) -> None:
-    np.testing.assert_allclose(np.fft.ifft(np.fft.fft(x)).real, x, atol=1e-12)
+def test_inverse_fft_recovers_the_signal(x: npt.NDArray[np.float64]) -> None:
+    np.testing.assert_allclose(np.real(np.fft.ifft(np.fft.fft(x))), x, atol=1e-12)
