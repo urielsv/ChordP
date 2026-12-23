@@ -58,3 +58,12 @@ def test_off_bin_leakage_depends_on_the_seed_only_through_the_phase() -> None:
     build = FIGURES["off-bin-leakage"].builder
     assert build(1).to_dict() == build(1).to_dict()
     assert build(1).to_dict() != build(2).to_dict()
+def test_ks_pitch_error_compares_integer_and_fractional_delay() -> None:
+    fig = FIGURES["ks-pitch-error"].builder(0)
+    traces = [t for t in fig.data if isinstance(t, go.Scatter)]
+    integer, fractional = traces[0], traces[1]
+    assert integer.name == "integer delay"
+    assert fractional.name == "fractional delay"
+    assert integer.y is not None
+    assert fractional.y is not None
+    assert max(abs(v) for v in fractional.y) < 0.01 < 3.0 < max(abs(v) for v in integer.y)
