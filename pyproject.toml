@@ -6,7 +6,7 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Uriel Sosa Vazquez" }]
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 dependencies = [
     "numpy>=2.0",
 ]
@@ -46,7 +46,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "NPY", "RUF", "PT"]
 [tool.pyright]
 # No include list: every first-party directory (including a future scripts/) is checked.
 # Pyright's default excludes already skip hidden directories (.agents, .venv).
-pythonVersion = "3.12"
+pythonVersion = "3.13"
 # Standard elsewhere: third-party stubs (librosa, plotly) are incomplete.
 typeCheckingMode = "standard"
 # The core must be fully typed.
