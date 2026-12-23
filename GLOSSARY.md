@@ -80,6 +80,27 @@ The **FFT** that splits a length-$N$ transform into two of length $N/2$ (even an
 **Twiddle factor**:
 The phasor $e^{-i2\pi k/N}$ that multiplies the odd half in a **Radix-2** step.
 
+**Analysis window**:
+A function $w[k]$ that multiplies a frame before its FFT to soften the cut at its edges. Here: rectangular, Hann, Hamming, Blackman.
+_Avoid_: window (alone, when a time span is meant: say frame)
+
+**Periodic window**:
+An **Analysis window** of length $N$ that is the first $N$ samples of the symmetric window of length $N+1$. The default, as in librosa's `fftbins=True`; the right form for spectral analysis.
+_Avoid_: DFT-even window
+
+**Symmetric window**:
+An **Analysis window** with $w[k] = w[N-1-k]$. The form used in filter design.
+
+**Spectral leakage**:
+Energy of a tone appearing in bins away from its frequency, because the frame cuts the signal off. It is strongest when the tone is between bins.
+_Avoid_: smearing
+
+**Main lobe**:
+The central peak of a window's spectrum. Its null-to-null width, in bins, sets how close two tones can be and still be separated.
+
+**Side lobe**:
+Any peak of a window's spectrum outside the **Main lobe**. The highest one, in dB below the peak, measures how far a loud tone leaks.
+
 ## Project
 
 **Core**:

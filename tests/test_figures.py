@@ -44,3 +44,17 @@ def test_phasor_sum_is_deterministic_per_seed() -> None:
 @pytest.mark.parametrize("name", list(FIGURES))
 def test_every_registered_figure_builds(name: str) -> None:
     assert len(FIGURES[name].builder(0).to_dict()["data"]) > 0
+
+
+def test_window_figures_have_one_trace_per_window() -> None:
+    fig = FIGURES["window-shapes-and-spectra"].builder(0)
+    traces = [t for t in fig.data if isinstance(t, go.Scatter)]
+    assert [t.name for t in traces] == [
+        n for name in ("rectangular", "hann", "hamming", "blackman") for n in (name, name)
+    ]
+
+
+def test_off_bin_leakage_depends_on_the_seed_only_through_the_phase() -> None:
+    build = FIGURES["off-bin-leakage"].builder
+    assert build(1).to_dict() == build(1).to_dict()
+    assert build(1).to_dict() != build(2).to_dict()
