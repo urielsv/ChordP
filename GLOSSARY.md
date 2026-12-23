@@ -44,6 +44,22 @@ The extra deviation at a given **Position** ($\eta(s,k)$), caused by bridge comp
 **Inharmonicity**:
 How far a string's partials sit above integer multiples of $f_0$, measured by the coefficient $B$ in $f_n = n f_0\sqrt{1+Bn^2}$.
 
+## Signals
+
+**Sample rate**:
+The number of samples per second, `sr` in code and $f_s$ in math. Every function in the **Core** takes it explicitly.
+_Avoid_: fs, sampling frequency, rate (alone)
+
+**Nyquist frequency**:
+Half the **Sample rate**, $f_s/2$. A tone above it cannot be represented and becomes an **Alias**.
+
+**Alias**:
+The frequency in $[-f_s/2, f_s/2]$ at which a tone above the **Nyquist frequency** appears once sampled: $f - f_s\operatorname{round}(f/f_s)$. The sign is the direction of the phasor's rotation; a spectrum shows its absolute value.
+_Avoid_: folded frequency, ghost
+
+**Aliasing**:
+The effect of two or more frequencies producing identical samples, so that the higher one is mistaken for its **Alias**.
+
 ## Project
 
 **Core**:
