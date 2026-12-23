@@ -1,8 +1,6 @@
 [project]
 site_name = "ChordP"
 site_description = "Learning docs for a guitar voicing detector built from scratch."
-docs_dir = "docs"
-site_dir = "site"
 # Order matters: the learning docs come first, then the reference pages.
 nav = [
   { "Home" = "README.md" },
@@ -20,7 +18,7 @@ extra_css = ["https://unpkg.com/katex@0/dist/katex.min.css"]
 
 [project.theme]
 # A folder's README.md becomes the page of its section.
-features = ["navigation.indexes", "navigation.instant", "search.highlight"]
+features = ["navigation.indexes"]
 
 [project.markdown_extensions]
 # Generic mode keeps `$...$` and `$$...$$` as plain text for KaTeX to render in the browser.

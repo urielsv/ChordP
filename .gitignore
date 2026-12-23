@@ -19,4 +19,4 @@ data/
 .pr-title
 
 # Zensical output (zensical build / serve).
-site/
+/site/
