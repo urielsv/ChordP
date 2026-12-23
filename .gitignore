@@ -17,3 +17,6 @@ data/
 
 # Written by commits.yml for the strict PR-title hook.
 .pr-title
+
+# Zensical output (zensical build / serve).
+/site/

@@ -1,0 +1,27 @@
+[project]
+site_name = "ChordP"
+site_description = "Learning docs for a guitar voicing detector built from scratch."
+# Order matters: the learning docs come first, then the reference pages.
+nav = [
+  { "Home" = "README.md" },
+  { "Learning docs" = "learn/" },
+  { "Decisions (ADRs)" = "adr/" },
+  { "Glossary" = "glossary.md" },
+  { "Brief" = "BRIEF.md" },
+]
+extra_javascript = [
+  "javascripts/katex.js",
+  "https://unpkg.com/katex@0/dist/katex.min.js",
+  "https://unpkg.com/katex@0/dist/contrib/auto-render.min.js",
+]
+extra_css = ["https://unpkg.com/katex@0/dist/katex.min.css"]
+
+[project.theme]
+# A folder's README.md becomes the page of its section.
+features = ["navigation.indexes"]
+
+[project.markdown_extensions]
+# Generic mode keeps `$...$` and `$$...$$` as plain text for KaTeX to render in the browser.
+pymdownx.arithmatex.generic = true
+# docs/glossary.md includes ../GLOSSARY.md, which has to stay at the repo root.
+pymdownx.snippets.base_path = ["."]

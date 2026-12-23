@@ -16,4 +16,4 @@ docs/figures/NN-slug/   figures for the doc
 | 00 | [How to use this repo](00-how-to-use-this-repo/README.md) | 0 | Tools, workflow and the core boundary |
 | 01 | [Sampling and aliasing](01-sampling-and-aliasing/README.md) | 1 | Sample rate, Nyquist, test signals, WAV output |
 
-The terms used in these docs are in [`GLOSSARY.md`](../../GLOSSARY.md).
+The terms used in these docs are in [`GLOSSARY.md`](../glossary.md).

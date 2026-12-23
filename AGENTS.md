@@ -37,6 +37,8 @@ uv run pyright
 uv run lint-imports
 uv run python -m debugger     # Phase 1; fails until the debugger exists
 uv run marimo edit <notebook>  # open a notebook from a docs/learn/NN-slug/notebooks/ folder
+uv run zensical serve         # docs site with math, search and live reload (http://localhost:8000)
+uv run zensical build --strict  # what CI runs; fails on broken links or config
 ```
 
 ## Definition of Done (per feat)
