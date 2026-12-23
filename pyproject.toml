@@ -15,6 +15,7 @@ dependencies = [
 dev = [
     "hypothesis>=6.177.3",
     "import-linter>=2.18",
+    "librosa>=1.1.0",
     "marimo>=0.26.1",
     "pre-commit>=4.7.0",
     "pyright>=1.1.414",
