@@ -9,12 +9,9 @@ from dft_fft import (
     multiplications_radix2,
     naive_dft,
 )
-from hypothesis import given, settings
+from hypothesis import given
 from hypothesis import strategies as st
 from hypothesis.extra import numpy as hnp
-
-# The conftest.py in tests/ is not loaded when only this folder runs: no deadline here.
-no_deadline = settings(deadline=None)
 
 # Lengths 1, 2, 4, ..., 1024.
 POWERS_OF_TWO = st.integers(min_value=0, max_value=10).map(lambda k: 2**k)
@@ -35,19 +32,16 @@ def complex_signals(draw: st.DrawFn) -> np.ndarray:
     return re + 1j * im
 
 
-@no_deadline
 @given(complex_signals())
 def test_naive_dft_matches_numpy(x: np.ndarray) -> None:
     np.testing.assert_allclose(naive_dft(x), np.fft.fft(x), atol=1e-9)
 
 
-@no_deadline
 @given(complex_signals())
 def test_fft_radix2_matches_numpy(x: np.ndarray) -> None:
     np.testing.assert_allclose(fft_radix2(x), np.fft.fft(x), atol=1e-9)
 
 
-@no_deadline
 @given(real_signals())
 def test_real_input_gives_conjugate_symmetric_spectrum(x: np.ndarray) -> None:
     spectrum = fft_radix2(x)

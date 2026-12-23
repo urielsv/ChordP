@@ -113,7 +113,7 @@ To read them as a local website with rendered math, search and live reload, run 
 | ruff rules | [`pyproject.toml:35`](../../../pyproject.toml#L35) |
 | Strict pyright in the core | [`pyproject.toml:46`](../../../pyproject.toml#L46) |
 | Core boundary | [`pyproject.toml:55`](../../../pyproject.toml#L55) |
-| hypothesis profiles | [`tests/conftest.py:11`](../../../tests/conftest.py#L11) |
+| hypothesis profiles | [`conftest.py:11`](../../../conftest.py#L11) |
 | Local hooks | [`.pre-commit-config.yaml`](../../../.pre-commit-config.yaml) |
 | `checks` check | [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) |
 | `commits` check | [`.github/workflows/commits.yml`](../../../.github/workflows/commits.yml) |
