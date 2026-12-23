@@ -17,8 +17,8 @@ uv run pytest
 
 ## Docs
 
-- [`docs/BRIEF.md`](docs/BRIEF.md): project brief and initial decisions (Spanish).
-- [`docs/learn/`](docs/learn/): learning docs, one per feature (Spanish).
+- [`docs/BRIEF.md`](docs/BRIEF.md): project brief and initial decisions.
+- [`docs/learn/`](docs/learn/): learning docs, one folder per feature.
 - [`AGENTS.md`](AGENTS.md): rules for coding agents.
 
 ## License

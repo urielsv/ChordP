@@ -1,9 +1,18 @@
-# Docs de aprendizaje
+# Learning docs
 
-Una doc por feat, en orden de lectura. Cada una sigue la plantilla de [`docs/BRIEF.md`](../BRIEF.md) §5 y trae un comando reproducible para regenerar sus figuras.
+One doc per feat, in reading order. Each doc is a folder, `NN-slug/`, and its `README.md` is the main page. The main page follows the template in [`docs/BRIEF.md`](../BRIEF.md) §5 and carries a reproducible command to regenerate its figures.
 
-| # | Doc | Fase | Tema |
+```
+docs/learn/NN-slug/
+  README.md        main page (BRIEF §5 template)
+  <subpage>.md     optional deep dives, next to the README
+  examples/        runnable, tested code
+  notebooks/       marimo notebooks
+docs/figures/NN-slug/   figures for the doc
+```
+
+| # | Doc | Phase | Topic |
 |---|---|---|---|
-| 00 | [Cómo usar este repo](00-como-usar-este-repo.md) | 0 | Herramientas, ciclo de trabajo y la frontera del núcleo |
+| 00 | [How to use this repo](00-how-to-use-this-repo/README.md) | 0 | Tools, workflow and the core boundary |
 
-Los términos usados en estas docs están en [`GLOSSARY.md`](../../GLOSSARY.md), con su nombre en inglés tal como aparece en el código.
+The terms used in these docs are in [`GLOSSARY.md`](../../GLOSSARY.md).

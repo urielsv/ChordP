@@ -1,13 +1,13 @@
 # AGENTS.md
 
-ChordP is a learning project: the owner builds a guitar voicing detector to learn DSP, MIR and guitar physics. Learning comes first, the working detector second. `docs/BRIEF.md` (Spanish) holds the initial decisions. Read it before starting a phase (§8 roadmap), a feat in a new area (§2 pipeline, §2.1 tuning model, §3 stack) or a learning doc (§5 template).
+ChordP is a learning project: the owner builds a guitar voicing detector to learn DSP, MIR and guitar physics. Learning comes first, the working detector second. `docs/BRIEF.md` holds the initial decisions. Read it before starting a phase (§8 roadmap), a feat in a new area (§2 pipeline, §2.1 tuning model, §3 stack) or a learning doc (§5 template).
 
 ## Rules
 
 - **Own core.** Every DSP and inference step in `chordp` is our own implementation on top of numpy (`numpy.fft` and numpy linear algebra are allowed primitives). scipy only for isolated primitives (optimization, `scipy.special`), justified in the PR. Clarity beats speed: an optimized variant lives beside the plain reference version, with a test comparing them.
 - **librosa is the oracle.** It lives in `reference/` and the dev dependency group, and is used only for A/B equivalence tests with a documented tolerance. import-linter enforces that `chordp` never imports `librosa`, `dash` or `plotly`.
-- **Learning doc per feat.** Every feat ships a doc in `docs/learn/NN-slug.md` (Spanish, template in `docs/BRIEF.md` §5) with a reproducible, seeded figure command, and updates the index in `docs/learn/README.md`. When a design choice has teaching value (which window, which divergence), the doc explains the alternatives.
-- **Language.** `docs/learn/` and `docs/BRIEF.md` are in Spanish. Everything else (code, identifiers, commits, PRs, issues, ADRs, README, GLOSSARY.md) is in English.
+- **Learning doc per feat.** Every feat ships a doc folder `docs/learn/NN-slug/` and links it from the index in `docs/learn/README.md`. Its `README.md` is the main page, following the template in `docs/BRIEF.md` §5, with a reproducible, seeded figure command. Optional subpages sit next to it, `examples/` holds runnable code covered by tests, `notebooks/` holds marimo notebooks, and figures go in `docs/figures/NN-slug/`. When a design choice has teaching value (which window, which divergence), the doc explains the alternatives.
+- **Language.** Everything is in English: code, docs (`docs/learn/`, `docs/BRIEF.md`), commits, PRs, issues, ADRs, README, GLOSSARY.md.
 - **Ask the owner first** before adding a dependency or installing a community skill; give the link and the reason.
 - **Data stays out of git.** Audio and datasets (GuitarSet) are downloaded by scripts into gitignored paths.
 
