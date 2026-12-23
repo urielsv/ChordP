@@ -111,7 +111,7 @@ What to observe:
 
 - Left: the integer-delay error (blue) swings between about $-15$ and $+12$ cents and grows with frequency. Rounding $N + 0.5$ to a whole number of samples makes an error of up to half a sample, and half a sample is a larger fraction of the period when the period is short. The bound is about $865 f_0 / f_s$ cents: 1.6 cents at 82 Hz, 19.6 cents at 1 kHz. The pattern is a sawtooth in disguise: it restarts each time $N$ changes.
 - Left: the fractional-delay error (red) is a flat line at zero.
-- Right: the same red curve in millicents. It stays below 2 millicents (0.002 cents). It drifts negative with frequency because the measurement window and the decay shift the peak a little, not because of the tuning.
+- Right: the same red curve in millicents. It stays below 2 millicents (0.002 cents). It drifts negative with frequency most likely because the decay and the window bias the peak estimate a little (not checked further), since the tuning is exact by construction at the first partial.
 
 Tolerances used in `tests/test_synth.py`:
 
