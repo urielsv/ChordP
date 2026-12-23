@@ -64,6 +64,20 @@ hypothesis generates the signals and, if one fails, shrinks it to the smallest c
 
 `fixup!` commits are allowed inside a PR. The merge is a squash: the PR title becomes the only commit on `main`, which is why CI checks it strictly.
 
+### marimo notebooks: interactive and tested
+
+Notebooks are [marimo](https://marimo.io/) notebooks stored as plain `.py` files in a doc's `notebooks/` folder, so they diff, lint and type-check like any other code. Open the tracer notebook (a sine with a frequency slider) with:
+
+```bash
+uv run marimo edit docs/learn/00-how-to-use-this-repo/notebooks/sine_slider.py
+```
+
+How they are checked:
+
+- **ruff and pyright** cover them like any other file (standard mode outside `src/chordp`).
+- **pytest** collects every `docs/learn/*/notebooks/*.py` as a test module. marimo turns each cell named `test_*` into a test, and a test cell runs the cells it depends on. A notebook therefore needs at least one `test_*` cell that uses the result of its computation cells, otherwise a broken cell goes unnoticed.
+- Keep a test cell exclusively made of test code: marimo skips cells that mix in other statements.
+
 ### CI and the protection of `main`
 
 Every PR runs two checks in GitHub Actions:

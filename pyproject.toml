@@ -15,6 +15,7 @@ dependencies = [
 dev = [
     "hypothesis>=6.177.3",
     "import-linter>=2.18",
+    "marimo>=0.26.1",
     "pre-commit>=4.7.0",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
@@ -29,8 +30,10 @@ build-backend = "hatchling.build"
 packages = ["src/chordp", "reference", "debugger"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-addopts = ["--strict-markers"]
+# Notebooks are collected as test modules (marimo turns `test_*` cells into tests).
+testpaths = ["tests", "docs/learn"]
+python_files = ["test_*.py", "*/notebooks/*.py"]
+addopts = ["--strict-markers", "--import-mode=importlib"]
 
 [tool.ruff]
 line-length = 100

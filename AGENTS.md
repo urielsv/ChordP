@@ -36,6 +36,7 @@ uv run ruff format --check
 uv run pyright
 uv run lint-imports
 uv run python -m debugger     # Phase 1; fails until the debugger exists
+uv run marimo edit <notebook>  # open a notebook from a docs/learn/NN-slug/notebooks/ folder
 ```
 
 ## Definition of Done (per feat)
