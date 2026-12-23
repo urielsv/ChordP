@@ -101,6 +101,29 @@ The central peak of a window's spectrum. Its null-to-null width, in bins, sets h
 **Side lobe**:
 Any peak of a window's spectrum outside the **Main lobe**. The highest one, in dB below the peak, measures how far a loud tone leaks.
 
+## Strings and synthesis
+
+**Partial**:
+One sinusoidal component of a string's sound, at the frequency $f_n = n f_0\sqrt{1+Bn^2}$ for $n = 1, 2, \dots$ The $n=1$ partial is the fundamental. A **Partial** is not a harmonic unless $B = 0$.
+_Avoid_: overtone (it counts from the second partial)
+
+**Karplus-Strong**:
+A plucked-string model: a delay line with a loss filter in a feedback loop, started with a burst of noise. The extended version (Jaffe and Smith) adds a **Fractional delay** and a **Dispersion allpass**.
+
+**Fractional delay**:
+A delay of a non-integer number of samples, made here with a first-order allpass filter. It lets a **Karplus-Strong** loop sound at any frequency instead of only at $f_s/N$.
+_Avoid_: interpolated delay
+
+**Dispersion allpass**:
+A cascade of allpass filters in the **Karplus-Strong** loop whose delay falls with frequency, so that the loop's **Partials** go sharp like those of a stiff string.
+
+**Ground truth**:
+The record of what a synthetic clip contains, one per note: string, fret, MIDI note, onset (s), exact $f_0$, $B$ and **Cents** offset. It serializes to JSON, with a schema version.
+_Avoid_: labels, annotations (these are for real recordings)
+
+**Strum**:
+Playing the notes of a chord one after another with a fixed delay. "Down" starts at the lowest string, "up" at the highest.
+
 ## Project
 
 **Core**:
