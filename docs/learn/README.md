@@ -15,5 +15,6 @@ docs/figures/NN-slug/   figures for the doc
 |---|---|---|---|
 | 00 | [How to use this repo](00-how-to-use-this-repo/README.md) | 0 | Tools, workflow and the core boundary |
 | 01 | [Sampling and aliasing](01-sampling-and-aliasing/README.md) | 1 | Sample rate, Nyquist, test signals, WAV output |
+| 02 | [The DFT, the FFT and phasors](02-dft-fft-and-phasors/README.md) | 1 | Phasors, the DFT as correlation, radix-2 FFT and its cost |
 
 The terms used in these docs are in [`GLOSSARY.md`](../glossary.md).

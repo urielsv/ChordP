@@ -60,6 +60,26 @@ _Avoid_: folded frequency, ghost
 **Aliasing**:
 The effect of two or more frequencies producing identical samples, so that the higher one is mistaken for its **Alias**.
 
+**Phasor**:
+A point turning on the unit circle, $e^{i\theta}$. A real cosine is the sum of two phasors turning in opposite directions.
+_Avoid_: complex exponential (in prose), rotating vector
+
+**DFT**:
+The discrete Fourier transform, $X[k] = \sum_n x[n]\,e^{-i2\pi kn/N}$: the correlation of $N$ samples with $N$ **Phasors**. $X[k]/N$ is the center of mass of the signal times the $k$-th phasor.
+
+**Bin**:
+One output index $k$ of a **DFT**, standing for the frequency $k f_s/N$. Bins above $N/2$ stand for negative frequencies.
+_Avoid_: frequency (alone)
+
+**FFT**:
+Any algorithm that computes the **DFT** in $O(N\log N)$. The **Core** calls `numpy.fft`; doc 02 has a learning radix-2 version.
+
+**Radix-2**:
+The **FFT** that splits a length-$N$ transform into two of length $N/2$ (even and odd samples), so $N$ must be a power of two.
+
+**Twiddle factor**:
+The phasor $e^{-i2\pi k/N}$ that multiplies the odd half in a **Radix-2** step.
+
 ## Project
 
 **Core**:

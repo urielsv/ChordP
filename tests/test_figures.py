@@ -3,7 +3,7 @@
 import plotly.graph_objects as go
 import pytest
 
-from debugger.figures import FIGURES, aliasing_fold
+from debugger.figures import FIGURES, aliasing_fold, phasor_sum
 
 
 def test_aliasing_fold_has_the_expected_traces() -> None:
@@ -23,6 +23,22 @@ def test_aliasing_fold_has_the_expected_traces() -> None:
 def test_aliasing_fold_is_deterministic_per_seed() -> None:
     assert aliasing_fold(seed=3).to_dict() == aliasing_fold(seed=3).to_dict()
     assert aliasing_fold(seed=3).to_dict() != aliasing_fold(seed=4).to_dict()
+
+
+def test_phasor_sum_center_of_mass_leaves_the_origin_only_on_a_match() -> None:
+    traces = phasor_sum(seed=0).to_dict()["data"]
+    centers = [t for t in traces if t["name"] == "center of mass"]
+    assert len(centers) == 3
+    magnitudes = [abs(complex(t["x"][0], t["y"][0])) for t in centers]
+    # Probes at 1, 3 and 5 Hz against a 3 Hz tone of amplitude 1: only the middle one matches.
+    assert magnitudes[0] < 1e-9
+    assert magnitudes[1] == pytest.approx(0.5)
+    assert magnitudes[2] < 1e-9
+
+
+def test_phasor_sum_is_deterministic_per_seed() -> None:
+    assert phasor_sum(seed=3).to_dict() == phasor_sum(seed=3).to_dict()
+    assert phasor_sum(seed=3).to_dict() != phasor_sum(seed=4).to_dict()
 
 
 @pytest.mark.parametrize("name", list(FIGURES))
