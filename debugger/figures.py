@@ -264,6 +264,10 @@ def off_bin_leakage(seed: int) -> go.Figure:
             )
     fig.update_xaxes(title_text="bin (Hz)", range=[0, 64])
     fig.update_yaxes(title_text="dB below the peak", range=[-130, 3])
+    fig.update_layout(template="plotly_white", width=1100, height=450, legend={"y": -0.25})
+    return fig
+
+
 KS_DOC = "05-string-physics-and-karplus-strong"
 KS_MIDI_RANGE = range(40, 89)  # E2 to E6, one note per semitone
 KS_SR = 44100

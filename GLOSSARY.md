@@ -100,6 +100,7 @@ The central peak of a window's spectrum. Its null-to-null width, in bins, sets h
 
 **Side lobe**:
 Any peak of a window's spectrum outside the **Main lobe**. The highest one, in dB below the peak, measures how far a loud tone leaks.
+
 ## Strings and synthesis
 
 **Partial**:
