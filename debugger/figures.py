@@ -70,6 +70,62 @@ def aliasing_fold(seed: int) -> go.Figure:
     return fig
 
 
+PHASOR_SR = 64  # Hz. One second of signal is 64 samples.
+PHASOR_TONE = 3.0  # Hz, amplitude 1.
+PHASOR_PROBES = (1.0, 3.0, 5.0)  # Hz. Below, at and above the tone.
+
+
+def phasor_sum(seed: int) -> go.Figure:
+    """The points $x[n] e^{-i 2\\pi f n / f_s}$ in the complex plane, for three probe frequencies.
+
+    Their mean (the center of mass) leaves the origin only when the probe matches the tone.
+    The seed picks the tone's phase, which rotates the match's center of mass but not its length.
+    """
+    phase = float(np.random.default_rng(seed).uniform(0.0, 2.0 * np.pi))
+    n = np.arange(PHASOR_SR)
+    x = sine(PHASOR_TONE, sr=PHASOR_SR, duration=1.0, phase=phase)
+    titles = tuple(f"probe {f:g} Hz" for f in PHASOR_PROBES)
+    fig = make_subplots(rows=1, cols=3, subplot_titles=titles, horizontal_spacing=0.06)
+    for col, probe in enumerate(PHASOR_PROBES, start=1):
+        points = x * np.exp(-2j * np.pi * probe * n / PHASOR_SR)
+        center = points.mean()
+        fig.add_trace(
+            go.Scatter(
+                x=points.real,
+                y=points.imag,
+                mode="lines+markers",
+                name="signal times phasor",
+                marker={"size": 5, "color": n, "colorscale": "Viridis"},
+                line={"width": 1, "color": "lightgray"},
+                showlegend=col == 1,
+            ),
+            row=1,
+            col=col,
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=[center.real],
+                y=[center.imag],
+                mode="markers",
+                name="center of mass",
+                marker={"size": 14, "symbol": "x", "color": "crimson"},
+                showlegend=col == 1,
+            ),
+            row=1,
+            col=col,
+        )
+        fig.update_xaxes(range=[-1.2, 1.2], title_text="real", row=1, col=col)
+        fig.update_yaxes(
+            range=[-1.2, 1.2],
+            scaleanchor=f"x{col}" if col > 1 else "x",
+            title_text="imaginary" if col == 1 else None,
+            row=1,
+            col=col,
+        )
+    fig.update_layout(template="plotly_white", width=1200, height=480, legend={"y": -0.2})
+    return fig
+
+
 @dataclass(frozen=True)
 class FigureSpec:
     builder: Callable[[int], go.Figure]
@@ -78,4 +134,5 @@ class FigureSpec:
 
 FIGURES: dict[str, FigureSpec] = {
     "aliasing-fold": FigureSpec(aliasing_fold, "01-sampling-and-aliasing"),
+    "phasor-sum": FigureSpec(phasor_sum, "02-dft-fft-and-phasors"),
 }
