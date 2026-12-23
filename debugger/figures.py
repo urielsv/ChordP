@@ -11,8 +11,9 @@ import numpy.typing as npt
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
+from chordp.dsp.stft import StftConfig, stft
 from chordp.dsp.windows import WINDOW_NAMES, get_window
-from chordp.synth.signals import alias_frequency, sine
+from chordp.synth.signals import alias_frequency, sine, sum_of_sines
 
 SR = 10  # Hz. Deliberately tiny so that individual samples are visible.
 FREQ = 8.0  # Hz. Above Nyquist (5 Hz), so it folds to |8 - 10| = 2 Hz.
@@ -336,6 +337,157 @@ def ks_pitch_error(seed: int) -> go.Figure:
     return fig
 
 
+# --- STFT, framing and the time-frequency trade-off (doc 04) ---
+
+FRAMING_SIGNAL_LEN = 1024  # samples
+FRAMING_N_FFT = 256
+FRAMING_HOP = 64
+
+
+def stft_framing(seed: int) -> go.Figure:
+    """Where each frame sits with and without `center`, and how Hann frames add up at three hops.
+
+    Deterministic; the seed is unused.
+    """
+    del seed
+    n, n_fft, hop = FRAMING_SIGNAL_LEN, FRAMING_N_FFT, FRAMING_HOP
+    titles = (
+        "center=False: frames start at 0",
+        "center=True: n_fft // 2 zeros on each side",
+        "Sum of overlapping Hann windows",
+    )
+    fig = make_subplots(rows=1, cols=3, subplot_titles=titles, horizontal_spacing=0.07)
+    for col, center in enumerate((False, True), start=1):
+        pad = n_fft // 2 if center else 0
+        n_frames = 1 + (n + 2 * pad - n_fft) // hop
+        for m in range(n_frames):
+            start = m * hop - pad
+            fig.add_trace(
+                go.Scatter(
+                    x=[start, start + n_fft],
+                    y=[m, m],
+                    mode="lines",
+                    line={"width": 3, "color": "#636efa"},
+                    showlegend=False,
+                    hoverinfo="skip",
+                ),
+                row=1,
+                col=col,
+            )
+        fig.add_vrect(
+            x0=0,
+            x1=n,
+            fillcolor="lightgray",
+            opacity=0.35,
+            line_width=0,
+            row=1,  # pyright: ignore[reportArgumentType]
+            col=col,  # pyright: ignore[reportArgumentType]
+        )
+        fig.update_xaxes(title_text="sample (gray: the signal)", row=1, col=col)
+        fig.update_yaxes(title_text="frame m" if col == 1 else None, row=1, col=col)
+    w = get_window("hann", n_fft)
+    t = np.arange(4 * n_fft)
+    for hop_size, label in (
+        (n_fft // 2, "hop = N/2"),
+        (n_fft // 4, "hop = N/4"),
+        (n_fft, "hop = N"),
+    ):
+        total = np.zeros(len(t))
+        for start in range(0, len(t) - n_fft + 1, hop_size):
+            total[start : start + n_fft] += w
+        fig.add_trace(go.Scatter(x=t, y=total, name=label, mode="lines"), row=1, col=3)
+    fig.update_xaxes(title_text="sample", row=1, col=3)
+    fig.update_yaxes(title_text="sum of windows", row=1, col=3)
+    fig.update_layout(template="plotly_white", width=1300, height=450, legend={"y": -0.25})
+    return fig
+
+
+TF_SR = 8000  # Hz
+TF_DURATION = 1.0  # s
+TF_TONES = (220.0, 233.08)  # Hz. A3 and A#3, 13 Hz apart.
+TF_BURST_HZ = 2000.0
+TF_BURST_AT = 0.5  # s
+TF_BURST_LEN = 0.01  # s
+TF_N_FFTS = (256, 1024, 4096)
+TF_SLICE_AT = 0.25  # s. A moment with only the two tones sounding.
+TF_RANGE_DB = 80.0
+
+
+def time_frequency_clip(seed: int) -> npt.NDArray[np.float64]:
+    """Two close tones, a 10 ms burst of 2 kHz at 0.5 s, and a quiet seeded noise floor."""
+    rng = np.random.default_rng(seed)
+    y = sum_of_sines(TF_TONES, [1.0, 1.0], sr=TF_SR, duration=TF_DURATION)
+    start = round(TF_BURST_AT * TF_SR)
+    length = round(TF_BURST_LEN * TF_SR)
+    burst = sine(TF_BURST_HZ, sr=TF_SR, duration=TF_BURST_LEN) * get_window("hann", length)
+    y[start : start + length] += 4.0 * burst
+    return y + 1e-4 * rng.standard_normal(len(y))
+
+
+def time_frequency_tradeoff(seed: int) -> go.Figure:
+    """The same clip at three `n_fft`: the burst smears in time, the two tones merge in frequency.
+
+    Top row: spectrograms in dB. Bottom row: one frame at 0.25 s, zoomed on the two tones.
+    The seed picks the noise floor.
+    """
+    y = time_frequency_clip(seed)
+    titles = [f"n_fft = {n} ({n / TF_SR * 1000:.0f} ms)" for n in TF_N_FFTS] + [""] * len(TF_N_FFTS)
+    fig = make_subplots(rows=2, cols=len(TF_N_FFTS), subplot_titles=titles, vertical_spacing=0.17)
+    for col, n_fft in enumerate(TF_N_FFTS, start=1):
+        config = StftConfig(n_fft=n_fft)
+        mag = np.abs(stft(y, TF_SR, config))
+        db = 20.0 * np.log10(np.maximum(mag, 1e-12) / mag.max())
+        times = np.arange(mag.shape[1]) * config.hop / TF_SR
+        freqs = np.arange(mag.shape[0]) * TF_SR / n_fft
+        shown = freqs <= 2500.0
+        fig.add_trace(
+            go.Heatmap(
+                x=times,
+                y=freqs[shown],
+                z=np.maximum(db[shown], -TF_RANGE_DB),
+                zmin=-TF_RANGE_DB,
+                zmax=0.0,
+                colorscale="Viridis",
+                showscale=col == len(TF_N_FFTS),
+                colorbar={"title": "dB", "len": 0.4, "y": 0.85},
+            ),
+            row=1,
+            col=col,
+        )
+        frame = round(TF_SLICE_AT * TF_SR / config.hop)
+        zoom = (freqs >= 150.0) & (freqs <= 300.0)
+        fig.add_trace(
+            go.Scatter(
+                x=freqs[zoom],
+                y=np.maximum(db[zoom, frame], -TF_RANGE_DB),
+                mode="lines+markers",
+                marker={"size": 4},
+                showlegend=False,
+            ),
+            row=2,
+            col=col,
+        )
+        for tone in TF_TONES:
+            fig.add_vline(
+                x=tone,
+                line_dash="dot",
+                line_color="crimson",
+                row=2,  # pyright: ignore[reportArgumentType]
+                col=col,  # pyright: ignore[reportArgumentType]
+            )
+        fig.update_xaxes(title_text="time (s)", row=1, col=col)
+        fig.update_yaxes(title_text="frequency (Hz)" if col == 1 else None, row=1, col=col)
+        fig.update_xaxes(title_text="frequency (Hz)", row=2, col=col)
+        fig.update_yaxes(
+            title_text="dB below the peak" if col == 1 else None,
+            range=[-TF_RANGE_DB, 3],
+            row=2,
+            col=col,
+        )
+    fig.update_layout(template="plotly_white", width=1300, height=800)
+    return fig
+
+
 @dataclass(frozen=True)
 class FigureSpec:
     builder: Callable[[int], go.Figure]
@@ -351,4 +503,6 @@ FIGURES: dict[str, FigureSpec] = {
     "periodic-vs-symmetric": FigureSpec(periodic_vs_symmetric, "03-windows-and-spectral-leakage"),
     "off-bin-leakage": FigureSpec(off_bin_leakage, "03-windows-and-spectral-leakage"),
     "ks-pitch-error": FigureSpec(ks_pitch_error, KS_DOC),
+    "stft-framing": FigureSpec(stft_framing, "04-time-frequency-uncertainty"),
+    "time-frequency-tradeoff": FigureSpec(time_frequency_tradeoff, "04-time-frequency-uncertainty"),
 }

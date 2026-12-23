@@ -15,11 +15,13 @@ dependencies = [
 dev = [
     "hypothesis>=6.177.3",
     "import-linter>=2.18",
+    "librosa>=1.1.0",
     "marimo>=0.26.1",
     "pre-commit>=4.7.0",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
+    "scipy>=1.18.1",
     "zensical>=0.1.7",
 ]
 debug = [

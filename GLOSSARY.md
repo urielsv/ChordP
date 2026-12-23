@@ -101,6 +101,23 @@ The central peak of a window's spectrum. Its null-to-null width, in bins, sets h
 **Side lobe**:
 Any peak of a window's spectrum outside the **Main lobe**. The highest one, in dB below the peak, measures how far a loud tone leaks.
 
+**STFT**:
+The short-time Fourier transform: one **FFT** of each windowed **Frame**, giving a complex array of shape `(1 + n_fft // 2, n_frames)`. Unnormalized, with librosa's conventions.
+_Avoid_: spectrogram (that is its magnitude, usually in dB)
+
+**Frame**:
+One `n_fft`-sample slice of the signal that the **STFT** windows and transforms.
+
+**Hop**:
+The distance in samples between the starts of two consecutive **Frames** (`hop_length`). `n_fft - hop` samples overlap.
+
+**Center padding**:
+With `center=True`, `n_fft // 2` zeros are added on each side so that frame `m` is centered on sample `m * hop`.
+
+**Time-frequency trade-off**:
+A longer **Frame** resolves frequencies more finely and times more coarsely, and the reverse. The product of the two resolutions cannot be made small by any choice of `n_fft`.
+_Avoid_: uncertainty principle (that name is for the continuous-time bound)
+
 ## Strings and synthesis
 
 **Partial**:
@@ -149,3 +166,6 @@ One row of the roadmap in `docs/BRIEF.md` §8, specified as a parent issue with 
 **Notebook**:
 A marimo notebook stored as a plain `.py` file in a learning doc's `notebooks/` folder. It is linted, type-checked and run by pytest through its `test_*` cells.
 _Avoid_: Jupyter notebook, `.ipynb`
+
+**Stage**:
+One step of the pipeline (STFT, CQT, ...), defined as a `typing.Protocol` in the **Core** so that our implementation or the **Oracle** can be injected. See ADR 0002.
