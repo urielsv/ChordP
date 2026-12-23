@@ -2,14 +2,15 @@
 
 import wave
 from pathlib import Path
+from typing import BinaryIO
 
 import numpy as np
 
 from chordp.synth.signals import Signal
 
 
-def write_wav(path: str | Path, y: Signal, *, sr: int) -> None:
-    """Write `y` (samples in [-1, 1]) as a mono 16-bit PCM WAV file.
+def write_wav(path: str | Path | BinaryIO, y: Signal, *, sr: int) -> None:
+    """Write `y` (samples in [-1, 1]) as a mono 16-bit PCM WAV file or to a binary file object.
 
     Samples are scaled by 32768 and rounded, so 1.0 saturates at 32767. A sample outside
     [-1, 1] raises instead of being clipped silently.
@@ -21,7 +22,8 @@ def write_wav(path: str | Path, y: Signal, *, sr: int) -> None:
     if y.size and np.max(np.abs(y)) > 1.0:
         raise ValueError("samples out of range [-1, 1]")
     pcm = np.clip(np.round(y * 32768.0), -32768, 32767).astype("<i2")
-    with wave.open(str(path), "wb") as f:
+    target: str | BinaryIO = str(path) if isinstance(path, str | Path) else path
+    with wave.open(target, "wb") as f:
         f.setnchannels(1)
         f.setsampwidth(2)
         f.setframerate(sr)

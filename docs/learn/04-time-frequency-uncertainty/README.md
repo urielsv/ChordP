@@ -75,7 +75,7 @@ Numbers for a guitar at $f_s = 44\,100$ Hz:
 - Config, Protocol and our implementation: [`src/chordp/dsp/stft.py`](../../../src/chordp/dsp/stft.py).
 - librosa adapter: [`reference/librosa_stft.py`](../../../reference/librosa_stft.py).
 - Tests: [`tests/test_stft.py`](../../../tests/test_stft.py). Examples: [`examples/ab_difference.py`](examples/ab_difference.py), tested in [`examples/test_ab_difference.py`](examples/test_ab_difference.py).
-- Figure builders: `stft_framing` and `time_frequency_tradeoff` in `debugger/figures.py`.
+- Figure builders: `stft_framing`, `time_frequency_tradeoff` and `stft_ab` in `debugger/figures.py`.
 
 Choices with alternatives:
 
@@ -93,10 +93,12 @@ Choices with alternatives:
 uv run python -m debugger.export stft-framing                      # seed 0 by default
 uv run python -m debugger.export time-frequency-tradeoff           # seed 0
 uv run python -m debugger.export time-frequency-tradeoff --seed 1  # another noise floor
+uv run python -m debugger.export stft-ab                           # A/B figure, seed 0
 uv run python docs/learn/04-time-frequency-uncertainty/examples/ab_difference.py
+uv run python -m debugger                                          # the same A/B view, live
 ```
 
-The first two write PNGs at 2× scale to `docs/figures/04-time-frequency-uncertainty/`. They need Chrome for Kaleido. If Chrome is missing, run `uv run plotly_get_chrome` once.
+The three `debugger.export` commands write PNGs at 2× scale to `docs/figures/04-time-frequency-uncertainty/`. They need Chrome for Kaleido. If Chrome is missing, run `uv run plotly_get_chrome` once.
 
 ![Frame positions with and without center, and the sum of Hann windows](../../figures/04-time-frequency-uncertainty/stft-framing.png)
 
@@ -129,6 +131,10 @@ Measured on a 2 s chord plus noise at 22 050 Hz (numpy 2.5.5, scipy 1.18.1, libr
 | 1024 | 2.2e-16 | 2.5e-16 | 3.1e-16 | 2.8e-16 |
 | 2048 | 2.3e-16 | 2.3e-16 | 4.2e-16 | 3.0e-16 |
 | 4096 | 3.1e-16 | 2.8e-16 | 2.4e-16 | 3.2e-16 |
+
+![Our STFT, librosa's and their difference in dB](../../figures/04-time-frequency-uncertainty/stft-ab.png)
+
+The figure is the A/B view of the debugger (`uv run python -m debugger`, section "STFT A/B"). It shows the default chord (C major, additive synth, seed 0) at $n_\text{fft} = 2048$, Hann, in three panels on one time axis. All values are in dB relative to the largest magnitude of the oracle's STFT. The first two panels look the same. The third is $20 \log_{10} |X_\text{ours} - X_\text{librosa}|$ with its own colour scale: it runs from $-400$ dB to about $-320$ dB, which is the rounding noise of float64. The difference is largest where the signal is loudest (low frequencies, first 0.3 s), because rounding error scales with the value being rounded. The debugger also prints the max error, the RMS error and the correlation of the magnitudes, and any two `Stft` implementations can be put in the two slots ([ADR 0002](../../adr/0002-stages-are-protocols-injected-by-the-caller.md)).
 
 Machine epsilon for float64 is $2.2 \times 10^{-16}$, so the largest difference is about 2 eps, relative to the largest value in the array. At the default config the largest absolute difference is $1.2 \times 10^{-13}$ against a peak magnitude of 501. Only about 0.5 % of the entries are bit-identical. The frames, the padding and the shape match exactly; what differs is the rounding.
 
