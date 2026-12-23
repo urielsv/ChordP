@@ -334,6 +334,7 @@ def ks_pitch_error(seed: int) -> go.Figure:
     fig.update_yaxes(title_text="measured minus target (cents)", row=1, col=1)
     fig.update_yaxes(title_text="measured minus target (millicents)", row=1, col=2)
     fig.update_layout(template="plotly_white", width=1100, height=450, legend={"y": -0.25})
+    return fig
 
 
 # --- STFT, framing and the time-frequency trade-off (doc 04) ---
