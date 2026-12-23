@@ -169,3 +169,12 @@ _Avoid_: Jupyter notebook, `.ipynb`
 
 **Stage**:
 One step of the pipeline (STFT, CQT, ...), defined as a `typing.Protocol` in the **Core** so that our implementation or the **Oracle** can be injected. See ADR 0002.
+
+**Debugger**:
+The local Dash app started with `uv run python -m debugger`. It renders a **Synthetic bench** clip from its controls and shows each pipeline stage; the URL query string mirrors every control so a view can be shared.
+
+**A/B view**:
+The debugger panel that runs two injected **STFT** implementations on the same clip and shows both spectrograms, their difference in dB, and the max error, RMS error and correlation.
+
+**Composition root**:
+The one module (`debugger/composition.py`) that picks the concrete implementation of each **Stage**. Everything else receives them as arguments.

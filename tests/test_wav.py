@@ -1,5 +1,6 @@
 """WAV writer: round trip through the stdlib `wave` reader."""
 
+import io
 import wave
 from pathlib import Path
 
@@ -54,3 +55,11 @@ def test_out_of_range_samples_are_rejected(tmp_path: Path) -> None:
 def test_non_1d_input_is_rejected(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="1-D"):
         write_wav(tmp_path / "x.wav", np.zeros((2, 4)), sr=8000)
+
+
+def test_writes_to_an_in_memory_file_the_same_bytes_as_to_disk(tmp_path: Path) -> None:
+    y = sine(440.0, sr=8000, duration=0.05, amplitude=0.5)
+    write_wav(tmp_path / "a.wav", y, sr=8000)
+    buffer = io.BytesIO()
+    write_wav(buffer, y, sr=8000)
+    assert buffer.getvalue() == (tmp_path / "a.wav").read_bytes()

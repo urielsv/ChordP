@@ -11,9 +11,20 @@ import numpy.typing as npt
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-from chordp.dsp.stft import StftConfig, stft
+from chordp.dsp.stft import ComplexArray, RealArray, Stft, StftConfig, stft
 from chordp.dsp.windows import WINDOW_NAMES, get_window
+from chordp.synth.chord import render_chord
 from chordp.synth.signals import alias_frequency, sine, sum_of_sines
+from debugger.analysis import (
+    SPECTROGRAM_RANGE_DB,
+    AbMetrics,
+    ab_metrics,
+    downsample_heatmap,
+    downsample_waveform,
+    magnitude_db,
+)
+from debugger.composition import ORACLE_STFT, OUR_STFT
+from debugger.settings import SAMPLE_RATE, Settings, to_chord_config, to_stft_config
 
 SR = 10  # Hz. Deliberately tiny so that individual samples are visible.
 FREQ = 8.0  # Hz. Above Nyquist (5 Hz), so it folds to |8 - 10| = 2 Hz.
@@ -488,6 +499,136 @@ def time_frequency_tradeoff(seed: int) -> go.Figure:
     return fig
 
 
+# --- The debugger's views (issue #29) ---
+
+
+def _stft_axes(spec: ComplexArray, sr: int, config: StftConfig) -> tuple[RealArray, RealArray]:
+    """Frame times (s) and bin frequencies (Hz) of an STFT made with `center=True`."""
+    times = np.arange(spec.shape[1]) * config.hop / sr
+    freqs = np.arange(spec.shape[0]) * sr / config.n_fft
+    return times, freqs
+
+
+def _heatmap(
+    spec_db: RealArray,
+    times: RealArray,
+    freqs: RealArray,
+    *,
+    zmin: float,
+    zmax: float,
+    colorbar: dict[str, object],
+    name: str,
+) -> go.Heatmap:
+    """A downsampled dB heatmap; the cap on cells is `MAX_HEATMAP_CELLS`."""
+    x, y, z = downsample_heatmap(times, freqs, spec_db)
+    return go.Heatmap(
+        x=x,
+        y=y,
+        z=z,
+        zmin=zmin,
+        zmax=zmax,
+        colorscale="Viridis",
+        colorbar=colorbar,
+        name=name,
+        hovertemplate="%{x:.3f} s, %{y:.0f} Hz: %{z:.1f} dB<extra>" + name + "</extra>",
+    )
+
+
+def clip_figure(y: RealArray, sr: int, stft_impl: Stft, config: StftConfig) -> go.Figure:
+    """Waveform over spectrogram in one figure. The rows share the time axis, so zoom is linked.
+
+    `stft_impl` is injected; this function does not know which implementation it got.
+    """
+    spec = stft_impl(y, sr, config)
+    mag = np.abs(spec)
+    db = magnitude_db(spec, ref=float(mag.max()) or 1.0)
+    times, freqs = _stft_axes(spec, sr, config)
+    t, wave = downsample_waveform(np.arange(len(y)) / sr, y)
+
+    fig = make_subplots(
+        rows=2, cols=1, shared_xaxes=True, row_heights=[0.3, 0.7], vertical_spacing=0.04
+    )
+    fig.add_trace(go.Scattergl(x=t, y=wave, mode="lines", name="waveform"), row=1, col=1)
+    fig.add_trace(
+        _heatmap(
+            db,
+            times,
+            freqs,
+            zmin=-SPECTROGRAM_RANGE_DB,
+            zmax=0.0,
+            colorbar={"title": "dB", "len": 0.65, "y": 0.35},
+            name="spectrogram",
+        ),
+        row=2,
+        col=1,
+    )
+    fig.update_yaxes(title_text="amplitude", row=1, col=1)
+    fig.update_yaxes(title_text="frequency (Hz)", range=[0, 6000], row=2, col=1)
+    fig.update_xaxes(title_text="time (s)", row=2, col=1)
+    fig.update_layout(template="plotly_white", height=650, showlegend=False, margin={"t": 20})
+    return fig
+
+
+def ab_figure(
+    y: RealArray, sr: int, ours: Stft, oracle: Stft, config: StftConfig
+) -> tuple[go.Figure, AbMetrics]:
+    """Our STFT, the oracle's and their difference in dB on one time axis, plus the metrics.
+
+    Both implementations are injected. dB values are relative to the oracle's peak magnitude, so
+    the difference panel reads as "error this many dB below the loudest bin".
+    """
+    a = ours(y, sr, config)
+    b = oracle(y, sr, config)
+    metrics = ab_metrics(a, b)
+    ref = float(np.abs(b).max()) or 1.0
+    times, freqs = _stft_axes(b, sr, config)
+    diff_db = magnitude_db(a - b, ref)
+    diff_lo, diff_hi = float(diff_db.min()), float(diff_db.max())
+    panels = (
+        ("ours", magnitude_db(a, ref), -SPECTROGRAM_RANGE_DB, 0.0),
+        ("oracle", magnitude_db(b, ref), -SPECTROGRAM_RANGE_DB, 0.0),
+        ("difference |ours - oracle| (own colour scale)", diff_db, diff_lo, diff_hi),
+    )
+    fig = make_subplots(
+        rows=3,
+        cols=1,
+        shared_xaxes=True,
+        subplot_titles=[p[0] for p in panels],
+        vertical_spacing=0.07,
+    )
+    for row, (name, db, lo, hi) in enumerate(panels, start=1):
+        fig.add_trace(
+            _heatmap(
+                db,
+                times,
+                freqs,
+                zmin=lo,
+                zmax=hi,
+                colorbar={"title": "dB", "len": 0.28, "y": 1.0 - (row - 0.5) / 3.0},
+                name=name,
+            ),
+            row=row,
+            col=1,
+        )
+        fig.update_yaxes(title_text="frequency (Hz)", range=[0, 6000], row=row, col=1)
+    fig.update_xaxes(title_text="time (s)", row=3, col=1)
+    fig.update_layout(template="plotly_white", height=900, showlegend=False, margin={"t": 40})
+    return fig, metrics
+
+
+def stft_ab(seed: int) -> go.Figure:
+    """Doc 04: our STFT, librosa's and their difference for the default chord at the default config.
+
+    The seed picks the string phases of the chord. The implementations come from the composition
+    root (`debugger.composition`), so this builder never names librosa.
+    """
+    settings = Settings(seed=seed)
+    y, _ = render_chord(to_chord_config(settings), sr=SAMPLE_RATE, seed=seed)
+    fig, _ = ab_figure(y, SAMPLE_RATE, OUR_STFT, ORACLE_STFT, to_stft_config(settings))
+    fig.update_layout(width=1100)
+    return fig
+
+
 @dataclass(frozen=True)
 class FigureSpec:
     builder: Callable[[int], go.Figure]
@@ -505,4 +646,5 @@ FIGURES: dict[str, FigureSpec] = {
     "ks-pitch-error": FigureSpec(ks_pitch_error, KS_DOC),
     "stft-framing": FigureSpec(stft_framing, "04-time-frequency-uncertainty"),
     "time-frequency-tradeoff": FigureSpec(time_frequency_tradeoff, "04-time-frequency-uncertainty"),
+    "stft-ab": FigureSpec(stft_ab, "04-time-frequency-uncertainty"),
 }
