@@ -244,10 +244,7 @@ def off_bin_leakage(seed: int) -> go.Figure:
     for col, (_, freq) in enumerate(cases, start=1):
         x = sine(freq, sr=sr, duration=1.0, phase=phase)
         for name in ("rectangular", "hann"):
-            spectrum = np.abs(np.fft.rfft(x * get_window(name, n)))
-            db = np.maximum(
-                20.0 * np.log10(np.maximum(spectrum, 1e-300) / spectrum.max()), FLOOR_DB
-            )
+            db = _magnitude_db(x * get_window(name, n), pad=1)
             fig.add_trace(
                 go.Scatter(
                     x=np.arange(len(db)),
