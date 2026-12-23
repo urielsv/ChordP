@@ -89,7 +89,7 @@ The gain grows with $N$, which is why the STFT can afford a transform per frame.
 - Powers of two are the simplest case, not the only one. `numpy.fft` handles any length (see Further reading).
 - Real input: `rfft` does about half the work and returns half the bins.
 - Precision: the FFT also has smaller rounding error than the matrix product, because each output sums $O(\log N)$ stages rather than $N$ terms.
-- The recursive version allocates arrays at each level and calls Python $N$ times. It is for reading, not for speed: `numpy.fft` (pocketfft, compiled) is thousands of times faster on the same input.
+- The recursive version allocates arrays at each level and calls Python $N$ times. It is for reading, not for speed: `numpy.fft` (compiled) is far faster on the same input.
 
 ## How it translates to code
 
