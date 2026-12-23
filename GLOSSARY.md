@@ -65,3 +65,7 @@ _Avoid_: test bench, synthetic dataset
 
 **Phase**:
 One row of the roadmap in `docs/BRIEF.md` §8, specified as a parent issue with its tickets.
+
+**Notebook**:
+A marimo notebook stored as a plain `.py` file in a learning doc's `notebooks/` folder. It is linted, type-checked and run by pytest through its `test_*` cells.
+_Avoid_: Jupyter notebook, `.ipynb`
