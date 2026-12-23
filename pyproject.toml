@@ -21,6 +21,14 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]
+debug = [
+    "dash>=4",
+    "kaleido>=1",
+    "plotly>=7",
+]
+
+[tool.uv]
+default-groups = ["dev", "debug"]
 
 [build-system]
 requires = ["hatchling"]
