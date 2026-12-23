@@ -17,6 +17,7 @@ docs/figures/NN-slug/   figures for the doc
 | 01 | [Sampling and aliasing](01-sampling-and-aliasing/README.md) | 1 | Sample rate, Nyquist, test signals, WAV output |
 | 02 | [The DFT, the FFT and phasors](02-dft-fft-and-phasors/README.md) | 1 | Phasors, the DFT as correlation, radix-2 FFT and its cost |
 | 03 | [Windows and spectral leakage](03-windows-and-spectral-leakage/README.md) | 1 | Hann, Hamming, Blackman, main lobe against side lobe, periodic against symmetric |
+| 04 | [Time-frequency uncertainty](04-time-frequency-uncertainty/README.md) | 1 | The STFT, frames, hop and overlap, `center`, the `n_fft` trade-off, A/B against librosa |
 | 05 | [String physics and Karplus-Strong](05-string-physics-and-karplus-strong/README.md) | 1 | Stiff strings, inharmonicity, waveguides, fractional delay, the guitar synths |
 
 The terms used in these docs are in [`GLOSSARY.md`](../glossary.md).

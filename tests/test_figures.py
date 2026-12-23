@@ -1,5 +1,6 @@
 """Figure builders: a fixed seed gives a figure with the expected traces. No image export here."""
 
+import numpy as np
 import plotly.graph_objects as go
 import pytest
 
@@ -69,3 +70,29 @@ def test_ks_pitch_error_compares_integer_and_fractional_delay() -> None:
     assert integer.y is not None
     assert fractional.y is not None
     assert max(abs(v) for v in fractional.y) < 0.01 < 3.0 < max(abs(v) for v in integer.y)
+
+
+def test_time_frequency_tradeoff_has_a_spectrogram_and_a_slice_per_n_fft() -> None:
+    fig = FIGURES["time-frequency-tradeoff"].builder(0)
+    heatmaps = [t for t in fig.data if isinstance(t, go.Heatmap)]
+    slices = [t for t in fig.data if isinstance(t, go.Scatter)]
+    assert len(heatmaps) == len(slices) == 3
+    # Longer frames: finer frequency grid, coarser time grid.
+    n_freqs = [np.asarray(h.y).size for h in heatmaps]
+    n_times = [np.asarray(h.x).size for h in heatmaps]
+    assert n_freqs == sorted(n_freqs)
+    assert n_times == sorted(n_times, reverse=True)
+
+
+def test_time_frequency_tradeoff_depends_on_the_seed_only_through_the_noise() -> None:
+    build = FIGURES["time-frequency-tradeoff"].builder
+    assert build(1).to_dict() == build(1).to_dict()
+    assert build(1).to_dict() != build(2).to_dict()
+
+
+def test_stft_framing_overlap_sums() -> None:
+    fig = FIGURES["stft-framing"].builder(0)
+    sums = {t["name"]: np.asarray(t.y) for t in fig.data if isinstance(t, go.Scatter) and t.name}
+    # Hann frames at hop N/2 and N/4 add up to a constant (1 and 2) once fully overlapped.
+    np.testing.assert_allclose(sums["hop = N/2"][256:768], 1.0)
+    np.testing.assert_allclose(sums["hop = N/4"][256:768], 2.0)
