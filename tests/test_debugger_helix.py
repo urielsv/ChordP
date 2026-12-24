@@ -4,9 +4,15 @@ import numpy as np
 import pytest
 
 from chordp.synth.signals import sine
-from debugger.analysis import MAX_HELIX_POINTS, helix, phasor_products
+from debugger.analysis import MAX_HELIX_POINTS, MIN_POINTS_PER_TURN, helix, phasor_products
 from debugger.app import build_layout, render_helix
-from debugger.figures import FIGURES, helix_figure, phasor_helix
+from debugger.figures import (
+    FIGURES,
+    HELIX_DEFAULT_PROBES,
+    HELIX_DOC_SR,
+    helix_figure,
+    phasor_helix,
+)
 from debugger.settings import PRESETS, Settings
 from debugger.sync import HELIX_GRAPH_ID
 
@@ -108,3 +114,39 @@ def test_a_new_helix_figure_starts_on_the_shared_time_range() -> None:
     assert list(fig.layout.scene.xaxis.range) == [0.5, 1.0]
     fig, _ = render_helix(Settings(), 110.0)
     assert fig.layout.scene.xaxis.range is None
+
+
+@pytest.mark.parametrize("f", [50.0, 110.0, 440.0, 1000.0])
+def test_the_line_keeps_enough_samples_per_turn_of_the_probe(f: float) -> None:
+    sr = 22050
+    y = np.random.default_rng(0).standard_normal(2 * sr)
+    h = helix(y, sr, f)
+    per_turn = sr / f / round((h.t[1] - h.t[0]) * sr)
+    assert per_turn >= MIN_POINTS_PER_TURN
+    assert len(h.t) <= MAX_HELIX_POINTS
+
+
+def test_the_line_is_an_excerpt_when_the_probe_turns_fast() -> None:
+    sr = 22050
+    y = np.zeros(2 * sr)
+    h = helix(y, sr, 1000.0)
+    assert len(h.t) == MAX_HELIX_POINTS  # the first 4000 samples, 0.18 s
+    assert h.t[-1] < 0.2
+    assert helix(y, sr, 50.0).t[-1] > 1.9  # a slow probe still shows the whole clip
+
+
+def test_the_doc_figure_has_a_smooth_curve_and_teaching_titles() -> None:
+    fig = phasor_helix(seed=0)
+    titles = [a.text for a in fig.layout.annotations]
+    assert "160 Hz" in titles[0]
+    assert "stays on the axis" in titles[0]
+    assert "110 Hz (A2)" in titles[1]
+    assert "leaves the axis" in titles[1]
+    assert "|X(f)|/N = 0.500" in titles[1]
+    assert HELIX_DOC_SR / max(HELIX_DEFAULT_PROBES) >= MIN_POINTS_PER_TURN
+
+
+def test_the_title_says_when_the_line_is_an_excerpt() -> None:
+    y = np.zeros(2 * 22050)
+    assert "first" in helix_figure(y, 22050, 1000.0).layout.title.text
+    assert "first" not in helix_figure(y, 22050, 50.0).layout.title.text
