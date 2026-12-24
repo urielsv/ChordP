@@ -178,3 +178,10 @@ The debugger panel that runs two injected **STFT** implementations on the same c
 
 **Composition root**:
 The one module (`debugger/composition.py`) that picks the concrete implementation of each **Stage**. Everything else receives them as arguments.
+
+**Waterfall**:
+The **STFT** magnitude in dB drawn as a 3D surface over time and frequency, so each **Partial** is a ridge. In the **Debugger** it follows the time range of the 2D views.
+_Avoid_: 3D spectrogram
+
+**Time-range sync**:
+The one **Debugger** callback that copies the time range of the 2D views into every 3D view's scene, as a Dash `Patch` built by `debugger/sync.py`.

@@ -75,7 +75,7 @@ Numbers for a guitar at $f_s = 44\,100$ Hz:
 - Config, Protocol and our implementation: [`src/chordp/dsp/stft.py`](../../../src/chordp/dsp/stft.py).
 - librosa adapter: [`reference/librosa_stft.py`](../../../reference/librosa_stft.py).
 - Tests: [`tests/test_stft.py`](../../../tests/test_stft.py). Examples: [`examples/ab_difference.py`](examples/ab_difference.py), tested in [`examples/test_ab_difference.py`](examples/test_ab_difference.py).
-- Figure builders: `stft_framing`, `time_frequency_tradeoff` and `stft_ab` in `debugger/figures.py`.
+- Figure builders: `stft_framing`, `time_frequency_tradeoff`, `stft_ab` and `stft_waterfall` in `debugger/figures.py`.
 
 Choices with alternatives:
 
@@ -94,11 +94,12 @@ uv run python -m debugger.export stft-framing                      # seed 0 by d
 uv run python -m debugger.export time-frequency-tradeoff           # seed 0
 uv run python -m debugger.export time-frequency-tradeoff --seed 1  # another noise floor
 uv run python -m debugger.export stft-ab                           # A/B figure, seed 0
+uv run python -m debugger.export stft-waterfall                    # 3D waterfall, seed 0
 uv run python docs/learn/04-time-frequency-uncertainty/examples/ab_difference.py
 uv run python -m debugger                                          # the same A/B view, live
 ```
 
-The three `debugger.export` commands write PNGs at 2× scale to `docs/figures/04-time-frequency-uncertainty/`. They need Chrome for Kaleido. If Chrome is missing, run `uv run plotly_get_chrome` once.
+The `debugger.export` commands write PNGs at 2× scale to `docs/figures/04-time-frequency-uncertainty/`. They need Chrome for Kaleido. If Chrome is missing, run `uv run plotly_get_chrome` once.
 
 ![Frame positions with and without center, and the sum of Hann windows](../../figures/04-time-frequency-uncertainty/stft-framing.png)
 
@@ -115,6 +116,21 @@ The clip comes from `chordp.synth.signals`: two sines at 220 Hz and 233.08 Hz (A
 - **`n_fft = 4096` (512 ms).** The tones are two clean peaks with a 40 dB valley. The burst is smeared over about half a second, nearly the whole width of a frame, and it is weaker (the same energy is spread over more frames).
 - The vertical bands at the left and right edges are the zero padding of `center=True`.
 - Change the seed: only the noise floor changes. The structure does not.
+
+![The default chord's STFT as a 3D waterfall](../../figures/04-time-frequency-uncertainty/stft-waterfall.png)
+
+The waterfall draws the same STFT magnitude as a surface: time (s) on one axis, frequency (Hz) on another, and magnitude in dB as the height. It shows the default chord (C major, additive synth, seed 0) at $n_\text{fft} = 2048$, Hann, from 0 to 2 kHz, seen from the high-frequency side so the tall low partials are at the back.
+
+- Each partial of each string is a ridge that runs along the time axis and slopes down as the string decays. Higher partials decay faster, so their ridges fall off sooner.
+- Some ridges are wavy. Two partials from different strings closer than the main lobe (about 4 bins, 43 Hz here) share one ridge, and their sum beats at the difference of their frequencies. A heatmap shows the same thing as faint stripes, but the height makes it easier to see.
+- The steps near $t = 0$ are the strum: the strings start 20 ms apart, low string first.
+- Heights are clipped at $-90$ dB, the bottom of the spectrogram's colour scale, so the noise floor is a flat plane.
+
+**Why a surface and not a stack of lines.** A classic waterfall is a stack of spectra, one line per frame (`scatter3d`). A Plotly `go.Surface` draws the same grid as one mesh, so it reads as a landscape whose ridges are easy to follow over time, and the dB colour scale matches the spectrogram. A stack of lines makes each frame easy to pick out but hides the ridges behind each other once there are more than a few dozen frames. The surface is one WebGL trace; one line per frame would be 87 traces at the default config.
+
+**Downsampling.** The surface is max-pooled (as the spectrogram is, so a narrow peak is not averaged away) until it has at most `MAX_WATERFALL_CELLS = 20 000` cells, ten times fewer than the 2D heatmap's cap, because a surface costs more per cell to draw and rotate. At the default config the surface is 186 bins below 2 kHz by 87 frames, 16 182 cells, so nothing is pooled. A finer hop or a longer clip goes over the cap and gets pooled. The band stops at 2 kHz to keep it that way: up to 6 kHz would be 558 by 87 cells, pooled to 186 rows of 3 bins (32 Hz), and close partials would start to merge. 2 kHz is also about where the chord's partials fade into the floor.
+
+**In the debugger.** The waterfall sits under the A/B view and follows the time range of the waveform and spectrogram. Zoom either one and the waterfall's time axis takes the same range; double-click to reset and it goes back to the whole clip. The sync is one callback in `debugger/app.py` that applies `time_range_patch` from `debugger/sync.py` to every 3D graph listed there. `time_range_patch` returns a Dash `Patch` that changes only the scene's time axis, so the surface is not sent again and the camera stays where you left it.
 
 ## A/B against librosa (if applicable)
 
