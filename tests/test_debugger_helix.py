@@ -1,0 +1,110 @@
+"""The phasor helix: center of mass, the point cap and the figure."""
+
+import numpy as np
+import pytest
+
+from chordp.synth.signals import sine
+from debugger.analysis import MAX_HELIX_POINTS, helix, phasor_products
+from debugger.app import build_layout, render_helix
+from debugger.figures import FIGURES, helix_figure, phasor_helix
+from debugger.settings import PRESETS, Settings
+from debugger.sync import HELIX_GRAPH_ID
+
+SR = 8000
+F0 = 440.0  # one second holds an integer number of periods, and bins are 1 Hz apart
+
+
+def readout(text: str) -> float:
+    return float(text.rsplit("= ", 1)[1])
+
+
+def clip(amplitude: float = 0.8, phase: float = 0.3) -> np.ndarray:
+    return amplitude * sine(F0, sr=SR, duration=1.0, phase=phase)
+
+
+def test_the_helix_cap_is_the_documented_one() -> None:
+    assert MAX_HELIX_POINTS == 4_000
+
+
+def test_center_of_mass_of_a_sine_is_half_the_amplitude_at_its_frequency() -> None:
+    assert helix(clip(), SR, F0).magnitude == pytest.approx(0.4, abs=1e-9)
+
+
+@pytest.mark.parametrize("offset", [-50.0, -5.0, 5.0, 50.0, 1000.0])
+def test_center_of_mass_is_near_zero_several_bins_away(offset: float) -> None:
+    assert helix(clip(), SR, F0 + offset).magnitude < 1e-9
+
+
+def test_center_of_mass_is_the_dft_over_n() -> None:
+    y = np.random.default_rng(0).standard_normal(SR)
+    for k in (3, 440, 1234):
+        assert helix(y, SR, float(k)).center == pytest.approx(np.fft.fft(y)[k] / len(y))
+
+
+def test_the_center_of_mass_uses_every_sample_not_the_capped_line() -> None:
+    full = helix(clip(), SR, F0, max_points=10**9)
+    capped = helix(clip(), SR, F0, max_points=100)
+    assert len(capped.t) <= 100
+    assert capped.center == full.center
+
+
+def test_the_line_is_capped_and_a_short_clip_is_left_alone() -> None:
+    y = clip()
+    h = helix(y, SR, F0)
+    assert len(h.t) <= MAX_HELIX_POINTS < len(y)
+    assert len(h.t) == len(h.re) == len(h.im)
+    short = helix(y[:100], SR, F0)
+    assert len(short.t) == 100
+    assert np.array_equal(short.t, np.arange(100) / SR)
+
+
+def test_the_line_is_the_products() -> None:
+    y = clip()
+    h = helix(y, SR, F0 + 7.0, max_points=len(y))
+    p = phasor_products(y, SR, F0 + 7.0)
+    assert np.allclose(h.re, p.real)
+    assert np.allclose(h.im, p.imag)
+
+
+def test_helix_rejects_bad_arguments() -> None:
+    with pytest.raises(ValueError, match="max_points"):
+        helix(clip(), SR, F0, max_points=1)
+    with pytest.raises(ValueError, match="empty"):
+        helix(np.zeros(0), SR, F0)
+
+
+def test_helix_figure_marks_the_center_of_mass_off_the_axis_only_on_a_match() -> None:
+    def offset(f: float) -> float:
+        data = helix_figure(clip(), SR, f).to_dict()["data"]
+        (com,) = (t for t in data if t["name"] == "center of mass")
+        return abs(complex(com["y"][0], com["z"][0]))
+
+    assert offset(F0) == pytest.approx(0.4, abs=1e-9)
+    assert offset(F0 + 5.0) < 1e-9
+
+
+def test_the_doc_figure_is_registered_and_deterministic() -> None:
+    assert FIGURES["phasor-helix"].doc == "02-dft-fft-and-phasors"
+    assert phasor_helix(seed=2).to_dict() == phasor_helix(seed=2).to_dict()
+    assert phasor_helix(seed=2).to_dict() != phasor_helix(seed=3).to_dict()
+
+
+def test_render_helix_reads_out_the_center_of_mass() -> None:
+    # The lowest note is A2 = 110 Hz: a partial there, nothing at 125.25 Hz.
+    settings = Settings(positions=PRESETS["Single note (A2)"])
+    _, at_partial = render_helix(settings, 110.0)
+    _, between = render_helix(settings, 125.25)
+    assert readout(at_partial) > 10 * readout(between)
+
+
+def test_the_layout_has_the_helix_slider_and_graph() -> None:
+    children = build_layout(Settings()).children or []
+    ids = {c.id for c in children if hasattr(c, "id")}
+    assert {"helix-freq", HELIX_GRAPH_ID, "helix-readout"} <= ids
+
+
+def test_a_new_helix_figure_starts_on_the_shared_time_range() -> None:
+    fig, _ = render_helix(Settings(), 110.0, [0.5, 1.0])
+    assert list(fig.layout.scene.xaxis.range) == [0.5, 1.0]
+    fig, _ = render_helix(Settings(), 110.0)
+    assert fig.layout.scene.xaxis.range is None

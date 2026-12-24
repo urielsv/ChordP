@@ -138,6 +138,23 @@ In the notebook, move the slider. The center of mass leaves the origin at 3 Hz (
 
 Not applicable: librosa's own spectral functions call `numpy.fft`, so the test against `numpy.fft` is the oracle for this doc. The STFT comparison starts in the doc on windows and the STFT.
 
+### The helix in the debugger
+
+The flat figure above drops the time of each point. Keep it and the points become a helix: the signal times $e^{-i2\pi f t}$, drawn as $(t, \operatorname{Re}, \operatorname{Im})$. Seen from the end of the time axis it is the same picture as before. The red line is the center of mass held over the whole clip, parallel to the time axis, at distance $|X(f)|/N$ from it.
+
+```bash
+uv run python -m debugger.export phasor-helix            # seed 0 by default
+uv run python -m debugger          # then move the "Phasor helix" slider
+```
+
+![A 110 Hz tone as a helix, probed at 160 Hz and at 110 Hz](../../figures/02-dft-fft-and-phasors/phasor-helix.png)
+
+- Probe 160 Hz: the helix is a ring around the time axis, and the red line sits on the axis.
+- Probe 110 Hz (the tone's frequency): the ring stops turning around the axis and drifts to one side. The red line leaves the axis, at $A/2 = 0.5$.
+- In the debugger the slider sets $f$ for the clip of the current settings. With the default C major chord, the readout $|X(f)|/N$ is about 0.0003 at 100 Hz and 0.017 at 164.8 Hz (the E3 of the chord), and it falls back to 0.001 at 170 Hz. The same happens at the other partials.
+
+The code is `helix` in `debugger/analysis.py` (the math, with a cap of `MAX_HELIX_POINTS` drawn points; the center of mass always uses every sample) and `helix_figure` in `debugger/figures.py`.
+
 ## Common mistakes and limits
 
 - **A bin is not a frequency.** Bin $k$ means $k f_s/N$ Hz. A tone between bins leaks into its neighbours (the next doc on windows explains how much).

@@ -5,18 +5,25 @@
 """
 
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any
 
 import plotly.graph_objects as go
 from dash import Dash, Input, Output, Patch, State, dcc, html, no_update
 from dash.exceptions import PreventUpdate
 
-from chordp.dsp.stft import Stft
+from chordp.dsp.stft import RealArray, Stft
 from chordp.dsp.windows import WINDOW_NAMES
 from chordp.synth.chord import ChordConfig, render_chord
 from chordp.synth.strings import NUM_STRINGS
-from debugger.analysis import AbMetrics, time_range_from_relayout, wav_data_uri
-from debugger.figures import ab_figure, clip_figure, waterfall_figure
+from debugger.analysis import AbMetrics, helix, time_range_from_relayout, wav_data_uri
+from debugger.figures import (
+    HELIX_FREQ_RANGE,
+    ab_figure,
+    clip_figure,
+    helix_figure,
+    waterfall_figure,
+)
 from debugger.settings import (
     DIRECTIONS,
     N_FFT_CHOICES,
@@ -31,7 +38,12 @@ from debugger.settings import (
     to_query,
     to_stft_config,
 )
-from debugger.sync import SYNCED_3D_GRAPHS, WATERFALL_GRAPH_ID, time_range_patch
+from debugger.sync import (
+    HELIX_GRAPH_ID,
+    SYNCED_3D_GRAPHS,
+    WATERFALL_GRAPH_ID,
+    time_range_patch,
+)
 
 STRING_NAMES = ("E2", "A2", "D3", "G3", "B3", "E4")  # lowest string first
 
@@ -49,6 +61,31 @@ CONTROL_IDS = (
     "window",
 )
 N_BEFORE_DETUNE = 4
+HELIX_DEFAULT_FREQ = 110.0  # Hz. A2, the lowest note of the default chord.
+HELIX_STEP = 0.5  # Hz
+
+
+@lru_cache(maxsize=4)
+def _clip(settings: Settings) -> RealArray:
+    """The rendered clip for `settings`, so a slider move does not synthesize again."""
+    y, _ = render_chord(to_chord_config(settings), sr=SAMPLE_RATE, seed=settings.seed)
+    return y
+
+
+def render_helix(
+    settings: Settings, f: float, time_range: list[float] | None = None
+) -> tuple[go.Figure, str]:
+    """The helix figure at `f` Hz and its readout. Raises ValueError on invalid settings.
+
+    A new figure replaces the scene, so it starts on the shared `time_range` (if any) instead of
+    the full clip.
+    """
+    y = _clip(settings)
+    magnitude = helix(y, SAMPLE_RATE, f).magnitude
+    fig = helix_figure(y, SAMPLE_RATE, f)
+    if time_range is not None:
+        fig.update_layout(scene_xaxis={"range": list(time_range)})
+    return fig, (f"f = {f:g} Hz   |center of mass| = |X(f)| / N = {magnitude:.5f}")
 
 
 @dataclass(frozen=True)
@@ -168,6 +205,19 @@ def build_layout(settings: Settings) -> html.Div:
             dcc.Graph(id="ab-graph", config={"displaylogo": False}),
             html.H3("STFT waterfall (follows the time range of the views above)"),
             dcc.Graph(id=WATERFALL_GRAPH_ID, config={"displaylogo": False}),
+            html.H3("Phasor helix: the clip times exp(-i 2 pi f t)"),
+            dcc.Slider(
+                HELIX_FREQ_RANGE[0],
+                HELIX_FREQ_RANGE[1],
+                HELIX_STEP,
+                value=HELIX_DEFAULT_FREQ,
+                id="helix-freq",
+                marks={int(m): f"{int(m)} Hz" for m in (100, 200, 400, 600, 800, 1000)},
+                tooltip={"placement": "bottom", "always_visible": True},
+                updatemode="mouseup",
+            ),
+            html.Pre(id="helix-readout"),
+            dcc.Graph(id=HELIX_GRAPH_ID, config={"displaylogo": False}, style={"height": "600px"}),
         ],
         className="page",
     )
@@ -239,6 +289,21 @@ def build_app(*, ours: Stft, oracle: Stft, settings: Settings | None = None) -> 
             rendered.waterfall,
             "",
         )
+
+    @app.callback(
+        Output(HELIX_GRAPH_ID, "figure"),
+        Output("helix-readout", "children"),
+        Input("helix-freq", "value"),
+        *[Input(i, "value") for i in CONTROL_IDS],
+        State("time-range", "data"),
+        prevent_initial_call=True,
+    )
+    def update_helix(f: float, *args: object) -> tuple[object, ...]:  # pyright: ignore[reportUnusedFunction]
+        *values, time_range = args
+        try:
+            return render_helix(settings_from_values(*values), float(f), time_range)  # pyright: ignore[reportArgumentType]
+        except ValueError as exc:
+            return no_update, f"Invalid settings: {exc}"
 
     @app.callback(
         Output("time-range", "data"),

@@ -185,3 +185,6 @@ _Avoid_: 3D spectrogram
 
 **Time-range sync**:
 The one **Debugger** callback that copies the time range of the 2D views into every 3D view's scene, as a Dash `Patch` built by `debugger/sync.py`.
+
+**Phasor helix**:
+The signal times $e^{-i2\pi ft}$ drawn as $(t, \operatorname{Re}, \operatorname{Im})$. Its center of mass (the mean of the points) is $X(f)/N$ and leaves the time axis when $f$ matches a partial. See [doc 02](learn/02-dft-fft-and-phasors/README.md).

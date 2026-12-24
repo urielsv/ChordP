@@ -22,6 +22,7 @@ from debugger.analysis import (
     ab_metrics,
     downsample_heatmap,
     downsample_waveform,
+    helix,
     magnitude_db,
 )
 from debugger.composition import ORACLE_STFT, OUR_STFT
@@ -691,9 +692,105 @@ class FigureSpec:
     doc: str  # folder name under docs/figures/
 
 
+# --- Phasor helix (doc 02, debugger) ---
+
+HELIX_FREQ_RANGE = (50.0, 1000.0)  # Hz, the slider's span
+HELIX_DEFAULT_PROBES = (160.0, 110.0)  # Hz. Doc figure: a miss, then the tone's frequency.
+HELIX_DOC_TONE = 110.0  # Hz, amplitude 1
+HELIX_DOC_SR = 2000  # Hz
+HELIX_DOC_DURATION = 0.5  # s
+
+
+def _helix_traces(y: RealArray, sr: int, f: float) -> tuple[list[go.Scatter3d], float]:
+    """The three traces of a helix scene and the center of mass magnitude."""
+    h = helix(y, sr, f)
+    t_end = len(y) / sr
+    traces = [
+        go.Scatter3d(
+            x=h.t,
+            y=h.re,
+            z=h.im,
+            mode="lines",
+            name="signal times phasor",
+            line={"width": 2, "color": h.t, "colorscale": "Viridis"},
+        ),
+        go.Scatter3d(
+            x=[0.0, t_end],
+            y=[0.0, 0.0],
+            z=[0.0, 0.0],
+            mode="lines",
+            name="time axis",
+            line={"width": 3, "color": "gray"},
+        ),
+        go.Scatter3d(
+            x=[0.0, t_end],
+            y=[h.center.real] * 2,
+            z=[h.center.imag] * 2,
+            mode="lines",
+            name="center of mass",
+            line={"width": 6, "color": "crimson"},
+        ),
+    ]
+    return traces, h.magnitude
+
+
+HELIX_SCENE = {
+    "xaxis": {"title": "time (s)"},
+    "yaxis": {"title": "real"},
+    "zaxis": {"title": "imaginary"},
+    "aspectmode": "manual",
+    "aspectratio": {"x": 2, "y": 1, "z": 1},
+    # Camera on the -y side, so that time runs left to right as in the 2D views.
+    "camera": {"eye": {"x": -0.9, "y": -2.0, "z": 0.9}},
+}
+
+
+def helix_figure(y: RealArray, sr: int, f: float) -> go.Figure:
+    """The helix of `y` at `f` Hz in (time, real, imaginary), with its center of mass.
+
+    Time is the x axis of the scene, so the shared time range can drive it. The red line is the
+    center of mass held over the whole clip: parallel to the time axis and off it by |X(f)| / N.
+    """
+    traces, magnitude = _helix_traces(y, sr, f)
+    fig = go.Figure(traces)
+    fig.update_layout(
+        template="plotly_white",
+        title=f"f = {f:g} Hz, |center of mass| = {magnitude:.4f}",
+        scene=HELIX_SCENE,
+        legend={"y": -0.05},
+        margin={"l": 0, "r": 0, "t": 40, "b": 0},
+        uirevision="helix",  # keep the camera when the slider moves
+    )
+    return fig
+
+
+def phasor_helix(seed: int) -> go.Figure:
+    """Doc 02: a 110 Hz tone seen through a 160 Hz probe, then through a 110 Hz probe.
+
+    The seed picks the tone's phase, which turns the center of mass around the time axis and
+    does not change its distance (A/2 = 0.5).
+    """
+    phase = float(np.random.default_rng(seed).uniform(0.0, 2.0 * np.pi))
+    y = sine(HELIX_DOC_TONE, sr=HELIX_DOC_SR, duration=HELIX_DOC_DURATION, phase=phase)
+    fig = make_subplots(
+        rows=1,
+        cols=2,
+        specs=[[{"type": "scene"}, {"type": "scene"}]],
+        subplot_titles=tuple(f"probe {f:g} Hz" for f in HELIX_DEFAULT_PROBES),
+    )
+    for col, probe in enumerate(HELIX_DEFAULT_PROBES, start=1):
+        traces, _ = _helix_traces(y, HELIX_DOC_SR, probe)
+        for trace in traces:
+            fig.add_trace(trace.update(showlegend=col == 1), row=1, col=col)
+        fig.update_layout({"scene" if col == 1 else "scene2": HELIX_SCENE})
+    fig.update_layout(template="plotly_white", width=1200, height=520, legend={"y": -0.05})
+    return fig
+
+
 FIGURES: dict[str, FigureSpec] = {
     "aliasing-fold": FigureSpec(aliasing_fold, "01-sampling-and-aliasing"),
     "phasor-sum": FigureSpec(phasor_sum, "02-dft-fft-and-phasors"),
+    "phasor-helix": FigureSpec(phasor_helix, "02-dft-fft-and-phasors"),
     "window-shapes-and-spectra": FigureSpec(
         window_shapes_and_spectra, "03-windows-and-spectral-leakage"
     ),
