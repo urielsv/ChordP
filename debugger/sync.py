@@ -23,8 +23,9 @@ SYNCED_3D_GRAPHS: list[str] = [
 def time_range_patch(time_range: Sequence[float] | None) -> Patch:
     """A `Patch` that sets the 3D scene's time axis to `time_range`, or back to autorange.
 
-    `None` is the reset case (no range known). The patch changes only the axis range, so the
-    camera and the traces stay as they are.
+    `None` is the reset case (no range known). The app's store holds `[0, duration]` after a
+    double-click reset, so it shows the whole clip without passing `None`.
+    The patch changes only the axis range, so the camera and the traces stay as they are.
     """
     patch = Patch()
     axis = patch["layout"]["scene"]["xaxis"]

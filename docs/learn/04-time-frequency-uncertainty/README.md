@@ -76,6 +76,7 @@ Numbers for a guitar at $f_s = 44\,100$ Hz:
 - librosa adapter: [`reference/librosa_stft.py`](../../../reference/librosa_stft.py).
 - Tests: [`tests/test_stft.py`](../../../tests/test_stft.py). Examples: [`examples/ab_difference.py`](examples/ab_difference.py), tested in [`examples/test_ab_difference.py`](examples/test_ab_difference.py).
 - Figure builders: `stft_framing`, `time_frequency_tradeoff`, `stft_ab` and `stft_waterfall` in `debugger/figures.py`.
+- Waterfall sync: `time_range_patch` and the `SYNCED_3D_GRAPHS` registry in [`debugger/sync.py`](../../../debugger/sync.py); the cap `MAX_WATERFALL_CELLS` in [`debugger/analysis.py`](../../../debugger/analysis.py). Tests: [`tests/test_debugger_sync.py`](../../../tests/test_debugger_sync.py).
 
 Choices with alternatives:
 
