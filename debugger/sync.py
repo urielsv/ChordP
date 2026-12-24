@@ -13,10 +13,12 @@ from collections.abc import Sequence
 from dash import Patch
 
 WATERFALL_GRAPH_ID = "waterfall-graph"
+HELIX_GRAPH_ID = "helix-graph"
 
 # One id per 3D `dcc.Graph` that follows the time range.
 SYNCED_3D_GRAPHS: list[str] = [
     WATERFALL_GRAPH_ID,
+    HELIX_GRAPH_ID,
 ]
 
 

@@ -139,3 +139,56 @@ def time_range_from_relayout(
             if isinstance(value, int | float) and isinstance(stop, int | float):
                 return (max(0.0, float(value)), min(duration, float(stop)))
     return full
+
+
+# The helix line sent to the browser is capped. The center of mass is always computed from every
+# sample, so the cap changes how the line looks and never the number.
+MAX_HELIX_POINTS = 4_000
+# The line keeps at least this many samples per turn of the probe phasor, so that it is a smooth
+# curve and not a polygon. For a fast probe the cap then leaves an excerpt of the clip.
+MIN_POINTS_PER_TURN = 16
+
+
+@dataclass(frozen=True)
+class Helix:
+    """The signal times a phasor. `t`, `re` and `im` are the (capped) line to draw."""
+
+    t: RealArray
+    re: RealArray
+    im: RealArray
+    center: complex  # mean of all the products: X(f) / N, with the DFT of doc 02
+
+    @property
+    def magnitude(self) -> float:
+        return abs(self.center)
+
+
+def phasor_products(y: RealArray, sr: int, f: float) -> ComplexArray:
+    """`y[n] * exp(-i 2 pi f n / sr)` for every sample. The mean is the DFT at `f`, over N."""
+    n = np.arange(len(y))
+    return (y * np.exp(-2j * np.pi * f * n / sr)).astype(np.complex128)
+
+
+def helix(y: RealArray, sr: int, f: float, max_points: int = MAX_HELIX_POINTS) -> Helix:
+    """The phasor helix of `y` at `f` Hz: points (t, Re, Im) and their center of mass.
+
+    The line keeps every k-th product. k is the larger stride that still leaves
+    `MIN_POINTS_PER_TURN` samples per turn of the probe, but never more than needed to fit the
+    whole clip in `max_points`. For a fast probe the line is therefore the first `max_points`
+    samples of the clip, an excerpt. It is a line and not a waveform, so the min/max buckets of
+    `downsample_waveform` would not help. The center of mass uses all the products.
+    """
+    if max_points < 2:
+        raise ValueError(f"max_points must be at least 2, got {max_points}")
+    if len(y) == 0:
+        raise ValueError("the clip is empty")
+    products = phasor_products(y, sr, f)
+    fit_whole_clip = -(-len(y) // max_points)  # ceiling division
+    smooth = int(sr // (MIN_POINTS_PER_TURN * abs(f))) if f != 0.0 else fit_whole_clip
+    idx = np.arange(0, len(y), max(1, min(fit_whole_clip, smooth)))[:max_points]
+    return Helix(
+        t=idx / sr,
+        re=products[idx].real,
+        im=products[idx].imag,
+        center=complex(products.mean()),
+    )

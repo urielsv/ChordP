@@ -11,7 +11,12 @@ from debugger.app import build_app, render
 from debugger.composition import ORACLE_STFT, OUR_STFT
 from debugger.figures import FIGURES, WATERFALL_MAX_HZ, waterfall_figure
 from debugger.settings import Settings
-from debugger.sync import SYNCED_3D_GRAPHS, WATERFALL_GRAPH_ID, time_range_patch
+from debugger.sync import (
+    HELIX_GRAPH_ID,
+    SYNCED_3D_GRAPHS,
+    WATERFALL_GRAPH_ID,
+    time_range_patch,
+)
 
 
 def _ops(patch: Patch) -> list[tuple[tuple[str, ...], object]]:
@@ -92,3 +97,11 @@ def test_every_synced_graph_is_in_the_layout() -> None:
     app = build_app(ours=stft, oracle=stft)
     ids = {c.id for c in app.layout._traverse() if getattr(c, "id", None)}  # pyright: ignore
     assert set(SYNCED_3D_GRAPHS) <= ids
+
+
+def test_the_helix_follows_the_time_range_too() -> None:
+    assert HELIX_GRAPH_ID in SYNCED_3D_GRAPHS
+    app = build_app(ours=stft, oracle=stft)
+    (sync,) = (cb for cb in app.callback_map.values() if cb["inputs"][0]["id"] == "time-range")
+    targets = {out.component_id for out in sync["output"]}
+    assert {WATERFALL_GRAPH_ID, HELIX_GRAPH_ID} <= targets
