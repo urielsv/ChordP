@@ -664,12 +664,13 @@ def waterfall_figure(y: RealArray, sr: int, stft_impl: Stft, config: StftConfig)
         margin={"t": 20, "b": 0},
         scene={
             "xaxis": {"title": "time (s)"},
-            "yaxis": {"title": "frequency (Hz)"},
+            # Reversed, so the camera on the -y side sees time run left to right (as in the 2D
+            # views) and still has the high frequencies in front of the tall low partials.
+            "yaxis": {"title": "frequency (Hz)", "autorange": "reversed"},
             "zaxis": {"title": "magnitude (dB)", "range": [-SPECTROGRAM_RANGE_DB, 0.0]},
             "aspectmode": "manual",
             "aspectratio": {"x": 2.0, "y": 1.2, "z": 0.7},
-            # Seen from the high-frequency side, so the tall low partials are at the back.
-            "camera": {"eye": {"x": -0.9, "y": 1.9, "z": 1.0}},
+            "camera": {"eye": {"x": -0.9, "y": -1.9, "z": 1.0}},
         },
     )
     return fig

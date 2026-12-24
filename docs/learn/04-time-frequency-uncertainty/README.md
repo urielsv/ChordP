@@ -120,7 +120,7 @@ The clip comes from `chordp.synth.signals`: two sines at 220 Hz and 233.08 Hz (A
 
 ![The default chord's STFT as a 3D waterfall](../../figures/04-time-frequency-uncertainty/stft-waterfall.png)
 
-The waterfall draws the same STFT magnitude as a surface: time (s) on one axis, frequency (Hz) on another, and magnitude in dB as the height. It shows the default chord (C major, additive synth, seed 0) at $n_\text{fft} = 2048$, Hann, from 0 to 2 kHz, seen from the high-frequency side so the tall low partials are at the back.
+The waterfall draws the same STFT magnitude as a surface: time (s) on one axis, frequency (Hz) on another, and magnitude in dB as the height. It shows the default chord (C major, additive synth, seed 0) at $n_\text{fft} = 2048$, Hann, from 0 to 2 kHz. Time runs left to right, as in the waveform and spectrogram. The frequency axis is reversed so that the high frequencies are in front and the tall low partials are at the back.
 
 - Each partial of each string is a ridge that runs along the time axis and slopes down as the string decays. Higher partials decay faster, so their ridges fall off sooner.
 - Some ridges are wavy. Two partials from different strings closer than the main lobe (about 4 bins, 43 Hz here) share one ridge, and their sum beats at the difference of their frequencies. A heatmap shows the same thing as faint stripes, but the height makes it easier to see.
