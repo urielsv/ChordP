@@ -8,14 +8,15 @@ from dataclasses import dataclass
 from typing import Any
 
 import plotly.graph_objects as go
-from dash import Dash, Input, Output, State, dcc, html, no_update
+from dash import Dash, Input, Output, Patch, State, dcc, html, no_update
+from dash.exceptions import PreventUpdate
 
 from chordp.dsp.stft import Stft
 from chordp.dsp.windows import WINDOW_NAMES
 from chordp.synth.chord import ChordConfig, render_chord
 from chordp.synth.strings import NUM_STRINGS
 from debugger.analysis import AbMetrics, time_range_from_relayout, wav_data_uri
-from debugger.figures import ab_figure, clip_figure
+from debugger.figures import ab_figure, clip_figure, waterfall_figure
 from debugger.settings import (
     DIRECTIONS,
     N_FFT_CHOICES,
@@ -30,6 +31,7 @@ from debugger.settings import (
     to_query,
     to_stft_config,
 )
+from debugger.sync import SYNCED_3D_GRAPHS, WATERFALL_GRAPH_ID, time_range_patch
 
 STRING_NAMES = ("E2", "A2", "D3", "G3", "B3", "E4")  # lowest string first
 
@@ -57,6 +59,7 @@ class Rendered:
     audio_src: str
     ab: go.Figure
     metrics: AbMetrics
+    waterfall: go.Figure
 
 
 def settings_from_values(*values: Any) -> Settings:
@@ -93,6 +96,7 @@ def render(settings: Settings, ours: Stft, oracle: Stft) -> Rendered:
         audio_src=wav_data_uri(y, SAMPLE_RATE),
         ab=ab,
         metrics=metrics,
+        waterfall=waterfall_figure(y, SAMPLE_RATE, ours, stft_config),
     )
 
 
@@ -162,6 +166,8 @@ def build_layout(settings: Settings) -> html.Div:
             html.H3("STFT A/B: ours against the oracle"),
             html.Pre(id="metrics"),
             dcc.Graph(id="ab-graph", config={"displaylogo": False}),
+            html.H3("STFT waterfall (follows the time range of the views above)"),
+            dcc.Graph(id=WATERFALL_GRAPH_ID, config={"displaylogo": False}),
         ],
         className="page",
     )
@@ -208,6 +214,7 @@ def build_app(*, ours: Stft, oracle: Stft, settings: Settings | None = None) -> 
         Output("audio", "src"),
         Output("ab-graph", "figure"),
         Output("metrics", "children"),
+        Output(WATERFALL_GRAPH_ID, "figure"),
         Output("error", "children"),
         *[Input(i, "value") for i in CONTROL_IDS],
         State("url", "search"),
@@ -221,7 +228,7 @@ def build_app(*, ours: Stft, oracle: Stft, settings: Settings | None = None) -> 
             s = settings_from_values(*values)
             rendered = render(s, ours, oracle)
         except ValueError as exc:
-            return (no_update,) * 5 + (f"Invalid settings: {exc}",)
+            return (no_update,) * 6 + (f"Invalid settings: {exc}",)
         query = to_query(s)
         return (
             no_update if query == current else query,
@@ -229,6 +236,7 @@ def build_app(*, ours: Stft, oracle: Stft, settings: Settings | None = None) -> 
             rendered.audio_src,
             rendered.ab,
             metrics_text(rendered.metrics),
+            rendered.waterfall,
             "",
         )
 
@@ -237,6 +245,19 @@ def build_app(*, ours: Stft, oracle: Stft, settings: Settings | None = None) -> 
         Input("clip-graph", "relayoutData"),
     )
     def store_time_range(relayout: dict[str, object] | None) -> list[float]:  # pyright: ignore[reportUnusedFunction]
+        # Only zoom, pan and reset events change the range. Ignoring the rest (the initial
+        # `autosize`, for one) keeps a Patch from reaching a 3D graph before its first figure.
+        if not relayout or not any(k.startswith("xaxis") for k in relayout):
+            raise PreventUpdate
         return list(time_range_from_relayout(relayout, to_chord_config(Settings()).duration))
+
+    @app.callback(
+        # A list, so the callback is multi-output even with one graph and returns a list.
+        [Output(graph_id, "figure", allow_duplicate=True) for graph_id in SYNCED_3D_GRAPHS],
+        Input("time-range", "data"),
+        prevent_initial_call=True,
+    )
+    def sync_3d_views(time_range: list[float] | None) -> list[Patch]:  # pyright: ignore[reportUnusedFunction]
+        return [time_range_patch(time_range) for _ in SYNCED_3D_GRAPHS]
 
     return app

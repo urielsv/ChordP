@@ -14,6 +14,9 @@ from chordp.synth.wav import write_wav
 # default STFT is about 1025 x 173 = 177 000 cells; longer clips and finer hops go over the caps.
 MAX_WAVEFORM_POINTS = 50_000
 MAX_HEATMAP_CELLS = 200_000
+# A 3D surface costs far more per cell than a heatmap (WebGL mesh, hover and lighting), so its
+# cap is 10x lower: about 100 frequency rows by 200 time columns.
+MAX_WATERFALL_CELLS = 20_000
 FLOOR_DB = -400.0  # below float64 rounding of a 1e3-peak STFT (about -320 dB); used for zeros
 SPECTROGRAM_RANGE_DB = 90.0  # the colour scale spans this many dB below the peak
 

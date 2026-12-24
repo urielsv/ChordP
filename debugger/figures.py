@@ -16,6 +16,7 @@ from chordp.dsp.windows import WINDOW_NAMES, get_window
 from chordp.synth.chord import render_chord
 from chordp.synth.signals import alias_frequency, sine, sum_of_sines
 from debugger.analysis import (
+    MAX_WATERFALL_CELLS,
     SPECTROGRAM_RANGE_DB,
     AbMetrics,
     ab_metrics,
@@ -629,6 +630,61 @@ def stft_ab(seed: int) -> go.Figure:
     return fig
 
 
+# The chord's partials sit below 2 kHz. A wider band would pool more bins into each row of
+# the surface and merge neighbouring partials into one ridge.
+WATERFALL_MAX_HZ = 2000.0
+
+
+def waterfall_figure(y: RealArray, sr: int, stft_impl: Stft, config: StftConfig) -> go.Figure:
+    """The STFT magnitude in dB as a 3D surface: time (x) by frequency (y) by dB (z).
+
+    Time is on x so that `debugger.sync` can drive the scene's time axis from the 2D views. The
+    surface is cut at `WATERFALL_MAX_HZ` and max-pooled to `MAX_WATERFALL_CELLS`.
+    """
+    spec = stft_impl(y, sr, config)
+    db = magnitude_db(spec, ref=float(np.abs(spec).max()) or 1.0)
+    times, freqs = _stft_axes(spec, sr, config)
+    keep = freqs <= WATERFALL_MAX_HZ
+    x, f, z = downsample_heatmap(times, freqs[keep], db[keep], MAX_WATERFALL_CELLS)
+    fig = go.Figure(
+        go.Surface(
+            x=x,
+            y=f,
+            z=np.maximum(z, -SPECTROGRAM_RANGE_DB),
+            cmin=-SPECTROGRAM_RANGE_DB,
+            cmax=0.0,
+            colorscale="Viridis",
+            colorbar={"title": "dB"},
+            hovertemplate="%{x:.3f} s, %{y:.0f} Hz: %{z:.1f} dB<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        template="plotly_white",
+        height=600,
+        margin={"t": 20, "b": 0},
+        scene={
+            "xaxis": {"title": "time (s)"},
+            # Reversed, so the camera on the -y side sees time run left to right (as in the 2D
+            # views) and still has the high frequencies in front of the tall low partials.
+            "yaxis": {"title": "frequency (Hz)", "autorange": "reversed"},
+            "zaxis": {"title": "magnitude (dB)", "range": [-SPECTROGRAM_RANGE_DB, 0.0]},
+            "aspectmode": "manual",
+            "aspectratio": {"x": 2.0, "y": 1.2, "z": 0.7},
+            "camera": {"eye": {"x": -0.9, "y": -1.9, "z": 1.0}},
+        },
+    )
+    return fig
+
+
+def stft_waterfall(seed: int) -> go.Figure:
+    """Doc 04: the default chord's STFT at the default config as a 3D waterfall."""
+    settings = Settings(seed=seed)
+    y, _ = render_chord(to_chord_config(settings), sr=SAMPLE_RATE, seed=seed)
+    fig = waterfall_figure(y, SAMPLE_RATE, OUR_STFT, to_stft_config(settings))
+    fig.update_layout(width=1100)
+    return fig
+
+
 @dataclass(frozen=True)
 class FigureSpec:
     builder: Callable[[int], go.Figure]
@@ -647,4 +703,5 @@ FIGURES: dict[str, FigureSpec] = {
     "stft-framing": FigureSpec(stft_framing, "04-time-frequency-uncertainty"),
     "time-frequency-tradeoff": FigureSpec(time_frequency_tradeoff, "04-time-frequency-uncertainty"),
     "stft-ab": FigureSpec(stft_ab, "04-time-frequency-uncertainty"),
+    "stft-waterfall": FigureSpec(stft_waterfall, "04-time-frequency-uncertainty"),
 }
