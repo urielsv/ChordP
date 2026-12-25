@@ -160,6 +160,25 @@ A doc in `docs/learn/` that explains the problem, math, physics and code behind 
 Seeded synthetic guitar audio (Karplus-Strong) with exact ground truth, used to test and measure the pipeline.
 _Avoid_: test bench, synthetic dataset
 
+**Progression**:
+Several **Strums** with a time for each, rendered into one clip with its **Ground truth**. The next strum stops the strings of the previous one.
+
+**Evaluation bench**:
+The `bench` package: a seeded set of **Synthetic bench** clips and the scorer that compares an **Estimator** with their **Ground truth**. The **Core** never imports it.
+_Avoid_: test bench, benchmark
+
+**Estimator**:
+Anything that takes the audio of one **Strum** and returns the frequencies, in Hz, of the pitches it hears.
+
+**Recall**:
+The fraction of the true pitches of a **Strum** that an **Estimator** reported.
+
+**Precision**:
+The fraction of the pitches an **Estimator** reported that are true.
+
+**Octave error**:
+A wrong estimated pitch with the pitch class of a true one, in another octave.
+
 **Phase**:
 One row of the roadmap in `docs/BRIEF.md` §8, specified as a parent issue with its tickets.
 

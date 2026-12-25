@@ -99,6 +99,10 @@ Each phase of the roadmap (`docs/BRIEF.md` §8) is worked like this, with the sk
 6. **`code-review`** and a PR with the **`pr`** skill (`Closes #n`).
 7. **Your approval** in the conversation. Only then does the agent merge.
 
+## The evaluation bench
+
+From phase 2 on, progress is a number: how many notes an estimator finds on a seeded set of clips. [The evaluation bench](bench.md) says how to run it and how to read its table.
+
 ## How to read the learning docs
 
 Each doc is a folder, `docs/learn/NN-slug/`, and its `README.md` is the main page. The main page follows the same template: the problem it solves in the project, intuition without formulas, the math, the physics or computing behind it, how it translates to code (with links to file and line), a reproducible experiment, the comparison with librosa, common mistakes and further reading. Longer deep dives go in subpages next to the `README.md`. Runnable, tested code goes in the folder's `examples/`, and interactive marimo notebooks go in `notebooks/`. Figures live in `docs/figures/NN-slug/`. Read the docs in the order of the [index](../README.md): each one uses what the previous ones explained. The terms are in [`GLOSSARY.md`](../../glossary.md).
