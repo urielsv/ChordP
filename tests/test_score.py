@@ -97,3 +97,30 @@ def test_an_estimate_that_is_not_a_frequency_is_rejected(bad: float) -> None:
 def test_the_tolerance_must_be_positive() -> None:
     with pytest.raises(ValueError, match="tolerance"):
         score_strum(notes((0, 0)), [], tolerance_cents=0.0)
+
+
+def test_a_wrong_estimate_cannot_hide_behind_a_right_one_of_the_same_nearest_note() -> None:
+    truth = notes((0, 0), detune=-30.0)
+    true_hz = cents(82.407, -30.0)
+    score = score_strum(truth, [true_hz, cents(true_hz, 75.0)])
+    assert score == Score(matched=1, missed=0, octave=0, extra=1)
+
+
+@pytest.mark.parametrize("error", [15.0, 30.0])  # 30 cents crosses into the next nearest note
+def test_a_duplicate_within_tolerance_is_dropped_whatever_its_nearest_note(error: float) -> None:
+    truth = notes((0, 0), detune=30.0)
+    true_hz = cents(82.407, 30.0)
+    score = score_strum(truth, [true_hz, cents(true_hz, error)])
+    assert score == Score(matched=1, missed=0, octave=0, extra=0)
+
+
+def test_two_estimates_of_the_same_wrong_pitch_count_once() -> None:
+    assert score_strum(notes((0, 0)), [440.0, cents(440.0, 10.0)]).extra == 1
+
+
+@pytest.mark.parametrize("error", [50.0, -50.0])
+def test_both_edges_of_the_tolerance_are_inclusive(error: float) -> None:
+    (e2,) = notes((0, 0))
+    assert score_strum((e2,), [cents(e2.f0_hz, error)]).matched == 1
+    for octaves in (-1200.0, 1200.0):
+        assert score_strum((e2,), [cents(e2.f0_hz, octaves + error)]).octave == 1

@@ -135,7 +135,7 @@ _Avoid_: interpolated delay
 A cascade of allpass filters in the **Karplus-Strong** loop whose delay falls with frequency, so that the loop's **Partials** go sharp like those of a stiff string.
 
 **Ground truth**:
-The record of what a synthetic clip contains, one per note: string, fret, MIDI note, onset (s), exact $f_0$, $B$ and **Cents** offset. It serializes to JSON, with a schema version.
+The record of what a synthetic clip contains, one per note: string, fret, MIDI note, onset (s), exact $f_0$, $B$ and **Cents** offset. A **Progression**'s groups the notes by **Strum**, each with its onset and end (s). It serializes to JSON, with a schema version.
 _Avoid_: labels, annotations (these are for real recordings)
 
 **Strum**:

@@ -16,7 +16,7 @@ def estimator(segment: Signal, *, sr: int) -> Sequence[float]: ...
 
 The options are `--tolerance-cents` (default 50) and `--seed` (default 0), which picks the clips. `bench.estimators` holds two trivial estimators: `silent` reports nothing, and `loudest_peak` reports the frequency of the largest FFT bin.
 
-The bench hands the estimator each strum already cut at its true onset and end, so the table measures note estimation alone. Onset detection is scored apart.
+The bench hands the estimator each strum already cut at its true onset and end, so the table measures note estimation alone. Onset detection will be scored apart ([#52](https://github.com/urielsv/ChordP/issues/52)).
 
 ## The output
 
@@ -60,9 +60,9 @@ The example shows what to look for. One estimate per strum can never find a whol
 
 ## The tolerance
 
-An estimate matches if $1200\,|\log_2(\hat f / f)| \le 50$ cents, where $f$ is the true frequency of a string (`f0_hz`), detune included. 50 cents is half a semitone. The same tolerance decides whether a wrong estimate is an octave error.
+An estimate matches if $1200\,|\log_2(\hat f / f)| \le 50$ cents, where $f$ is the true frequency of a string (`f0_hz`), detune included. 50 cents is half a semitone, and both bounds are inclusive. The same tolerance decides whether a wrong estimate is an octave error.
 
-The matching is the largest one-to-one pairing of estimates and true pitches, computed by [`mir_eval`](https://mir-evaluation.readthedocs.io/)'s `util.match_events`, the function its multipitch metrics use. Estimates that round to the same equal-tempered note count once.
+The matching is the largest one-to-one pairing of estimates and true pitches, computed by [`mir_eval`](https://mir-evaluation.readthedocs.io/)'s `util.match_events`, the function its multipitch metrics use. Each estimate is matched on its own. An unmatched estimate within the tolerance of a matched pitch is a duplicate and is dropped, and wrong estimates within the tolerance of each other count once.
 
 `mir_eval`'s own multipitch metrics do not fit as they are: they take one frequency per true pitch, while a detuned unison has two, and their chroma scores do not count an extra note an octave above a found one as an octave error.
 
@@ -78,7 +78,11 @@ The matching is the largest one-to-one pairing of estimates and true pitches, co
 | octave pairs | six pairs of notes an octave apart |
 | detuned | the open chords, each string off by 5 to 30 cents |
 
-The seed picks the strum speeds, the detunes and the synth noise. The same seed gives the same clips bit for bit. The next strum stops the strings of the previous one, with a 5 ms fade, so only one strum sounds at a time.
+The seed picks the strum speeds, the detunes and the synth noise. The same seed gives the same clips bit for bit. The next strum stops the strings of the previous one, and every strum that another follows ends in a 5 ms fade.
+
+## Limits
+
+A strum never rings into the next one. This is easier than real playing, where strings keep ringing under the following chord.
 
 ## Code
 

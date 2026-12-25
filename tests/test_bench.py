@@ -1,5 +1,7 @@
 """The bench: a seeded set of clips, and one command that scores an estimator on them."""
 
+import sys
+import types
 from collections.abc import Sequence
 
 import numpy as np
@@ -7,7 +9,7 @@ import pytest
 
 from bench.__main__ import main
 from bench.clips import BENCH_SEED, SAMPLE_RATE, Clip, bench_clips
-from bench.run import evaluate, format_table
+from bench.run import ClipResult, evaluate, format_table
 from bench.score import Score
 from chordp.synth.chord import ChordConfig
 from chordp.synth.progression import (
@@ -95,3 +97,49 @@ def test_one_command_prints_the_table(capsys: pytest.CaptureFixture[str]) -> Non
     assert total[0] == "total"
     assert total[-2:] == ["0.0%", "0.0%"]
     assert "30 cents" in out
+
+
+ONE_NOTE = Clip(
+    "one",
+    "single notes",
+    "additive",
+    ProgressionConfig((Strum(0.0, ChordConfig(((1, 0),), duration=0.2)),)),  # A2
+    seed=0,
+)
+
+
+def forty_cents_sharp(segment: Signal, *, sr: int) -> Sequence[float]:
+    return [110.0 * 2.0 ** (40.0 / 1200.0)]
+
+
+@pytest.mark.parametrize(("tolerance", "matched"), [(50.0, 1), (30.0, 0)])
+def test_the_tolerance_reaches_the_scorer(tolerance: float, matched: int) -> None:
+    (result,) = evaluate(forty_cents_sharp, [ONE_NOTE], tolerance_cents=tolerance)
+    assert result.score.matched == matched
+
+
+@pytest.mark.parametrize(("tolerance", "recall"), [("50", "100.0%"), ("30", "0.0%")])
+def test_the_command_passes_the_tolerance_on(
+    tolerance: str,
+    recall: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    module = types.ModuleType("sharp_estimators")
+    module.__dict__["sharp"] = forty_cents_sharp
+    monkeypatch.setitem(sys.modules, "sharp_estimators", module)
+    monkeypatch.setattr("bench.__main__.bench_clips", lambda seed: [ONE_NOTE])
+    main(["sharp_estimators:sharp", "--tolerance-cents", tolerance])
+    assert capsys.readouterr().out.splitlines()[-1].split()[-2] == recall
+
+
+def test_the_summary_rows_add_the_counts_before_dividing() -> None:
+    results = [
+        ClipResult(SMALL, 2, Score(matched=1, missed=0, octave=0, extra=0)),
+        ClipResult(ONE_NOTE, 1, Score(matched=1, missed=8, octave=2, extra=1)),
+    ]
+    rows = [line.split() for line in format_table(results).splitlines()]
+    summed = ["3", "10", "2", "8", "2", "1", "20.0%", "40.0%"]
+    assert rows[-2][:2] == ["all", "additive"]
+    assert rows[-2][-8:] == summed
+    assert rows[-1][-8:] == summed

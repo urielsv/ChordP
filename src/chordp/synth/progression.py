@@ -1,12 +1,14 @@
 """Strum progressions: several strums with a time for each, and their exact ground truth.
 
 A strum is rendered by `render_chord` and placed at its time. It rings for the `duration` of its
-chord config, or until the next strum, which stops the strings (with a short fade, so that the
-cut does not click). So each strum's notes are the only ones sounding between its onset and end.
+chord config, or until the next strum, which stops the strings. A strum that another one follows
+ends in a short fade, so that it does not click. So each strum's notes are the only ones sounding
+between its onset and end.
 """
 
 import itertools
 import json
+import math
 from dataclasses import asdict, dataclass, replace
 
 import numpy as np
@@ -50,6 +52,12 @@ def plan_progression(config: ProgressionConfig) -> tuple[StrumTruth, ...]:
     strums = config.strums
     if not strums:
         raise ValueError("strums must not be empty")
+    for strum in strums:
+        if not math.isfinite(strum.time_s):
+            raise ValueError(f"a strum time must be finite, got {strum.time_s}")
+        duration = strum.chord.duration
+        if not (math.isfinite(duration) and duration > 0.0):
+            raise ValueError(f"a strum's duration must be finite and positive, got {duration}")
     if strums[0].time_s < 0.0:
         raise ValueError(f"a strum time must not be negative, got {strums[0].time_s}")
     times = [s.time_s for s in strums]
@@ -78,13 +86,13 @@ def render_progression(
     truth = plan_progression(config)
     y = np.zeros(num_samples(sr, truth[-1].end_s), dtype=np.float64)
     for index, (strum, entry) in enumerate(zip(config.strums, truth, strict=True)):
-        # An independent stream per strum: editing one strum leaves the others' samples alone.
+        # A stream per strum, so that identical strums do not repeat the same noise.
         strum_seed = int(np.random.SeedSequence([seed, index]).generate_state(1)[0])
         voice, _ = render_chord(strum.chord, sr=sr, seed=strum_seed)
         start = round(entry.onset_s * sr)
         stop = min(round(entry.end_s * sr), start + len(voice), len(y))
         voice = voice[: stop - start]
-        if stop - start < round(strum.chord.duration * sr):
+        if index < len(truth) - 1:
             fade = min(num_samples(sr, FADE_S), len(voice))
             voice[len(voice) - fade :] *= np.linspace(1.0, 0.0, fade)
         y[start:stop] = voice

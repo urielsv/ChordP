@@ -1,13 +1,14 @@
 """Score the pitches an estimator reports for one strum against the ground truth.
 
 A strum is a set of pitches, octave included. A truth pitch is one equal-tempered note with the
-true frequencies (`f0_hz`) of the strings that play it; estimates are grouped by their nearest
-note. So two strings, or two estimates, of the same pitch count once. An estimate matches a
-pitch if it is within the tolerance of one of its strings, and `mir_eval.util.match_events`
-finds the largest one-to-one matching, as `mir_eval.multipitch` does.
+true frequencies (`f0_hz`) of the strings that play it, so two strings of the same pitch count
+once. An estimate matches a pitch if it is within the tolerance of one of its strings, and
+`mir_eval.util.match_events` finds the largest one-to-one matching, as `mir_eval.multipitch` does.
 
-An unmatched estimate is an octave error if it is within the tolerance of a true string moved by
-one or more octaves, and an extra note otherwise.
+Each estimate is matched on its own. An unmatched estimate within the tolerance of a matched
+pitch is a duplicate and is dropped. Of the rest, those within the tolerance of each other count
+once. Each is an octave error if it is within the tolerance of a true string moved by one or more
+octaves, and an extra note otherwise.
 """
 
 from collections.abc import Sequence
@@ -19,6 +20,7 @@ import numpy as np
 from chordp.synth.chord import NoteTruth
 
 DEFAULT_TOLERANCE_CENTS = 50.0
+ROUNDING_SEMITONES = 1e-9
 
 
 @dataclass(frozen=True)
@@ -64,27 +66,27 @@ def score_strum(
     if not np.all(np.isfinite(estimates) & (estimates > 0.0)):
         raise ValueError(f"estimates must be finite positive frequencies, got {estimates}")
 
-    # One group per pitch, holding the continuous MIDI values of its strings or estimates.
-    true_groups: dict[int, list[float]] = {}
+    # One group per true pitch, holding the continuous MIDI values of its strings.
+    groups: dict[int, list[float]] = {}
     for note in truth:
-        true_groups.setdefault(note.midi, []).append(float(mir_eval.util.hz_to_midi(note.f0_hz)))
-    est_groups: dict[int, list[float]] = {}
-    for midi in mir_eval.util.hz_to_midi(estimates):
-        est_groups.setdefault(round(float(midi)), []).append(float(midi))
-    refs = list(true_groups.values())
-    ests = list(est_groups.values())
-    window = tolerance_cents / 100.0  # semitones
+        groups.setdefault(note.midi, []).append(float(mir_eval.util.hz_to_midi(note.f0_hz)))
+    refs = list(groups.values())
+    ests = sorted(float(midi) for midi in mir_eval.util.hz_to_midi(estimates))
+    # In semitones. The margin makes a bound like -50 cents inclusive despite float rounding.
+    window = tolerance_cents / 100.0 + ROUNDING_SEMITONES
 
-    def within(est: list[float], ref: list[float], *, octaves_apart: bool) -> bool:
-        for e in est:
-            for r in ref:
-                shift = 12 * round((e - r) / 12) if octaves_apart else 0
-                if (shift != 0 or not octaves_apart) and abs(e - r - shift) <= window:
-                    return True
+    def within(est: float, ref: list[float]) -> bool:
+        return any(abs(est - r) <= window for r in ref)
+
+    def octave_off(est: float, ref: list[float]) -> bool:
+        for r in ref:
+            shift = 12 * round((est - r) / 12)
+            if shift != 0 and abs(est - r - shift) <= window:
+                return True
         return False
 
     def distance(ref_ids: np.ndarray, est_ids: np.ndarray) -> np.ndarray:
-        hits = [[within(ests[j], refs[i], octaves_apart=False) for j in est_ids] for i in ref_ids]
+        hits = [[within(ests[j], refs[i]) for j in est_ids] for i in ref_ids]
         return np.where(hits, 0.0, np.inf)
 
     matching: list[tuple[int, int]] = []
@@ -93,8 +95,14 @@ def score_strum(
             np.arange(len(refs)), np.arange(len(ests)), window, distance=distance
         )
     matched_ests = {j for _, j in matching}
-    wrong = [est for j, est in enumerate(ests) if j not in matched_ests]
-    octave = sum(any(within(est, ref, octaves_apart=True) for ref in refs) for est in wrong)
+    matched_refs = [refs[i] for i, _ in matching]
+    wrong: list[float] = []
+    for j, est in enumerate(ests):
+        if j in matched_ests or any(within(est, ref) for ref in matched_refs):
+            continue
+        if not within(est, wrong):
+            wrong.append(est)
+    octave = sum(any(octave_off(est, ref) for ref in refs) for est in wrong)
     return Score(
         matched=len(matching),
         missed=len(refs) - len(matching),
