@@ -66,7 +66,7 @@ The coherent gain is the peak height of a unit sine after windowing, relative to
 | window chosen by a config value | `get_window(name, n)`, with `name: WindowName` |
 
 - Windows: `src/chordp/dsp/windows.py`.
-- Figure builders: `window_shapes_and_spectra`, `periodic_vs_symmetric` and `off_bin_leakage` in `debugger/figures.py`.
+- Figure builders: `window_shapes_and_spectra`, `periodic_vs_symmetric` and `off_bin_leakage` in [`debugger/figures/windows.py`](../../../debugger/figures/windows.py).
 - Tests: `tests/test_windows.py` checks closed-form values, symmetry, the periodic/symmetric relation, and measures side-lobe height and main-lobe width with a zero-padded `numpy.fft`.
 
 Choices with alternatives:

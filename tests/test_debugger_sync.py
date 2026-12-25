@@ -7,16 +7,18 @@ from dash import Patch
 
 from chordp.dsp.stft import StftConfig, stft
 from debugger.analysis import MAX_WATERFALL_CELLS, downsample_heatmap
-from debugger.app import build_app, render
+from debugger.app import build_app
 from debugger.composition import ORACLE_STFT, OUR_STFT
-from debugger.figures import FIGURES, WATERFALL_MAX_HZ, waterfall_figure
+from debugger.figures import FIGURES
+from debugger.figures.stft import WATERFALL_MAX_HZ, waterfall_figure
+from debugger.panels import collect_panels
+from debugger.panels.common import Context
+from debugger.panels.dft import HELIX_GRAPH_ID
+from debugger.panels.stft import WATERFALL_GRAPH_ID, render_waterfall
 from debugger.settings import Settings
-from debugger.sync import (
-    HELIX_GRAPH_ID,
-    SYNCED_3D_GRAPHS,
-    WATERFALL_GRAPH_ID,
-    time_range_patch,
-)
+from debugger.sync import time_range_patch
+
+SYNCED_3D_GRAPHS = [g for panel in collect_panels() for g in panel.graphs_3d]
 
 
 def _ops(patch: Patch) -> list[tuple[tuple[str, ...], object]]:
@@ -59,7 +61,7 @@ def test_the_waterfall_is_capped_and_keeps_the_peak() -> None:
 
 
 def test_the_default_waterfall_is_under_the_cap_and_time_is_on_x() -> None:
-    fig = render(Settings(), OUR_STFT, ORACLE_STFT).waterfall
+    (fig,) = render_waterfall(Settings(), Context(OUR_STFT, ORACLE_STFT))
     surface: Any = fig.data[0]
     assert surface.type == "surface"
     z = np.asarray(surface.z)

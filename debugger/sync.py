@@ -4,22 +4,13 @@ The 2D views share one time axis, and `time-range` (a `dcc.Store`) holds what it
 `[start_s, stop_s]`. Every 3D graph listed in `SYNCED_3D_GRAPHS` follows it. The contract for a
 3D view is that its scene's `xaxis` is time, in seconds.
 
-To add a 3D view: give its `dcc.Graph` an id, put the id in `SYNCED_3D_GRAPHS`, and build its
+To add a 3D view: list its `dcc.Graph` id in the `graphs_3d` of its `Panel`, and build its
 figure with time on the scene's x axis. The callback in `debugger.app` does the rest.
 """
 
 from collections.abc import Sequence
 
 from dash import Patch
-
-WATERFALL_GRAPH_ID = "waterfall-graph"
-HELIX_GRAPH_ID = "helix-graph"
-
-# One id per 3D `dcc.Graph` that follows the time range.
-SYNCED_3D_GRAPHS: list[str] = [
-    WATERFALL_GRAPH_ID,
-    HELIX_GRAPH_ID,
-]
 
 
 def time_range_patch(time_range: Sequence[float] | None) -> Patch:

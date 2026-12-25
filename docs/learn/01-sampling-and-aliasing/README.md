@@ -49,7 +49,7 @@ The Nyquist–Shannon theorem is the other half: a signal that has no content at
 
 - Signal generators: `src/chordp/synth/signals.py`.
 - WAV writer: `src/chordp/synth/wav.py` (stdlib `wave`, mono 16-bit PCM, writing only).
-- Figure builder: `aliasing_fold` in `debugger/figures.py`. It lives outside `chordp` because it imports plotly.
+- Figure builder: `aliasing_fold` in [`debugger/figures/sampling.py`](../../../debugger/figures/sampling.py). It lives outside `chordp` because it imports plotly.
 
 Choices with alternatives:
 

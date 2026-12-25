@@ -5,16 +5,17 @@ import pytest
 
 from chordp.synth.signals import sine
 from debugger.analysis import MAX_HELIX_POINTS, MIN_POINTS_PER_TURN, helix, phasor_products
-from debugger.app import build_layout, render_helix
-from debugger.figures import (
-    FIGURES,
+from debugger.app import build_layout
+from debugger.figures import FIGURES
+from debugger.figures.dft import (
     HELIX_DEFAULT_PROBES,
     HELIX_DOC_SR,
     helix_figure,
     phasor_helix,
 )
+from debugger.panels import collect_panels
+from debugger.panels.dft import HELIX_GRAPH_ID, render_helix
 from debugger.settings import PRESETS, Settings
-from debugger.sync import HELIX_GRAPH_ID
 
 SR = 8000
 F0 = 440.0  # one second holds an integer number of periods, and bins are 1 Hz apart
@@ -104,8 +105,8 @@ def test_render_helix_reads_out_the_center_of_mass() -> None:
 
 
 def test_the_layout_has_the_helix_slider_and_graph() -> None:
-    children = build_layout(Settings()).children or []
-    ids = {c.id for c in children if hasattr(c, "id")}
+    page = build_layout(Settings(), collect_panels())
+    ids = {c.id for c in page._traverse() if getattr(c, "id", None)}  # pyright: ignore
     assert {"helix-freq", HELIX_GRAPH_ID, "helix-readout"} <= ids
 
 

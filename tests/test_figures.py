@@ -4,7 +4,9 @@ import numpy as np
 import plotly.graph_objects as go
 import pytest
 
-from debugger.figures import FIGURES, aliasing_fold, phasor_sum
+from debugger.figures import FIGURES
+from debugger.figures.dft import phasor_sum
+from debugger.figures.sampling import aliasing_fold
 
 
 def test_aliasing_fold_has_the_expected_traces() -> None:
