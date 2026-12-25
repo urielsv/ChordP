@@ -1,4 +1,4 @@
-"""DFT, FFT and phasors (doc 02): the phasor sum and the phasor helix."""
+"""DFT, FFT and phasors (chapter 04): the phasor sum and the phasor helix."""
 
 import numpy as np
 import plotly.graph_objects as go
@@ -9,7 +9,7 @@ from chordp.synth.signals import sine
 from debugger.analysis import helix
 from debugger.figures.common import FigureSpec
 
-DOC = "02-dft-fft-and-phasors"
+DOC = "04-dft-fft-and-phasors"
 
 
 PHASOR_SR = 64  # Hz. One second of signal is 64 samples.
@@ -68,7 +68,7 @@ def phasor_sum(seed: int) -> go.Figure:
     return fig
 
 
-# --- Phasor helix (doc 02, debugger) ---
+# --- Phasor helix (chapter 04, debugger) ---
 HELIX_FREQ_RANGE = (50.0, 1000.0)  # Hz, the slider's span
 HELIX_DEFAULT_PROBES = (160.0, 110.0)  # Hz. Doc figure: a miss, then the tone's frequency.
 HELIX_DOC_TONE = 110.0  # Hz, amplitude 1
@@ -158,7 +158,7 @@ def _doc_title(f: float, magnitude: float) -> str:
 
 
 def phasor_helix(seed: int) -> go.Figure:
-    """Doc 02: a 110 Hz tone (A2) seen through a 160 Hz probe, then through a 110 Hz probe.
+    """Chapter 04: a 110 Hz tone (A2) seen through a 160 Hz probe, then through a 110 Hz probe.
 
     The seed picks the tone's phase, which turns the center of mass around the time axis and
     does not change its distance (A/2 = 0.5). The sample rate leaves 25 samples per turn of the

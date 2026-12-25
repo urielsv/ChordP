@@ -51,7 +51,7 @@ def partial_frequencies(f0: float, b: float, *, sr: int) -> Signal:
     """Partials f_n = n f0 sqrt(1 + B n^2) that lie strictly below the Nyquist frequency.
 
     Partials at or above sr / 2 are dropped: they would alias onto frequencies that are not
-    partials of the string (see doc 01).
+    partials of the string (see chapter 03).
     """
     if f0 <= 0.0:
         raise ValueError(f"f0 must be positive, got {f0}")

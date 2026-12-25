@@ -1,4 +1,4 @@
-# 01. Sampling and aliasing
+# 03. Sampling and aliasing
 
 ## What problem it solves in the project
 
@@ -66,9 +66,9 @@ uv run python -m debugger.export aliasing-fold            # seed 0 by default
 uv run python -m debugger.export aliasing-fold --seed 1   # another phase
 ```
 
-The command writes `docs/figures/01-sampling-and-aliasing/aliasing-fold.png` at 2× scale. It needs Chrome for Kaleido. If Chrome is missing, run `uv run plotly_get_chrome` once.
+The command writes `docs/figures/03-sampling-and-aliasing/aliasing-fold.png` at 2× scale. It needs Chrome for Kaleido. If Chrome is missing, run `uv run plotly_get_chrome` once.
 
-![An 8 Hz tone sampled at 10 Hz and its 2 Hz alias](../../figures/01-sampling-and-aliasing/aliasing-fold.png)
+![An 8 Hz tone sampled at 10 Hz and its 2 Hz alias](../../figures/03-sampling-and-aliasing/aliasing-fold.png)
 
 What to observe:
 

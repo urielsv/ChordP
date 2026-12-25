@@ -1,8 +1,8 @@
-# 03. Windows and spectral leakage
+# 05. Windows and spectral leakage
 
 ## What problem it solves in the project
 
-The STFT cuts a recording into short frames and takes an FFT of each one. Cutting a frame is the same as multiplying the signal by a rectangle that is 1 inside the frame and 0 outside. That rectangle changes the spectrum: a pure tone no longer shows up as a single line but spreads over neighbouring bins. This is **Spectral leakage**. For a guitar chord it matters because a strong low note leaks into the bins of a weak high note and can hide it. This doc gives the four **Analysis windows** the STFT (next feat) will choose from, and explains what each one trades.
+The STFT cuts a recording into short frames and takes an FFT of each one. Cutting a frame is the same as multiplying the signal by a rectangle that is 1 inside the frame and 0 outside. That rectangle changes the spectrum: a pure tone no longer shows up as a single line but spreads over neighbouring bins. This is **Spectral leakage**. For a guitar chord it matters because a strong low note leaks into the bins of a weak high note and can hide it. This doc gives the four **Analysis windows** the STFT ([chapter 06](../06-time-frequency-uncertainty/README.md)) chooses from, and explains what each one trades.
 
 ## Intuition (no formulas)
 
@@ -87,22 +87,22 @@ uv run python -m debugger.export off-bin-leakage            # seed 0 by default
 uv run python -m debugger.export off-bin-leakage --seed 1   # another phase
 ```
 
-The commands write PNGs at 2× scale to `docs/figures/03-windows-and-spectral-leakage/`. They need Chrome for Kaleido. If Chrome is missing, run `uv run plotly_get_chrome` once.
+The commands write PNGs at 2× scale to `docs/figures/05-windows-and-spectral-leakage/`. They need Chrome for Kaleido. If Chrome is missing, run `uv run plotly_get_chrome` once.
 
-![Four windows and their spectra](../../figures/03-windows-and-spectral-leakage/window-shapes-and-spectra.png)
+![Four windows and their spectra](../../figures/05-windows-and-spectral-leakage/window-shapes-and-spectra.png)
 
 What to observe:
 
 - Left: the rectangular window is flat. Hann and Blackman go to zero at the start. Hamming stops at 0.08.
 - Right: the rectangular spectrum has the narrowest main lobe, nulls at ±1 bin, and side lobes that stay high. Blackman has the widest main lobe (nulls at 3 bins) and the lowest side lobes. Hann and Hamming sit between: same width, Hamming with a lower first side lobe and Hann with side lobes that fall away faster.
 
-![A sine on a bin and half a bin off, with and without a window](../../figures/03-windows-and-spectral-leakage/off-bin-leakage.png)
+![A sine on a bin and half a bin off, with and without a window](../../figures/05-windows-and-spectral-leakage/off-bin-leakage.png)
 
 - Left: a 20 Hz sine in 256 samples at 256 Hz has exactly 20 cycles. The rectangular window shows a single bin. Hann shows three (the peak and two bins 6 dB down), and everything else is at the floor.
 - Right: the same sine at 20.5 Hz. The rectangular window leaks across the whole spectrum, still only about −32 dB at bin 40, 20 bins from the tone. Hann is below −80 dB there. This is the case that every real note is in.
 - Change the seed: the phase changes. The peak heights shift slightly, the leakage pattern stays.
 
-![Periodic and symmetric Hann of the same length](../../figures/03-windows-and-spectral-leakage/periodic-vs-symmetric.png)
+![Periodic and symmetric Hann of the same length](../../figures/05-windows-and-spectral-leakage/periodic-vs-symmetric.png)
 
 - The dotted curve is one full period of the Hann cosine. The periodic window samples it at $k = 0 .. 15$, so it reaches 1 at $k = 8$ and would reach 0 at $k = 16$. The symmetric window squeezes the same shape into 15 steps, so it ends at 0 at $k = 15$ and its samples drift off the curve.
 
@@ -117,7 +117,7 @@ Not done in this feat: librosa is not yet in the dev group on this branch. When 
 - Reading the side-lobe level off a spectrum that is not zero-padded. With 1 sample per bin the FFT may hit a null and miss the lobe. The tests pad 64 times for this reason.
 - Believing a window removes leakage. It lowers it away from the tone and widens it near the tone.
 - Textbook side-lobe values are for large $N$ (Harris 1978). At small $N$ the measured values move by a few tenths of a dB. The tests use $N = 256$ and a tolerance of 0.5 dB.
-- This doc covers the fixed windows and a single frame. Overlap, hop size and window normalization in the STFT come with the STFT feat.
+- This doc covers the fixed windows and a single frame. Overlap, hop size and window normalization in the STFT are in [chapter 06](../06-time-frequency-uncertainty/README.md).
 
 ## Further reading
 

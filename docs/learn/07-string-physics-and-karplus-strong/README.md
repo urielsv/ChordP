@@ -1,4 +1,4 @@
-# 05. String physics and Karplus-Strong
+# 07. String physics and Karplus-Strong
 
 ## What problem it solves in the project
 
@@ -60,7 +60,7 @@ This tunes the first partial exactly. We keep $d \in [0.5, 1.5)$, where $a$ is i
 ## Physics / electronics / computing
 
 - **Real values of $B$.** For a solid string of diameter $d$, $I \propto d^4$, so thick strings are stiffer, but they are also under more tension and wound strings are flexible. Measured values on guitars are of the order $10^{-5}$ to $10^{-3}$, larger for the plain high strings and for notes high on the neck. `OPEN_STRING_B` in `strings.py` holds illustrative values in that range, not measurements.
-- **Why partials stay below Nyquist.** A partial above $f_s/2$ would alias (doc 01) onto a frequency that is not a partial of the string. `partial_frequencies` drops them, and the additive synth never generates them. At 44 100 Hz the low E has about 260 partials below Nyquist at $B = 2\cdot10^{-5}$ (a few fewer once stiffness has pushed them up).
+- **Why partials stay below Nyquist.** A partial above $f_s/2$ would alias ([chapter 03](../03-sampling-and-aliasing/README.md)) onto a frequency that is not a partial of the string. `partial_frequencies` drops them, and the additive synth never generates them. At 44 100 Hz the low E has about 260 partials below Nyquist at $B = 2\cdot10^{-5}$ (a few fewer once stiffness has pushed them up).
 - **Cost.** The additive synth costs one sine per partial per sample. The loop costs about 10 operations per sample whatever the number of partials. The loop in `karplus_strong` is a plain Python loop, kept readable on purpose.
 - **Loop delay budget.** The delay line must be at least 1 sample, so a note can be at most about $f_s/3$. That is far above any guitar note.
 - **Excitation.** A white noise burst with its mean removed stands in for the pluck. It has no pick position and no finger model.
@@ -83,7 +83,7 @@ This tunes the first partial exactly. We keep $d \in [0.5, 1.5)$, where $a$ is i
 - Additive synth: `src/chordp/synth/additive.py`. Partial $n$ has amplitude $1/n$, a random phase and a T60 of $T_{60,1}/(1 + 0.25(n-1))$.
 - Karplus-Strong: `src/chordp/synth/karplus_strong.py`. `design_loop` computes the numbers, `karplus_strong` runs the loop. `fractional=False` rounds the delay line and drops the allpass: that is plain Karplus-Strong.
 - Chords and ground truth: `src/chordp/synth/chord.py`. `render_chord(config, sr=..., seed=...)` returns the clip and a tuple of frozen `NoteTruth` records. `truth_to_json` and `truth_from_json` round-trip them.
-- Measurement code (not in the core): `docs/learn/05-string-physics-and-karplus-strong/examples/measure.py`.
+- Measurement code (not in the core): `docs/learn/07-string-physics-and-karplus-strong/examples/measure.py`.
 - Figure builder: `ks_pitch_error` in [`debugger/figures/synth.py`](../../../debugger/figures/synth.py).
 
 Choices with alternatives:
@@ -100,12 +100,12 @@ Choices with alternatives:
 
 ```bash
 uv run python -m debugger.export ks-pitch-error            # seed 0 by default
-uv run python docs/learn/05-string-physics-and-karplus-strong/examples/measure.py   # a table
+uv run python docs/learn/07-string-physics-and-karplus-strong/examples/measure.py   # a table
 ```
 
-The first command writes `docs/figures/05-string-physics-and-karplus-strong/ks-pitch-error.png` (it needs Chrome for Kaleido; run `uv run plotly_get_chrome` once if it is missing). The seed picks the noise burst. The figure plays one note per semitone from E2 to E6 with $B = 0$, measures the first partial and plots measured minus target.
+The first command writes `docs/figures/07-string-physics-and-karplus-strong/ks-pitch-error.png` (it needs Chrome for Kaleido; run `uv run plotly_get_chrome` once if it is missing). The seed picks the noise burst. The figure plays one note per semitone from E2 to E6 with $B = 0$, measures the first partial and plots measured minus target.
 
-![Pitch error of Karplus-Strong with integer and fractional delay](../../figures/05-string-physics-and-karplus-strong/ks-pitch-error.png)
+![Pitch error of Karplus-Strong with integer and fractional delay](../../figures/07-string-physics-and-karplus-strong/ks-pitch-error.png)
 
 What to observe:
 

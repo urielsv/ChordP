@@ -1,4 +1,4 @@
-"""STFT, framing and the time-frequency trade-off (doc 04), and the debugger's STFT views."""
+"""STFT, framing and the time-frequency trade-off (chapter 06), and the debugger's STFT views."""
 
 import numpy as np
 import numpy.typing as npt
@@ -22,10 +22,10 @@ from debugger.composition.stft import ORACLE_STFT, OUR_STFT
 from debugger.figures.common import FigureSpec, heatmap, stft_axes
 from debugger.settings import SAMPLE_RATE, Settings, to_chord_config, to_stft_config
 
-DOC = "04-time-frequency-uncertainty"
+DOC = "06-time-frequency-uncertainty"
 
 
-# --- STFT, framing and the time-frequency trade-off (doc 04) ---
+# --- STFT, framing and the time-frequency trade-off (chapter 06) ---
 FRAMING_SIGNAL_LEN = 1024  # samples
 FRAMING_N_FFT = 256
 FRAMING_HOP = 64
@@ -264,7 +264,7 @@ def ab_figure(
 
 
 def stft_ab(seed: int) -> go.Figure:
-    """Doc 04: our STFT, librosa's and their difference for the default chord at the default config.
+    """Chapter 06: our STFT, librosa's and their difference, default chord at the default config.
 
     The seed picks the string phases of the chord. The implementations come from the composition
     root (`debugger.composition`), so this builder never names librosa.
@@ -323,7 +323,7 @@ def waterfall_figure(y: RealArray, sr: int, stft_impl: Stft, config: StftConfig)
 
 
 def stft_waterfall(seed: int) -> go.Figure:
-    """Doc 04: the default chord's STFT at the default config as a 3D waterfall."""
+    """Chapter 06: the default chord's STFT at the default config as a 3D waterfall."""
     settings = Settings(seed=seed)
     y, _ = render_chord(to_chord_config(settings), sr=SAMPLE_RATE, seed=seed)
     fig = waterfall_figure(y, SAMPLE_RATE, OUR_STFT, to_stft_config(settings))

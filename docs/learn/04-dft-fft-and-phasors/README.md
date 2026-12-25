@@ -1,4 +1,4 @@
-# 02. The DFT, the FFT and phasors
+# 04. The DFT, the FFT and phasors
 
 ## What problem it solves in the project
 
@@ -37,7 +37,7 @@ Feed in $x[n] = a\,e^{i2\pi m n/N}$ and the center of mass is $a$ if $k = m$ and
 
 ### Frequencies of the bins
 
-With sample rate $f_s$, bin $k$ is the frequency $k f_s / N$. Bins above $N/2$ stand for negative frequencies, $k - N$. For real input, $X[N-k] = \overline{X[k]}$, so half the spectrum is redundant. `numpy.fft.rfft` returns only bins $0 \dots \lfloor N/2 \rfloor$. This is where the Nyquist limit of [doc 01](../01-sampling-and-aliasing/README.md) shows up again.
+With sample rate $f_s$, bin $k$ is the frequency $k f_s / N$. Bins above $N/2$ stand for negative frequencies, $k - N$. For real input, $X[N-k] = \overline{X[k]}$, so half the spectrum is redundant. `numpy.fft.rfft` returns only bins $0 \dots \lfloor N/2 \rfloor$. This is where the Nyquist limit of [chapter 03](../03-sampling-and-aliasing/README.md) shows up again.
 
 ### As a matrix
 
@@ -117,13 +117,13 @@ Choices with alternatives:
 ```bash
 uv run python -m debugger.export phasor-sum            # seed 0 by default
 uv run python -m debugger.export phasor-sum --seed 1   # another phase
-uv run marimo edit docs/learn/02-dft-fft-and-phasors/notebooks/phasor_sum.py
-uv run pytest docs/learn/02-dft-fft-and-phasors        # examples and notebook
+uv run marimo edit docs/learn/04-dft-fft-and-phasors/notebooks/phasor_sum.py
+uv run pytest docs/learn/04-dft-fft-and-phasors        # examples and notebook
 ```
 
-The first command writes `docs/figures/02-dft-fft-and-phasors/phasor-sum.png`. It needs Chrome for Kaleido. If Chrome is missing, run `uv run plotly_get_chrome` once.
+The first command writes `docs/figures/04-dft-fft-and-phasors/phasor-sum.png`. It needs Chrome for Kaleido. If Chrome is missing, run `uv run plotly_get_chrome` once.
 
-![The signal times a phasor, for probes at 1, 3 and 5 Hz](../../figures/02-dft-fft-and-phasors/phasor-sum.png)
+![The signal times a phasor, for probes at 1, 3 and 5 Hz](../../figures/04-dft-fft-and-phasors/phasor-sum.png)
 
 What to observe:
 
@@ -136,7 +136,7 @@ In the notebook, move the slider. The center of mass leaves the origin at 3 Hz (
 
 ## A/B against librosa
 
-Not applicable: librosa's own spectral functions call `numpy.fft`, so the test against `numpy.fft` is the oracle for this doc. The STFT comparison starts in the doc on windows and the STFT.
+Not applicable: librosa's own spectral functions call `numpy.fft`, so the test against `numpy.fft` is the oracle for this doc. The STFT comparison is in [chapter 06](../06-time-frequency-uncertainty/README.md).
 
 ### The helix in the debugger
 
@@ -147,7 +147,7 @@ uv run python -m debugger.export phasor-helix            # seed 0 by default
 uv run python -m debugger          # then move the "Phasor helix" slider
 ```
 
-![A 110 Hz tone as a helix, probed at 160 Hz and at 110 Hz](../../figures/02-dft-fft-and-phasors/phasor-helix.png)
+![A 110 Hz tone as a helix, probed at 160 Hz and at 110 Hz](../../figures/04-dft-fft-and-phasors/phasor-helix.png)
 
 *A 110 Hz tone (A2, amplitude 1) as a helix. At the probe 110 Hz the tone is a partial of the clip: the red center of mass leaves the time axis, by $|X(f)|/N = A/2 = 0.5$. At 160 Hz, which is not a partial of this clip, it stays on the axis, at 0.000.*
 
@@ -160,7 +160,7 @@ The code is `helix` in `debugger/analysis.py` (the math, the line keeps at least
 
 ## Common mistakes and limits
 
-- **A bin is not a frequency.** Bin $k$ means $k f_s/N$ Hz. A tone between bins leaks into its neighbours (the next doc on windows explains how much).
+- **A bin is not a frequency.** Bin $k$ means $k f_s/N$ Hz. A tone between bins leaks into its neighbours ([chapter 05](../05-windows-and-spectral-leakage/README.md), on windows, explains how much).
 - **Reading bins above $N/2$ as high frequencies.** They are the negative frequencies. With real input, ignore them or use `rfft`.
 - **Forgetting the scale.** `fft` of a cosine of amplitude $A$ peaks at $AN/2$. Divide by $N$ (and double, for real input) to get $A$.
 - **Zero padding adds no information.** It interpolates the same spectrum at more frequencies. Resolution is set by the window length, $f_s/N$.

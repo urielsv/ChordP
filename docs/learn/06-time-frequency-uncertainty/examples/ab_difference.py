@@ -1,6 +1,6 @@
 """Measure how far our STFT is from librosa's, and where the difference comes from.
 
-    uv run python docs/learn/04-time-frequency-uncertainty/examples/ab_difference.py
+    uv run python docs/learn/06-time-frequency-uncertainty/examples/ab_difference.py
 
 The difference is reported as max |ours - librosa| / max |librosa| over the whole array.
 """

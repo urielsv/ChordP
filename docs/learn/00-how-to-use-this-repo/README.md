@@ -95,7 +95,7 @@ The `protect-main` ruleset requires a PR with both checks green, allows only squ
 - **Pick an implementation.** For example, `stft-clip` chooses the STFT behind the spectrogram: `ours` (default) or `librosa`.
 - **Set an option or a number** of a stage, such as a threshold or a kernel size. A number box that starts blank means "automatic". A box outlined in red holds a value out of its range, and the views keep the last valid one.
 
-Each stage lists its flags in its own learning doc: [the STFT's](../04-time-frequency-uncertainty/README.md) and [the phasor helix's](../02-dft-fft-and-phasors/README.md#the-helix-in-the-debugger).
+Each stage lists its flags in its own learning doc: [the STFT's](../06-time-frequency-uncertainty/README.md) and [the phasor helix's](../04-dft-fft-and-phasors/README.md#the-helix-in-the-debugger).
 
 A flag goes into the URL only when it differs from its default, so `?show-helix=off&stft-clip=librosa` opens the debugger without the helix and with librosa's STFT in the spectrogram. Copy the URL to share or reproduce a setup. A flag with a value that does not exist, or a number out of range, takes its default: the rest of the URL still loads and a notice says what was ignored. An invalid setting (`?synth=banjo`) still loads all the defaults.
 
@@ -128,11 +128,11 @@ To read them as a local website with rendered math, search and live reload, run 
 | Rule | Where it lives |
 |---|---|
 | Pinned versions | [`uv.lock`](../../../uv.lock), [`.python-version`](../../../.python-version), dependencies in [`pyproject.toml:10`](../../../pyproject.toml#L10) |
-| ruff rules | [`pyproject.toml:35`](../../../pyproject.toml#L35) |
-| Strict pyright in the core | [`pyproject.toml:46`](../../../pyproject.toml#L46) |
+| ruff rules | [`pyproject.toml:57`](../../../pyproject.toml#L57) |
+| Strict pyright in the core | [`pyproject.toml:61`](../../../pyproject.toml#L61) |
 | Implementations per stage | [`debugger/composition/`](../../../debugger/composition/__init__.py) |
 | Feature flags | [`debugger/flags.py`](../../../debugger/flags.py), [`debugger/panels/`](../../../debugger/panels/common.py) |
-| Core boundary | [`pyproject.toml:55`](../../../pyproject.toml#L55) |
+| Core boundary | [`pyproject.toml:75`](../../../pyproject.toml#L75) |
 | hypothesis profiles | [`conftest.py:11`](../../../conftest.py#L11) |
 | Local hooks | [`.pre-commit-config.yaml`](../../../.pre-commit-config.yaml) |
 | `checks` check | [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) |

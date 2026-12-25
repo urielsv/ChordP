@@ -157,6 +157,6 @@ def test_the_app_layout_builds_with_injected_implementations() -> None:
 
 
 def test_the_ab_doc_figure_is_registered() -> None:
-    assert FIGURES["stft-ab"].doc == "04-time-frequency-uncertainty"
+    assert FIGURES["stft-ab"].doc == "06-time-frequency-uncertainty"
     fig = FIGURES["stft-ab"].builder(0)
     assert len(fig.data) == 3  # pyright: ignore[reportArgumentType]

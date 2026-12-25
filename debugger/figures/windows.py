@@ -1,4 +1,4 @@
-"""Windows and spectral leakage (doc 03)."""
+"""Windows and spectral leakage (chapter 05)."""
 
 import numpy as np
 import numpy.typing as npt
@@ -9,10 +9,10 @@ from chordp.dsp.windows import WINDOW_NAMES, get_window
 from chordp.synth.signals import sine
 from debugger.figures.common import FigureSpec
 
-DOC = "03-windows-and-spectral-leakage"
+DOC = "05-windows-and-spectral-leakage"
 
 
-# --- Windows and spectral leakage (doc 03) ---
+# --- Windows and spectral leakage (chapter 05) ---
 WINDOW_N = 64  # samples. Short enough to see the shape, long enough for a clean spectrum.
 WINDOW_PAD = 32  # zero-padding factor: the FFT is evaluated at 1/32 bin steps.
 FLOOR_DB = -120.0

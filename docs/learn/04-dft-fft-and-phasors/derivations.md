@@ -1,6 +1,6 @@
-# Derivations for doc 02
+# Derivations for chapter 04
 
-Subpage of [02. The DFT, the FFT and phasors](README.md).
+Subpage of [04. The DFT, the FFT and phasors](README.md).
 
 ## Orthogonality of the phasors
 

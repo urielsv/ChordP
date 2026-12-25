@@ -156,7 +156,7 @@ class Helix:
     t: RealArray
     re: RealArray
     im: RealArray
-    center: complex  # mean of all the products: X(f) / N, with the DFT of doc 02
+    center: complex  # mean of all the products: X(f) / N, with the DFT of chapter 04
 
     @property
     def magnitude(self) -> float:

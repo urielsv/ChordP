@@ -1,10 +1,10 @@
 """Measure the frequency of a peak with a long zero-padded FFT and parabolic interpolation.
 
-Doc 05 needs sub-bin accuracy before our STFT exists (#27). Zero padding only interpolates the
+Chapter 07 needs sub-bin accuracy before our STFT exists (#27). Zero padding only interpolates the
 spectrum (it adds no information), and the parabola through the three bins around a peak of a
 Hann-windowed tone gives the frequency to a small fraction of a bin.
 
-    uv run python docs/learn/05-string-physics-and-karplus-strong/examples/measure.py
+    uv run python docs/learn/07-string-physics-and-karplus-strong/examples/measure.py
 """
 
 import numpy as np

@@ -1,4 +1,4 @@
-"""Sampling and aliasing (doc 01)."""
+"""Sampling and aliasing (chapter 03)."""
 
 import numpy as np
 import plotly.graph_objects as go
@@ -7,7 +7,7 @@ from plotly.subplots import make_subplots
 from chordp.synth.signals import alias_frequency, sine
 from debugger.figures.common import FigureSpec
 
-DOC = "01-sampling-and-aliasing"
+DOC = "03-sampling-and-aliasing"
 
 
 SR = 10  # Hz. Deliberately tiny so that individual samples are visible.

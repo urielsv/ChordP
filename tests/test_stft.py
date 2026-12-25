@@ -17,7 +17,7 @@ IMPLEMENTATIONS: dict[str, Stft] = {"ours": stft, "librosa": librosa_stft}
 # The oracles ours is compared with in the A/B test.
 ORACLES: dict[str, Stft] = {"librosa": librosa_stft}
 
-# A/B tolerance: max |ours - oracle| / max |oracle| over the whole array. Doc 04 reports
+# A/B tolerance: max |ours - oracle| / max |oracle| over the whole array. Chapter 06 reports
 # the measured value (about 1e-15) and why it is not zero.
 AB_RTOL = 1e-10
 

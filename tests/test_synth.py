@@ -1,6 +1,6 @@
 """Guitar synths: partials, determinism, ground truth, strum timing, detune and tuning accuracy.
 
-Frequencies are measured with the long zero-padded FFT of doc 05's `examples/measure.py`,
+Frequencies are measured with the long zero-padded FFT of chapter 07's `examples/measure.py`,
 because our STFT does not exist yet.
 """
 
@@ -31,7 +31,7 @@ from chordp.synth.karplus_strong import (
 from chordp.synth.strings import midi_note, midi_to_hz, partial_frequencies
 
 SR = 44100
-EXAMPLES = Path(__file__).parent.parent / "docs/learn/05-string-physics-and-karplus-strong/examples"
+EXAMPLES = Path(__file__).parent.parent / "docs/learn/07-string-physics-and-karplus-strong/examples"
 
 # Documented tolerances, in cents.
 ADDITIVE_TOLERANCE_CENTS = 0.1  # measured error is below 0.01; the margin covers other seeds
@@ -40,7 +40,7 @@ KS_INTEGER_MIN_ERROR_CENTS = 3.0  # at the test frequencies below, plain KS is o
 
 
 def _load_measure() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("measure_05", EXAMPLES / "measure.py")
+    spec = importlib.util.spec_from_file_location("measure_07", EXAMPLES / "measure.py")
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
