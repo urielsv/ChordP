@@ -1,7 +1,8 @@
 """Keep the 3D views on the time range of the 2D views.
 
 The 2D views share one time axis, and `time-range` (a `dcc.Store`) holds what it shows as
-`[start_s, stop_s]`. Every 3D graph listed in `SYNCED_3D_GRAPHS` follows it. The contract for a
+`[start_s, stop_s]`. Every graph a `Panel`
+lists in `graphs_3d` follows it. The contract for a
 3D view is that its scene's `xaxis` is time, in seconds.
 
 To add a 3D view: list its `dcc.Graph` id in the `graphs_3d` of its `Panel`, and build its

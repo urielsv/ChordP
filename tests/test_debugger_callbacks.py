@@ -2,10 +2,12 @@
 
 from typing import Any
 
+import pytest
 from dash import Dash
 
 from debugger.app import build_app
 from debugger.composition import load_registry
+from debugger.panels import Panel, collect_panels
 
 
 def _call(app: Dash, output_id: str, overrides: dict[str, Any], trigger: str) -> dict[str, Any]:
@@ -33,12 +35,14 @@ def _call(app: Dash, output_id: str, overrides: dict[str, Any], trigger: str) ->
     return response.get_json()["response"]
 
 
-def test_every_panel_renders_through_its_callback() -> None:
+@pytest.mark.parametrize("panel", collect_panels(), ids=lambda panel: panel.id)
+def test_every_panel_renders_through_its_callback(panel: Panel) -> None:
     app = build_app(load_registry())
-    for graph, trigger in [("clip-graph", "seed"), ("ab-graph", "seed"),
-                           ("waterfall-graph", "seed"), ("helix-graph", "helix-freq")]:  # fmt: skip
-        response = _call(app, graph, {}, trigger)
-        assert response[graph]["figure"]["data"], graph
+    output_id, prop = panel.outputs[0]
+    trigger = panel.inputs[0][0] if panel.inputs else "seed"
+    response = _call(app, output_id, {}, trigger)
+    assert response[output_id][prop]
+    assert response[f"{panel.id}-error"] == {"children": ""}
 
 
 def test_a_switched_off_panel_is_hidden_and_sends_no_figure() -> None:

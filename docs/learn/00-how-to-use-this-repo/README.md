@@ -89,22 +89,17 @@ The `protect-main` ruleset requires a PR with both checks green, allows only squ
 
 ## The debugger and its feature flags
 
-`uv run python -m debugger` starts the debugger at <http://127.0.0.1:8050>. The **Feature flags** section under the controls holds two kinds of switch today:
+`uv run python -m debugger` starts the debugger at <http://127.0.0.1:8050>. The **Feature flags** section under the controls holds, for each panel, its on/off switch and the choices of its stage:
 
-| Flag | URL key | Values (default first) |
-|---|---|---|
-| Show a panel | `show-clip`, `show-ab`, `show-waterfall`, `show-helix` | `on`, `off` |
-| STFT of the spectrogram | `stft-clip` | `ours`, `librosa` |
-| STFT A and B of the A/B view | `stft-ab-a`, `stft-ab-b` | A: `ours`, `librosa`. B: `librosa`, `ours` |
-| STFT of the waterfall | `stft-waterfall` | `ours`, `librosa` |
+- **Show a panel** (`show-<panel>`, `on` by default). A panel that is switched off is hidden and not computed, which keeps the page fast while you work on one view. Switch it on again and it is rendered from the current settings.
+- **Pick an implementation.** For example, `stft-clip` chooses the STFT behind the spectrogram: `ours` (default) or `librosa`.
+- **Set an option or a number** of a stage, such as a threshold or a kernel size. A number box that starts blank means "automatic".
 
-A panel that is switched off is hidden and not computed, which keeps the page fast while you work on one view. Switch it on again and it is rendered from the current settings.
+Each stage lists its flags in its own learning doc: [the STFT's](../04-time-frequency-uncertainty/README.md) and [the phasor helix's](../02-dft-fft-and-phasors/README.md#the-helix-in-the-debugger).
 
-A flag goes into the URL only when it differs from its default, so `?show-helix=off&stft-clip=librosa` opens the debugger without the helix and with librosa's STFT in the spectrogram. Copy the URL to share or reproduce a setup. A URL with a value that does not exist loads all the defaults.
+A flag goes into the URL only when it differs from its default, so `?show-helix=off&stft-clip=librosa` opens the debugger without the helix and with librosa's STFT in the spectrogram. Copy the URL to share or reproduce a setup. A flag with a value that does not exist, or a number out of range, takes its default: the rest of the URL still loads and a notice says what was ignored. An invalid setting (`?synth=banjo`) still loads all the defaults.
 
-To compare the two implementations, look at the A/B view: it shows their difference and its errors. Setting A and B to the same name gives an error of exactly zero.
-
-**Adding a stage** takes new files only: its implementations in `debugger/composition/<stage>.py`, its figure builders in `debugger/figures/<stage>.py` and its panels in `debugger/panels/<stage>.py`. The three packages discover their modules. A panel declares its pickers (`Slot`) and other choices (`Flag`), and the page builds the controls and the URL keys from them.
+**Adding a stage** takes new files only: its implementations in `debugger/composition/<stage>.py`, its figure builders in `debugger/figures/<stage>.py` and its panels in `debugger/panels/<stage>.py`. The three packages discover their modules. A panel declares its pickers (`Slot`), choices (`Flag`) and numbers (`NumberFlag`), and the page builds the controls and the URL keys from them. A stage with nothing to compare against leaves its `oracle` out.
 
 ## The workflow of a feat
 

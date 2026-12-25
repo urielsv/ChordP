@@ -134,6 +134,17 @@ The waterfall draws the same STFT magnitude as a surface: time (s) on one axis, 
 
 **In the debugger.** The waterfall sits under the A/B view and follows the time range of the waveform and spectrogram. Zoom either one and the waterfall's time axis takes the same range; double-click to reset and it goes back to the whole clip. The sync is one callback in `debugger/app.py` that applies `time_range_patch` from `debugger/sync.py` to every 3D graph that a panel lists in `graphs_3d`. `time_range_patch` returns a Dash `Patch` that changes only the scene's time axis, so the surface is not sent again and the camera stays where you left it.
 
+**Feature flags of the STFT.** The [general rules](../00-how-to-use-this-repo/README.md#the-debugger-and-its-feature-flags) are in doc 00.
+
+| URL key | What it sets | Values (default first) |
+|---|---|---|
+| `show-clip`, `show-ab`, `show-waterfall` | Whether the panel is shown | `on`, `off` |
+| `stft-clip` | STFT of the spectrogram | `ours`, `librosa` |
+| `stft-ab-a`, `stft-ab-b` | The two STFTs of the A/B view | A: `ours`, `librosa`. B: `librosa`, `ours` |
+| `stft-waterfall` | STFT of the waterfall | `ours`, `librosa` |
+
+Setting A and B to the same name gives an error of exactly zero.
+
 ## A/B against librosa (if applicable)
 
 Our STFT and `librosa.stft` agree to the last few bits. `tests/test_stft.py` runs the same comparison for every oracle in its `ORACLES` dict, for all four windows, `center` on and off, and several `n_fft` and hop values including a non-power-of-two (1000), an odd one (999) and a hop of 1. The tolerance is

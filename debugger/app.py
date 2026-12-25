@@ -18,7 +18,16 @@ from chordp.dsp.windows import WINDOW_NAMES
 from chordp.synth.strings import NUM_STRINGS
 from debugger.analysis import time_range_from_relayout, wav_data_uri
 from debugger.composition import Registry
-from debugger.flags import HIDDEN, SHOWN, Flag, non_default, switch_key
+from debugger.flags import (
+    HIDDEN,
+    SHOWN,
+    AnyFlag,
+    NumberFlag,
+    Value,
+    flag_values,
+    non_default,
+    switch_key,
+)
 from debugger.panels import Panel, collect_panels, declared_flags
 from debugger.panels.common import clip
 from debugger.panels.stft import CLIP_GRAPH_ID
@@ -32,6 +41,7 @@ from debugger.settings import (
     format_positions,
     from_controls,
     from_query,
+    rejected_flags,
     to_chord_config,
     to_query,
     to_stft_config,
@@ -89,27 +99,62 @@ def _field(label: str, component: Any) -> html.Label:
     return html.Label([html.Span(label, className="label"), component], className="field")
 
 
-def _flag_control(flag: Flag, value: str) -> Any:
+def _flag_control(flag: AnyFlag, value: Value) -> Any:
+    if isinstance(flag, NumberFlag):
+        return _field(flag.label, _number_control(flag, value))
     if flag.is_switch:
         return dcc.Checklist(
             [{"label": flag.label, "value": SHOWN}],
             [SHOWN] if value == SHOWN else [],
             id=flag.component_id,
         )
-    control = dcc.Dropdown(list(flag.choices), value, id=flag.component_id, clearable=False)
+    control = dcc.Dropdown(list(flag.choices), str(value), id=flag.component_id, clearable=False)
     return _field(flag.label, control)
 
 
-def controls_from_query(search: str | None, flags: tuple[Flag, ...]) -> tuple[object, ...]:
-    """The values of `CONTROL_IDS`, then of the flag controls. A bad URL gives the defaults."""
+def _number_control(flag: NumberFlag, value: Value) -> Any:
+    if flag.slider:
+        assert isinstance(value, int | float)
+        return dcc.Slider(
+            flag.minimum,
+            flag.maximum,
+            flag.step,
+            value=value,
+            id=flag.component_id,
+            marks=None,
+            tooltip={"placement": "bottom", "always_visible": True},
+            updatemode="mouseup",
+        )
+    return dcc.Input(
+        id=flag.component_id,
+        type="number",
+        min=flag.minimum,
+        max=flag.maximum,
+        # The browser rejects a typed value between steps; "any" leaves that check to the flag.
+        step=flag.step if flag.integer else "any",
+        value=value,  # pyright: ignore[reportArgumentType]
+        placeholder="automatic" if flag.default is None else None,
+        debounce=True,
+    )
+
+
+def controls_from_query(search: str | None, flags: tuple[AnyFlag, ...]) -> tuple[object, ...]:
+    """The values of `CONTROL_IDS`, then of the flag controls, then the notice.
+
+    An invalid setting gives all the defaults. An invalid flag gives that flag's default and is
+    named in the notice.
+    """
     try:
         settings = from_query(search, flags)
+        rejected = rejected_flags(search, flags)
     except ValueError:
-        settings = Settings()
-    values = dict(settings.flags)
+        settings, rejected = Settings(), []
+    values = flag_values(flags, settings.flags)
+    notice = f"Ignored in the URL: {'; '.join(rejected)}" if rejected else ""
     return (
         *values_from_settings(settings),
-        *[f.to_control(values.get(f.key, f.default)) for f in flags],
+        *[f.to_control(values[f.key]) for f in flags],
+        notice,
     )
 
 
@@ -121,18 +166,19 @@ def update_panel(
     panel: Panel,
     registry: Registry,
     values: Sequence[object],
-    choices: Mapping[str, str],
+    controls: Mapping[str, object],
     inputs: tuple[object, ...],
     time_range: list[float] | None = None,
     turned_on: bool = False,
 ) -> tuple[list[Any], str, dict[str, str]]:
     """A panel's callback: its outputs, its error line and the style of its section.
 
-    `values` are those of `CONTROL_IDS` and `choices` those of the panel's flags. A panel that is
-    switched off returns before anything is synthesized or computed.
+    `values` are those of `CONTROL_IDS` and `controls` those of the panel's flags, by flag key.
+    A panel that is switched off returns before anything is synthesized or computed.
     """
     keep = [no_update] * len(panel.outputs)
-    if choices[switch_key(panel.id)] == HIDDEN:
+    flags = panel.flags(registry)
+    if flags[0].from_control(controls[switch_key(panel.id)]) == HIDDEN:
         return keep, "", _style(False)
     try:
         settings = settings_from_values(*values)
@@ -140,6 +186,7 @@ def update_panel(
     except ValueError:
         return keep, "", _style(True)  # the page-level error line reports it
     try:
+        choices = {f.key: f.from_control(controls[f.key]) for f in flags}
         context = panel.context(registry, choices, inputs, time_range, turned_on)
         return list(panel.render(settings, context)), "", _style(True)
     except ValueError as exc:
@@ -148,7 +195,7 @@ def update_panel(
 
 def build_layout(settings: Settings, panels: tuple[Panel, ...], registry: Registry) -> html.Div:
     """The page for `settings`. Ids in `CONTROL_IDS` hold the controls."""
-    chosen = dict(settings.flags)
+    chosen = flag_values(declared_flags(panels, registry), settings.flags)
     values: dict[str, Any] = dict(zip(CONTROL_IDS, values_from_settings(settings), strict=True))
     controls = [
         _field("Synth", dcc.Dropdown(list(SYNTHS), values["synth"], id="synth", clearable=False)),
@@ -201,10 +248,7 @@ def build_layout(settings: Settings, panels: tuple[Panel, ...], registry: Regist
             html.Div(
                 [
                     html.Div(
-                        [
-                            _flag_control(f, chosen.get(f.key, f.default))
-                            for f in panel.flags(registry)
-                        ],
+                        [_flag_control(f, chosen[f.key]) for f in panel.flags(registry)],
                         className="flags",
                     )
                     for panel in panels
@@ -212,12 +256,13 @@ def build_layout(settings: Settings, panels: tuple[Panel, ...], registry: Regist
                 className="controls",
             ),
             html.Div(id="error", className="error"),
+            html.Div(id="notice", className="error"),  # what was ignored in the URL
             html.Audio(id="audio", controls=True, style={"width": "100%"}),
             *[
                 html.Div(
                     [*panel.body(), html.Div(id=f"{panel.id}-error", className="error")],
                     id=f"panel-{panel.id}",
-                    style=_style(chosen.get(switch_key(panel.id), SHOWN) == SHOWN),
+                    style=_style(chosen[switch_key(panel.id)] == SHOWN),
                 )
                 for panel in panels
             ],
@@ -249,6 +294,7 @@ def build_app(registry: Registry, settings: Settings | None = None) -> Dash:
 
     @app.callback(
         *[Output(i, "value") for i in (*CONTROL_IDS, *flag_ids)],
+        Output("notice", "children"),
         Input("url", "search"),
         State("written-query", "data"),
     )
@@ -283,9 +329,9 @@ def build_app(registry: Registry, settings: Settings | None = None) -> Dash:
         try:
             s = settings_from_values(*values[: len(CONTROL_IDS)])
             validate(s)
+            by_key = {f.key: f.from_control(v) for f, v in zip(flags, chosen, strict=True)}
         except ValueError as exc:
             return no_update, no_update, f"Invalid settings: {exc}"
-        by_key = {f.key: f.from_control(v) for f, v in zip(flags, chosen, strict=True)}
         query = to_query(replace(s, flags=non_default(flags, by_key)))
         return no_update if query == current else query, query, ""
 
@@ -355,10 +401,10 @@ def _register_panel(app: Dash, panel: Panel, registry: Registry) -> None:
         it = iter(args)
         inputs = tuple(islice(it, len(panel.inputs)))
         values = list(islice(it, len(CONTROL_IDS)))
-        choices = {f.key: f.from_control(next(it)) for f in flags}
+        controls = {f.key: next(it) for f in flags}
         time_range: list[float] | None = next(it)
         turned_on = set(ctx.triggered_prop_ids.values()) == {switch_id}
         outputs, error, style = update_panel(
-            panel, registry, values, choices, inputs, time_range, turned_on
+            panel, registry, values, controls, inputs, time_range, turned_on
         )
         return (*outputs, error, style)

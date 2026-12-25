@@ -11,7 +11,7 @@ class StageImplementations:
 
     by_name: Mapping[str, Any]
     ours: str  # the name a view uses unless told otherwise
-    oracle: str  # the name an A/B view compares against
+    oracle: str | None = None  # the name an A/B view compares against, if there is one
 
 
 Registry = Mapping[str, StageImplementations]

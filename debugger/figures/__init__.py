@@ -8,7 +8,7 @@ from debugger.discovery import submodules
 from debugger.figures.common import FigureSpec
 
 
-def _collect() -> dict[str, FigureSpec]:
+def collect_figures() -> dict[str, FigureSpec]:
     figures: dict[str, FigureSpec] = {}
     for module in submodules(__name__):
         for name, spec in getattr(module, "FIGURES", {}).items():
@@ -19,4 +19,4 @@ def _collect() -> dict[str, FigureSpec]:
     return dict(sorted(figures.items(), key=lambda item: item[1].doc))
 
 
-FIGURES = _collect()
+FIGURES = collect_figures()

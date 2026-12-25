@@ -13,7 +13,7 @@ from chordp.dsp.stft import StftConfig
 from chordp.dsp.windows import WINDOW_NAMES, WindowName
 from chordp.synth.chord import ChordConfig
 from chordp.synth.strings import NUM_STRINGS
-from debugger.flags import Flag, non_default
+from debugger.flags import AnyFlag, Value, non_default
 
 Synth = Literal["additive", "karplus-strong"]
 Direction = Literal["down", "up"]
@@ -23,6 +23,11 @@ SYNTHS: tuple[Synth, ...] = get_args(Synth)
 DIRECTIONS: tuple[Direction, ...] = get_args(Direction)
 SAMPLE_RATE = 22050  # Hz. Fixed: the sample rate is not a control.
 N_FFT_CHOICES = (256, 512, 1024, 2048, 4096, 8192)
+
+# The URL keys of the settings themselves, which no feature flag may use.
+SETTING_KEYS = frozenset(
+    {"synth", "chord", "strum", "dir", "detune", "seed", "nfft", "window", "hop"}
+)
 
 # Open-position chords as (string, fret) pairs; string 0 is the low E.
 PRESETS: dict[str, Positions] = {
@@ -108,12 +113,38 @@ def to_query(settings: Settings) -> str:
     return "?" + urlencode(params, safe=",:")
 
 
-def from_query(query: str | None, flags: tuple[Flag, ...] = ()) -> Settings:
-    """Parse a query string. Missing keys take the defaults; a bad value raises ValueError.
+def _query_items(query: str | None) -> dict[str, str]:
+    return {k: v[0] for k, v in parse_qs((query or "").lstrip("?")).items()}
 
-    `flags` are the declared feature flags. Keys that are neither a setting nor a flag are ignored.
+
+def _query_flags(
+    raw: dict[str, str], flags: tuple[AnyFlag, ...]
+) -> tuple[dict[str, Value], list[str]]:
+    """The flag values in the query, and a message for each one that is invalid."""
+    values: dict[str, Value] = {}
+    errors: list[str] = []
+    for flag in flags:
+        if flag.key in raw:
+            try:
+                values[flag.key] = flag.parse(raw[flag.key])
+            except ValueError as exc:
+                errors.append(str(exc))
+    return values, errors
+
+
+def rejected_flags(query: str | None, flags: tuple[AnyFlag, ...]) -> list[str]:
+    """Why each invalid flag of the query was ignored by `from_query`."""
+    return _query_flags(_query_items(query), flags)[1]
+
+
+def from_query(query: str | None, flags: tuple[AnyFlag, ...] = ()) -> Settings:
+    """Parse a query string. Missing keys take the defaults; a bad setting raises ValueError.
+
+    `flags` are the declared feature flags. An invalid flag value takes that flag's default, so
+    that the rest of a shared URL survives (`rejected_flags` says which). Keys that are neither a
+    setting nor a flag are ignored.
     """
-    raw = {k: v[0] for k, v in parse_qs((query or "").lstrip("?")).items()}
+    raw = _query_items(query)
     base = Settings()
     synth = raw.get("synth", base.synth)
     direction = raw.get("dir", base.direction)
@@ -124,9 +155,6 @@ def from_query(query: str | None, flags: tuple[Flag, ...] = ()) -> Settings:
         raise ValueError(f"unknown direction {direction!r}; choose from {DIRECTIONS}")
     if window not in WINDOW_NAMES:
         raise ValueError(f"unknown window {window!r}; choose from {WINDOW_NAMES}")
-    for flag in flags:
-        if flag.key in raw and raw[flag.key] not in flag.choices:
-            raise ValueError(f"unknown {flag.key} {raw[flag.key]!r}; choose from {flag.choices}")
     detune = (
         tuple(float(c) for c in raw["detune"].split(",")) if "detune" in raw else base.detune_cents
     )
@@ -140,7 +168,7 @@ def from_query(query: str | None, flags: tuple[Flag, ...] = ()) -> Settings:
         n_fft=int(raw.get("nfft", base.n_fft)),
         hop=int(raw["hop"]) if "hop" in raw else None,
         window=cast(WindowName, window),
-        flags=non_default(flags, raw),
+        flags=non_default(flags, _query_flags(raw, flags)[0]),
     )
 
 

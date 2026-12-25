@@ -8,8 +8,8 @@ from typing import Any
 from chordp.dsp.stft import RealArray
 from chordp.synth.chord import ChordConfig, render_chord
 from debugger.composition import Registry
-from debugger.flags import HIDDEN, SHOWN, Flag, switch_key
-from debugger.settings import SAMPLE_RATE, Settings, to_chord_config, to_query
+from debugger.flags import HIDDEN, SHOWN, AnyFlag, Flag, Value, switch_key
+from debugger.settings import SAMPLE_RATE, SETTING_KEYS, Settings, to_chord_config
 
 Id = tuple[str, str]  # (component id, property)
 
@@ -24,8 +24,15 @@ class Slot:
     oracle: bool = False  # default to the stage's oracle instead of ours
 
     def flag(self, registry: Registry) -> Flag:
+        if self.stage not in registry:
+            raise ValueError(
+                f"slot {self.key!r} names the unknown stage {self.stage!r}; "
+                f"add debugger/composition/{self.stage}.py"
+            )
         stage = registry[self.stage]
         default = stage.oracle if self.oracle else stage.ours
+        if default is None:
+            raise ValueError(f"slot {self.key!r} asks for an oracle; {self.stage!r} has none")
         return Flag(self.key, self.label, tuple(stage.by_name), default)
 
 
@@ -33,14 +40,28 @@ class Slot:
 class Context:
     """What a panel's `render` gets besides the settings."""
 
-    choices: Mapping[str, str]  # the value of each of the panel's flags
+    values: Mapping[str, Value]  # the value of each of the panel's flags
     implementations: Mapping[str, Any]  # slot key to the chosen implementation
     inputs: tuple[Any, ...] = ()  # values of `Panel.inputs`, in order
     time_range: list[float] | None = None  # seconds, shown by the 2D views
     turned_on: bool = False  # the panel's switch is what triggered this render
 
     def choice(self, key: str) -> str:
-        return self.choices[key]
+        value = self.values[key]
+        assert isinstance(value, str), f"{key!r} is not a choice flag"
+        return value
+
+    def number(self, key: str) -> float | None:
+        """A `NumberFlag`; None when it is blank ("automatic")."""
+        value = self.values[key]
+        assert not isinstance(value, str), f"{key!r} is not a number flag"
+        return value
+
+    def integer(self, key: str) -> int | None:
+        """A `NumberFlag` declared with `integer=True`; None when it is blank."""
+        value = self.values[key]
+        assert value is None or isinstance(value, int), f"{key!r} is not an integer flag"
+        return value
 
     def implementation(self, key: str) -> Any:
         return self.implementations[key]
@@ -64,9 +85,9 @@ class Panel:
     inputs: tuple[Id, ...] = field(default=())  # controls of this panel only
     graphs_3d: tuple[str, ...] = field(default=())
     slots: tuple[Slot, ...] = field(default=())  # implementation pickers
-    options: tuple[Flag, ...] = field(default=())  # other flags of the panel's stage
+    options: tuple[AnyFlag, ...] = field(default=())  # other flags of the panel's stage
 
-    def flags(self, registry: Registry) -> tuple[Flag, ...]:
+    def flags(self, registry: Registry) -> tuple[AnyFlag, ...]:
         """The on/off switch first, then the pickers and the options."""
         switch = Flag(switch_key(self.id), f"Show {self.title}", (SHOWN, HIDDEN), SHOWN)
         return (switch, *(slot.flag(registry) for slot in self.slots), *self.options)
@@ -74,22 +95,22 @@ class Panel:
     def context(
         self,
         registry: Registry,
-        choices: Mapping[str, str],
+        values: Mapping[str, Value],
         inputs: tuple[Any, ...] = (),
         time_range: list[float] | None = None,
         turned_on: bool = False,
     ) -> Context:
-        implementations = {s.key: registry[s.stage].by_name[choices[s.key]] for s in self.slots}
-        return Context(choices, implementations, inputs, time_range, turned_on)
+        chosen = {s.key: registry[s.stage].by_name[str(values[s.key])] for s in self.slots}
+        return Context(values, chosen, inputs, time_range, turned_on)
 
 
-def declared_flags(panels: tuple[Panel, ...], registry: Registry) -> tuple[Flag, ...]:
-    """Every flag of `panels`. A key must not repeat or shadow a setting of the URL."""
+def declared_flags(panels: tuple[Panel, ...], registry: Registry) -> tuple[AnyFlag, ...]:
+    """Every flag of `panels`. A URL key must not repeat or be that of a setting."""
     flags = tuple(flag for panel in panels for flag in panel.flags(registry))
-    taken = {p.split("=")[0] for p in to_query(Settings(hop=1)).lstrip("?").split("&")}
+    taken = set(SETTING_KEYS)
     for flag in flags:
         if flag.key in taken:
-            raise ValueError(f"the flag key {flag.key!r} is already used in the URL")
+            raise ValueError(f"two flags, or a flag and a setting, use the URL key {flag.key!r}")
         taken.add(flag.key)
     return flags
 
