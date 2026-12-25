@@ -13,7 +13,7 @@ docs/figures/NN-slug/   figures for the doc
 
 | # | Doc | Phase | Topic |
 |---|---|---|---|
-| 00 | [How to use this repo](00-how-to-use-this-repo/README.md) | 0 | Tools, workflow and the core boundary |
+| 00 | [How to use this repo](00-how-to-use-this-repo/README.md) | 0 | Tools, workflow, the core boundary and the [evaluation bench](00-how-to-use-this-repo/bench.md) |
 | 01 | [Sampling and aliasing](01-sampling-and-aliasing/README.md) | 1 | Sample rate, Nyquist, test signals, WAV output |
 | 02 | [The DFT, the FFT and phasors](02-dft-fft-and-phasors/README.md) | 1 | Phasors, the DFT as correlation, radix-2 FFT and its cost |
 | 03 | [Windows and spectral leakage](03-windows-and-spectral-leakage/README.md) | 1 | Hann, Hamming, Blackman, main lobe against side lobe, periodic against symmetric |
