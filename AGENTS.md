@@ -37,6 +37,7 @@ uv run ruff format --check
 uv run pyright
 uv run lint-imports
 uv run python -m debugger     # Phase 1; fails until the debugger exists
+uv run python -m debugger.stack  # debugger + docs on 127.0.0.1, restarted if they exit (--port, --docs-port)
 uv run marimo edit <notebook>  # open a notebook from a docs/learn/NN-slug/notebooks/ folder
 uv run zensical serve         # docs site with math, search and live reload (http://localhost:8000)
 uv run zensical build --strict  # what CI runs; fails on broken links or config
