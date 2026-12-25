@@ -81,7 +81,8 @@ def _values_of(flag: AnyFlag) -> st.SearchStrategy[Value]:
     if isinstance(flag, Flag):
         return st.sampled_from(flag.choices)
     if flag.integer:
-        numbers: st.SearchStrategy[Value] = st.integers(int(flag.minimum), int(flag.maximum))
+        steps = range(int(flag.minimum), int(flag.maximum) + 1, int(flag.step))
+        numbers: st.SearchStrategy[Value] = st.sampled_from(steps)
     else:
         numbers = st.floats(flag.minimum, flag.maximum)
     return numbers | st.none() if flag.default is None else numbers
@@ -149,6 +150,7 @@ def test_the_setting_keys_are_those_the_query_writes() -> None:
         (THRESHOLD, "inf"),
         (THRESHOLD, "high"),
         (KERNEL, "2.5"),
+        (KERNEL, "4"),  # between steps: only odd sizes
         (KERNEL, "33"),
     ],
 )
@@ -174,6 +176,7 @@ def test_a_cleared_number_box_means_the_default() -> None:
     [
         ({"minimum": 1.0, "maximum": 1.0}, "minimum < maximum"),
         ({"step": 0.0}, "step"),
+        ({"integer": True, "default": 1}, "whole minimum and step"),
         ({"maximum": float("inf")}, "finite"),
         ({"default": 2.0}, "must be from"),
         ({"default": None, "slider": True}, "slider"),

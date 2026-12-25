@@ -101,7 +101,7 @@ def _field(label: str, component: Any) -> html.Label:
 
 def _flag_control(flag: AnyFlag, value: Value) -> Any:
     if isinstance(flag, NumberFlag):
-        return _field(flag.label, _number_control(flag, value))
+        return _field(f"{flag.label} ({flag.hint})", _number_control(flag, value))
     if flag.is_switch:
         return dcc.Checklist(
             [{"label": flag.label, "value": SHOWN}],
@@ -130,7 +130,7 @@ def _number_control(flag: NumberFlag, value: Value) -> Any:
         type="number",
         min=flag.minimum,
         max=flag.maximum,
-        # The browser rejects a typed value between steps; "any" leaves that check to the flag.
+        # The browser does not send a value these attributes reject; CSS marks the box red.
         step=flag.step if flag.integer else "any",
         value=value,  # pyright: ignore[reportArgumentType]
         placeholder="automatic" if flag.default is None else None,
@@ -279,6 +279,7 @@ CSS = """
 .label { color: #555; margin-bottom: 2px; }
 .field input[type=text], .field input[type=number] { padding: 6px; }
 .flags { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.field input:invalid { outline: 2px solid #b00020; }
 .error { color: #b00020; min-height: 1.2em; }
 """
 

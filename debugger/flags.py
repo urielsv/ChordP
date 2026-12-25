@@ -59,8 +59,9 @@ class Flag:
 class NumberFlag:
     """A number between `minimum` and `maximum`: a threshold, a kernel size, a tolerance.
 
-    `default=None` means "automatic": the box starts blank and the panel gets None. `step` is the
-    increment of the control; a value between steps is accepted. `integer` gives the panel an int.
+    `default=None` means "automatic": the box starts blank and the panel gets None. `integer` gives
+    the panel an int, and only `minimum` plus a multiple of `step` is valid (odd kernel sizes are
+    `minimum=1, step=2`). For a float, `step` is only the increment of a slider.
     """
 
     key: str
@@ -77,6 +78,8 @@ class NumberFlag:
             raise ValueError(f"{self.key}: minimum, maximum and step must be finite")
         if not (self.minimum < self.maximum and self.step > 0):
             raise ValueError(f"{self.key}: needs minimum < maximum and step > 0")
+        if self.integer and (self.minimum % 1 or self.step % 1):
+            raise ValueError(f"{self.key}: an integer flag needs a whole minimum and step")
         if self.slider and self.default is None:
             raise ValueError(f"{self.key}: a slider cannot be blank, give it a default")
         if self.default is not None:
@@ -86,6 +89,12 @@ class NumberFlag:
     def component_id(self) -> str:
         return f"flag-{self.key}"
 
+    @property
+    def hint(self) -> str:
+        """The valid values, for the label of the control."""
+        step = f", step {self.step:g}" if self.integer and self.step != 1 else ""
+        return f"{self.minimum:g} to {self.maximum:g}{step}"
+
     def _check(self, number: float) -> int | float:
         # A comparison with NaN is False, so this also rejects NaN.
         if not self.minimum <= number <= self.maximum:
@@ -94,8 +103,11 @@ class NumberFlag:
             )
         if not self.integer:
             return float(number)
-        if number != int(number):
-            raise ValueError(f"{self.key} must be a whole number, got {number:g}")
+        if (number - self.minimum) % self.step:
+            raise ValueError(
+                f"{self.key} must be {self.minimum:g} plus a multiple of {self.step:g}, "
+                f"got {number:g}"
+            )
         return int(number)
 
     def parse(self, text: str) -> int | float:

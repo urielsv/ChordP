@@ -93,7 +93,7 @@ The `protect-main` ruleset requires a PR with both checks green, allows only squ
 
 - **Show a panel** (`show-<panel>`, `on` by default). A panel that is switched off is hidden and not computed, which keeps the page fast while you work on one view. Switch it on again and it is rendered from the current settings.
 - **Pick an implementation.** For example, `stft-clip` chooses the STFT behind the spectrogram: `ours` (default) or `librosa`.
-- **Set an option or a number** of a stage, such as a threshold or a kernel size. A number box that starts blank means "automatic".
+- **Set an option or a number** of a stage, such as a threshold or a kernel size. A number box that starts blank means "automatic". A box outlined in red holds a value out of its range, and the views keep the last valid one.
 
 Each stage lists its flags in its own learning doc: [the STFT's](../04-time-frequency-uncertainty/README.md) and [the phasor helix's](../02-dft-fft-and-phasors/README.md#the-helix-in-the-debugger).
 
