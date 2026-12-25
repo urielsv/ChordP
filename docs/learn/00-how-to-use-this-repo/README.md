@@ -87,6 +87,25 @@ Every PR runs two checks in GitHub Actions:
 
 The `protect-main` ruleset requires a PR with both checks green, allows only squash merges, and blocks force pushes and deletion of `main`. Nobody has an exception, not even the owner: agents use your `gh` token, so an exception for you would also be one for them.
 
+## The debugger and its feature flags
+
+`uv run python -m debugger` starts the debugger at <http://127.0.0.1:8050>. The **Feature flags** section under the controls holds two kinds of switch today:
+
+| Flag | URL key | Values (default first) |
+|---|---|---|
+| Show a panel | `show-clip`, `show-ab`, `show-waterfall`, `show-helix` | `on`, `off` |
+| STFT of the spectrogram | `stft-clip` | `ours`, `librosa` |
+| STFT A and B of the A/B view | `stft-ab-a`, `stft-ab-b` | A: `ours`, `librosa`. B: `librosa`, `ours` |
+| STFT of the waterfall | `stft-waterfall` | `ours`, `librosa` |
+
+A panel that is switched off is hidden and not computed, which keeps the page fast while you work on one view. Switch it on again and it is rendered from the current settings.
+
+A flag goes into the URL only when it differs from its default, so `?show-helix=off&stft-clip=librosa` opens the debugger without the helix and with librosa's STFT in the spectrogram. Copy the URL to share or reproduce a setup. A URL with a value that does not exist loads all the defaults.
+
+To compare the two implementations, look at the A/B view: it shows their difference and its errors. Setting A and B to the same name gives an error of exactly zero.
+
+**Adding a stage** takes new files only: its implementations in `debugger/composition/<stage>.py`, its figure builders in `debugger/figures/<stage>.py` and its panels in `debugger/panels/<stage>.py`. The three packages discover their modules. A panel declares its pickers (`Slot`) and other choices (`Flag`), and the page builds the controls and the URL keys from them.
+
 ## The workflow of a feat
 
 Each phase of the roadmap (`docs/BRIEF.md` §8) is worked like this, with the skills installed in `.agents/skills/`. In Kiro a skill is activated by asking for it by name ("run grill-me on phase 1").
@@ -116,6 +135,8 @@ To read them as a local website with rendered math, search and live reload, run 
 | Pinned versions | [`uv.lock`](../../../uv.lock), [`.python-version`](../../../.python-version), dependencies in [`pyproject.toml:10`](../../../pyproject.toml#L10) |
 | ruff rules | [`pyproject.toml:35`](../../../pyproject.toml#L35) |
 | Strict pyright in the core | [`pyproject.toml:46`](../../../pyproject.toml#L46) |
+| Implementations per stage | [`debugger/composition/`](../../../debugger/composition/__init__.py) |
+| Feature flags | [`debugger/flags.py`](../../../debugger/flags.py), [`debugger/panels/`](../../../debugger/panels/common.py) |
 | Core boundary | [`pyproject.toml:55`](../../../pyproject.toml#L55) |
 | hypothesis profiles | [`conftest.py:11`](../../../conftest.py#L11) |
 | Local hooks | [`.pre-commit-config.yaml`](../../../.pre-commit-config.yaml) |

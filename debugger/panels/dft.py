@@ -56,6 +56,7 @@ def _body() -> list[Any]:
 PANELS = (
     Panel(
         id="helix",
+        title="phasor helix",
         order=400,
         body=_body,
         outputs=((HELIX_GRAPH_ID, "figure"), ("helix-readout", "children")),

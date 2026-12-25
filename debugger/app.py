@@ -1,21 +1,25 @@
 """The Dash app. Callbacks are thin wrappers around the plain functions in this package.
 
 Each panel lives in `debugger.panels`, one module per stage; nothing here names a figure builder.
-`build_app` receives both STFT implementations; it never imports one. The composition root
-(`debugger.composition`, used by `__main__`) is the only place that picks them.
+`build_app` receives the registry of implementations; it never imports one. The composition root
+(`debugger.composition`, loaded by `__main__`) is the only place that names them.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
+from itertools import islice
 from typing import Any
 
-from dash import Dash, Input, Output, Patch, State, dcc, html, no_update
+from dash import Dash, Input, Output, State, ctx, dcc, html, no_update
 from dash.exceptions import PreventUpdate
 
-from chordp.dsp.stft import RealArray, Stft
+from chordp.dsp.stft import RealArray
 from chordp.dsp.windows import WINDOW_NAMES
 from chordp.synth.strings import NUM_STRINGS
 from debugger.analysis import time_range_from_relayout, wav_data_uri
-from debugger.panels import Context, Panel, collect_panels
+from debugger.composition import Registry
+from debugger.flags import HIDDEN, SHOWN, Flag, non_default, switch_key
+from debugger.panels import Panel, collect_panels, declared_flags
 from debugger.panels.common import clip
 from debugger.panels.stft import CLIP_GRAPH_ID
 from debugger.settings import (
@@ -85,8 +89,66 @@ def _field(label: str, component: Any) -> html.Label:
     return html.Label([html.Span(label, className="label"), component], className="field")
 
 
-def build_layout(settings: Settings, panels: tuple[Panel, ...]) -> html.Div:
+def _flag_control(flag: Flag, value: str) -> Any:
+    if flag.is_switch:
+        return dcc.Checklist(
+            [{"label": flag.label, "value": SHOWN}],
+            [SHOWN] if value == SHOWN else [],
+            id=flag.component_id,
+        )
+    control = dcc.Dropdown(list(flag.choices), value, id=flag.component_id, clearable=False)
+    return _field(flag.label, control)
+
+
+def controls_from_query(search: str | None, flags: tuple[Flag, ...]) -> tuple[object, ...]:
+    """The values of `CONTROL_IDS`, then of the flag controls. A bad URL gives the defaults."""
+    try:
+        settings = from_query(search, flags)
+    except ValueError:
+        settings = Settings()
+    values = dict(settings.flags)
+    return (
+        *values_from_settings(settings),
+        *[f.to_control(values.get(f.key, f.default)) for f in flags],
+    )
+
+
+def _style(shown: bool) -> dict[str, str]:
+    return {} if shown else {"display": "none"}
+
+
+def update_panel(
+    panel: Panel,
+    registry: Registry,
+    values: Sequence[object],
+    choices: Mapping[str, str],
+    inputs: tuple[object, ...],
+    time_range: list[float] | None = None,
+    turned_on: bool = False,
+) -> tuple[list[Any], str, dict[str, str]]:
+    """A panel's callback: its outputs, its error line and the style of its section.
+
+    `values` are those of `CONTROL_IDS` and `choices` those of the panel's flags. A panel that is
+    switched off returns before anything is synthesized or computed.
+    """
+    keep = [no_update] * len(panel.outputs)
+    if choices[switch_key(panel.id)] == HIDDEN:
+        return keep, "", _style(False)
+    try:
+        settings = settings_from_values(*values)
+        validate(settings)
+    except ValueError:
+        return keep, "", _style(True)  # the page-level error line reports it
+    try:
+        context = panel.context(registry, choices, inputs, time_range, turned_on)
+        return list(panel.render(settings, context)), "", _style(True)
+    except ValueError as exc:
+        return keep, f"Invalid settings: {exc}", _style(True)
+
+
+def build_layout(settings: Settings, panels: tuple[Panel, ...], registry: Registry) -> html.Div:
     """The page for `settings`. Ids in `CONTROL_IDS` hold the controls."""
+    chosen = dict(settings.flags)
     values: dict[str, Any] = dict(zip(CONTROL_IDS, values_from_settings(settings), strict=True))
     controls = [
         _field("Synth", dcc.Dropdown(list(SYNTHS), values["synth"], id="synth", clearable=False)),
@@ -132,14 +194,30 @@ def build_layout(settings: Settings, panels: tuple[Panel, ...]) -> html.Div:
             dcc.Location(id="url", refresh=False),
             # Seam for the 3D views (#30, #31): the visible time range as [start_s, stop_s].
             dcc.Store(id="time-range"),
+            dcc.Store(id="written-query"),  # the last query the app put in the URL
             html.H2("ChordP debugger"),
             html.Div(controls, className="controls"),
+            html.H3("Feature flags"),
+            html.Div(
+                [
+                    html.Div(
+                        [
+                            _flag_control(f, chosen.get(f.key, f.default))
+                            for f in panel.flags(registry)
+                        ],
+                        className="flags",
+                    )
+                    for panel in panels
+                ],
+                className="controls",
+            ),
             html.Div(id="error", className="error"),
             html.Audio(id="audio", controls=True, style={"width": "100%"}),
             *[
                 html.Div(
                     [*panel.body(), html.Div(id=f"{panel.id}-error", className="error")],
                     id=f"panel-{panel.id}",
+                    style=_style(chosen.get(switch_key(panel.id), SHOWN) == SHOWN),
                 )
                 for panel in panels
             ],
@@ -155,26 +233,31 @@ CSS = """
 .field { display: flex; flex-direction: column; font-size: 13px; }
 .label { color: #555; margin-bottom: 2px; }
 .field input[type=text], .field input[type=number] { padding: 6px; }
+.flags { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .error { color: #b00020; min-height: 1.2em; }
 """
 
 
-def build_app(*, ours: Stft, oracle: Stft, settings: Settings | None = None) -> Dash:
-    """The debugger app. `ours` and `oracle` are the two injected STFT implementations."""
+def build_app(registry: Registry, settings: Settings | None = None) -> Dash:
+    """The debugger app. `registry` holds the injected implementations of each stage."""
     app = Dash(__name__, title="ChordP debugger")
     app.index_string = app.index_string.replace("{%css%}", "{%css%}<style>" + CSS + "</style>")
     panels = collect_panels()
-    app.layout = build_layout(settings or Settings(), panels)
+    flags = declared_flags(panels, registry)
+    flag_ids = [f.component_id for f in flags]
+    app.layout = build_layout(settings or Settings(), panels, registry)
 
     @app.callback(
-        *[Output(i, "value") for i in CONTROL_IDS],
+        *[Output(i, "value") for i in (*CONTROL_IDS, *flag_ids)],
         Input("url", "search"),
+        State("written-query", "data"),
     )
-    def controls_from_url(search: str | None) -> tuple[object, ...]:  # pyright: ignore[reportUnusedFunction]
-        try:
-            return values_from_settings(from_query(search))
-        except ValueError:
-            return values_from_settings(Settings())
+    def from_url(search: str | None, written: str | None) -> tuple[object, ...]:  # pyright: ignore[reportUnusedFunction]
+        # The app's own write to the URL comes back here. Setting the controls again would render
+        # every panel a second time and drop what the first render took from the shared range.
+        if search == written:
+            raise PreventUpdate
+        return controls_from_query(search, flags)
 
     @app.callback(
         Output("chord", "value", allow_duplicate=True),
@@ -186,26 +269,39 @@ def build_app(*, ours: Stft, oracle: Stft, settings: Settings | None = None) -> 
 
     @app.callback(
         Output("url", "search"),
-        Output("audio", "src"),
+        Output("written-query", "data"),
         Output("error", "children"),
-        *[Input(i, "value") for i in CONTROL_IDS],
+        *[Input(i, "value") for i in (*CONTROL_IDS, *flag_ids)],
         State("url", "search"),
-        # The first render waits for `controls_from_url`, so a shared URL is not overwritten by
-        # the defaults the layout starts with.
+        # The first render waits for `from_url`, so a shared URL is not overwritten by the
+        # defaults the layout starts with.
         prevent_initial_call=True,
     )
-    def update(*args: object) -> tuple[object, ...]:  # pyright: ignore[reportUnusedFunction]
+    def update_url(*args: object) -> tuple[object, object, str]:  # pyright: ignore[reportUnusedFunction]
         *values, current = args
+        chosen = values[len(CONTROL_IDS) :]
         try:
-            s = settings_from_values(*values)
-            audio = wav_data_uri(validate(s), SAMPLE_RATE)
+            s = settings_from_values(*values[: len(CONTROL_IDS)])
+            validate(s)
         except ValueError as exc:
             return no_update, no_update, f"Invalid settings: {exc}"
-        query = to_query(s)
-        return no_update if query == current else query, audio, ""
+        by_key = {f.key: f.from_control(v) for f, v in zip(flags, chosen, strict=True)}
+        query = to_query(replace(s, flags=non_default(flags, by_key)))
+        return no_update if query == current else query, query, ""
+
+    @app.callback(
+        Output("audio", "src"),
+        *[Input(i, "value") for i in CONTROL_IDS],
+        prevent_initial_call=True,
+    )
+    def update_audio(*values: object) -> object:  # pyright: ignore[reportUnusedFunction]
+        try:
+            return wav_data_uri(validate(settings_from_values(*values)), SAMPLE_RATE)
+        except ValueError:
+            return no_update  # `update_url` reports it
 
     for panel in panels:
-        _register_panel(app, panel, ours, oracle)
+        _register_panel(app, panel, registry)
 
     @app.callback(
         Output("time-range", "data"),
@@ -218,42 +314,51 @@ def build_app(*, ours: Stft, oracle: Stft, settings: Settings | None = None) -> 
             raise PreventUpdate
         return list(time_range_from_relayout(relayout, to_chord_config(Settings()).duration))
 
-    synced = [graph_id for panel in panels for graph_id in panel.graphs_3d]
+    synced = [(graph_id, panel) for panel in panels for graph_id in panel.graphs_3d]
+    switches = [panel.flags(registry)[0] for _, panel in synced]
 
     @app.callback(
         # A list, so the callback is multi-output even with one graph and returns a list.
-        [Output(graph_id, "figure", allow_duplicate=True) for graph_id in synced],
+        [Output(graph_id, "figure", allow_duplicate=True) for graph_id, _ in synced],
         Input("time-range", "data"),
+        [State(switch.component_id, "value") for switch in switches],
         prevent_initial_call=True,
     )
-    def sync_3d_views(time_range: list[float] | None) -> list[Patch]:  # pyright: ignore[reportUnusedFunction]
-        return [time_range_patch(time_range) for _ in synced]
+    def sync_3d_views(time_range: list[float] | None, *shown: object) -> list[Any]:  # pyright: ignore[reportUnusedFunction]
+        return sync_patches(time_range, shown)
 
     return app
 
 
-def _register_panel(app: Dash, panel: Panel, ours: Stft, oracle: Stft) -> None:
-    """The callback that renders one panel from the controls."""
+def sync_patches(time_range: list[float] | None, switches: Sequence[object]) -> list[Any]:
+    """One time-range patch per 3D graph; nothing for the graphs of panels switched off."""
+    return [time_range_patch(time_range) if on else no_update for on in switches]
+
+
+def _register_panel(app: Dash, panel: Panel, registry: Registry) -> None:
+    """The callback that renders one panel from the controls and its flags."""
+    flags = panel.flags(registry)
+    switch_id = flags[0].component_id
 
     @app.callback(
         [Output(*output) for output in panel.outputs],
         Output(f"{panel.id}-error", "children"),
+        Output(f"panel-{panel.id}", "style"),
         [Input(*i) for i in panel.inputs],
         [Input(i, "value") for i in CONTROL_IDS],
+        [Input(f.component_id, "value") for f in flags],
         State("time-range", "data"),
         prevent_initial_call=True,
     )
-    def update_panel(  # pyright: ignore[reportUnusedFunction]
-        inputs: list[object], values: list[object], time_range: list[float] | None
-    ) -> tuple[Sequence[object], str]:
-        keep = [no_update] * len(panel.outputs)
-        try:
-            settings = settings_from_values(*values)
-            validate(settings)
-        except ValueError:
-            return keep, ""  # the page-level error line reports it
-        try:
-            context = Context(ours, oracle, tuple(inputs), time_range)
-            return list(panel.render(settings, context)), ""
-        except ValueError as exc:
-            return keep, f"Invalid settings: {exc}"
+    def render_panel(*args: Any) -> tuple[Any, ...]:  # pyright: ignore[reportUnusedFunction]
+        # Dash passes one positional argument per dependency, in the order declared above.
+        it = iter(args)
+        inputs = tuple(islice(it, len(panel.inputs)))
+        values = list(islice(it, len(CONTROL_IDS)))
+        choices = {f.key: f.from_control(next(it)) for f in flags}
+        time_range: list[float] | None = next(it)
+        turned_on = set(ctx.triggered_prop_ids.values()) == {switch_id}
+        outputs, error, style = update_panel(
+            panel, registry, values, choices, inputs, time_range, turned_on
+        )
+        return (*outputs, error, style)

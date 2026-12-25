@@ -5,7 +5,7 @@ means adding a module here and editing no other one.
 """
 
 from debugger.discovery import submodules
-from debugger.panels.common import Context, Panel
+from debugger.panels.common import Context, Panel, Slot, declared_flags
 
 
 def collect_panels() -> tuple[Panel, ...]:
@@ -16,4 +16,4 @@ def collect_panels() -> tuple[Panel, ...]:
     return tuple(sorted(panels, key=lambda p: (p.order, p.id)))
 
 
-__all__ = ["Context", "Panel", "collect_panels"]
+__all__ = ["Context", "Panel", "Slot", "collect_panels", "declared_flags"]

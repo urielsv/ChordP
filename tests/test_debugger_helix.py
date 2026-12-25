@@ -6,6 +6,7 @@ import pytest
 from chordp.synth.signals import sine
 from debugger.analysis import MAX_HELIX_POINTS, MIN_POINTS_PER_TURN, helix, phasor_products
 from debugger.app import build_layout
+from debugger.composition import load_registry
 from debugger.figures import FIGURES
 from debugger.figures.dft import (
     HELIX_DEFAULT_PROBES,
@@ -105,7 +106,7 @@ def test_render_helix_reads_out_the_center_of_mass() -> None:
 
 
 def test_the_layout_has_the_helix_slider_and_graph() -> None:
-    page = build_layout(Settings(), collect_panels())
+    page = build_layout(Settings(), collect_panels(), load_registry())
     ids = {c.id for c in page._traverse() if getattr(c, "id", None)}  # pyright: ignore
     assert {"helix-freq", HELIX_GRAPH_ID, "helix-readout"} <= ids
 

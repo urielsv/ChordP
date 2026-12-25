@@ -13,6 +13,7 @@ from chordp.dsp.stft import StftConfig
 from chordp.dsp.windows import WINDOW_NAMES, WindowName
 from chordp.synth.chord import ChordConfig
 from chordp.synth.strings import NUM_STRINGS
+from debugger.flags import Flag, non_default
 
 Synth = Literal["additive", "karplus-strong"]
 Direction = Literal["down", "up"]
@@ -47,6 +48,7 @@ class Settings:
     n_fft: int = 2048
     hop: int | None = None
     window: WindowName = "hann"
+    flags: tuple[tuple[str, str], ...] = ()  # (key, value), sorted; defaults are left out
 
 
 def format_positions(positions: Positions) -> str:
@@ -102,11 +104,15 @@ def to_query(settings: Settings) -> str:
     }
     if settings.hop is not None:
         params["hop"] = str(settings.hop)
+    params.update(settings.flags)
     return "?" + urlencode(params, safe=",:")
 
 
-def from_query(query: str | None) -> Settings:
-    """Parse a query string. Missing keys take the defaults; a bad value raises ValueError."""
+def from_query(query: str | None, flags: tuple[Flag, ...] = ()) -> Settings:
+    """Parse a query string. Missing keys take the defaults; a bad value raises ValueError.
+
+    `flags` are the declared feature flags. Keys that are neither a setting nor a flag are ignored.
+    """
     raw = {k: v[0] for k, v in parse_qs((query or "").lstrip("?")).items()}
     base = Settings()
     synth = raw.get("synth", base.synth)
@@ -118,6 +124,9 @@ def from_query(query: str | None) -> Settings:
         raise ValueError(f"unknown direction {direction!r}; choose from {DIRECTIONS}")
     if window not in WINDOW_NAMES:
         raise ValueError(f"unknown window {window!r}; choose from {WINDOW_NAMES}")
+    for flag in flags:
+        if flag.key in raw and raw[flag.key] not in flag.choices:
+            raise ValueError(f"unknown {flag.key} {raw[flag.key]!r}; choose from {flag.choices}")
     detune = (
         tuple(float(c) for c in raw["detune"].split(",")) if "detune" in raw else base.detune_cents
     )
@@ -131,6 +140,7 @@ def from_query(query: str | None) -> Settings:
         n_fft=int(raw.get("nfft", base.n_fft)),
         hop=int(raw["hop"]) if "hop" in raw else None,
         window=cast(WindowName, window),
+        flags=non_default(flags, raw),
     )
 
 

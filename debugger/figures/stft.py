@@ -18,7 +18,7 @@ from debugger.analysis import (
     downsample_waveform,
     magnitude_db,
 )
-from debugger.composition import ORACLE_STFT, OUR_STFT
+from debugger.composition.stft import ORACLE_STFT, OUR_STFT
 from debugger.figures.common import FigureSpec, heatmap, stft_axes
 from debugger.settings import SAMPLE_RATE, Settings, to_chord_config, to_stft_config
 
@@ -211,12 +211,18 @@ def clip_figure(y: RealArray, sr: int, stft_impl: Stft, config: StftConfig) -> g
 
 
 def ab_figure(
-    y: RealArray, sr: int, ours: Stft, oracle: Stft, config: StftConfig
+    y: RealArray,
+    sr: int,
+    ours: Stft,
+    oracle: Stft,
+    config: StftConfig,
+    names: tuple[str, str] = ("ours", "oracle"),
 ) -> tuple[go.Figure, AbMetrics]:
     """Our STFT, the oracle's and their difference in dB on one time axis, plus the metrics.
 
-    Both implementations are injected. dB values are relative to the oracle's peak magnitude, so
-    the difference panel reads as "error this many dB below the loudest bin".
+    Both implementations are injected; `names` label their panels. dB values are relative to the
+    oracle's peak magnitude, so the difference panel reads as "error this many dB below the
+    loudest bin".
     """
     a = ours(y, sr, config)
     b = oracle(y, sr, config)
@@ -226,9 +232,9 @@ def ab_figure(
     diff_db = magnitude_db(a - b, ref)
     diff_lo, diff_hi = float(diff_db.min()), float(diff_db.max())
     panels = (
-        ("ours", magnitude_db(a, ref), -SPECTROGRAM_RANGE_DB, 0.0),
-        ("oracle", magnitude_db(b, ref), -SPECTROGRAM_RANGE_DB, 0.0),
-        ("difference |ours - oracle| (own colour scale)", diff_db, diff_lo, diff_hi),
+        (names[0], magnitude_db(a, ref), -SPECTROGRAM_RANGE_DB, 0.0),
+        (names[1], magnitude_db(b, ref), -SPECTROGRAM_RANGE_DB, 0.0),
+        (f"difference |{names[0]} - {names[1]}| (own colour scale)", diff_db, diff_lo, diff_hi),
     )
     fig = make_subplots(
         rows=3,

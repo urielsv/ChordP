@@ -98,6 +98,7 @@ uv run python -m debugger.export stft-ab                           # A/B figure,
 uv run python -m debugger.export stft-waterfall                    # 3D waterfall, seed 0
 uv run python docs/learn/04-time-frequency-uncertainty/examples/ab_difference.py
 uv run python -m debugger                                          # the same A/B view, live
+# http://127.0.0.1:8050/?stft-waterfall=librosa                    # a view with the other STFT
 ```
 
 The `debugger.export` commands write PNGs at 2× scale to `docs/figures/04-time-frequency-uncertainty/`. They need Chrome for Kaleido. If Chrome is missing, run `uv run plotly_get_chrome` once.
