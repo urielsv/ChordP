@@ -102,7 +102,7 @@ The gain grows with $N$, which is why the STFT can afford a transform per frame.
 | $X[k]/N$ for a probe $k$ | `center` in the [notebook](notebooks/phasor_sum.py) |
 
 - Examples: [`examples/dft_fft.py`](examples/dft_fft.py), tests in [`examples/test_dft_fft.py`](examples/test_dft_fft.py).
-- Figure builder: `phasor_sum` in `debugger/figures.py`.
+- Figure builder: `phasor_sum` in [`debugger/figures/dft.py`](../../../debugger/figures/dft.py).
 - Notebook: [`notebooks/phasor_sum.py`](notebooks/phasor_sum.py).
 
 Choices with alternatives:
@@ -154,8 +154,9 @@ uv run python -m debugger          # then move the "Phasor helix" slider
 - Probe 160 Hz: the helix is a ring around the time axis, and the red line sits on the axis.
 - Probe 110 Hz (the tone's frequency): the ring stops turning around the axis and drifts to one side. The red line leaves the axis, at $A/2 = 0.5$.
 - In the debugger the slider sets $f$ for the clip of the current settings. With the default C major chord, the readout $|X(f)|/N$ is about 0.0003 at 100 Hz and 0.017 at 164.8 Hz (the E3 of the chord), and it falls back to 0.001 at 170 Hz. The same happens at the other partials.
+- The [feature flag](../00-how-to-use-this-repo/README.md#the-debugger-and-its-feature-flags) `show-helix=off` hides the panel.
 
-The code is `helix` in `debugger/analysis.py` (the math, the line keeps at least `MIN_POINTS_PER_TURN` = 16 samples per turn of the probe and at most `MAX_HELIX_POINTS` points, so a fast probe draws an excerpt of the clip; the center of mass always uses every sample) and `helix_figure` in `debugger/figures.py`.
+The code is `helix` in `debugger/analysis.py` (the math, the line keeps at least `MIN_POINTS_PER_TURN` = 16 samples per turn of the probe and at most `MAX_HELIX_POINTS` points, so a fast probe draws an excerpt of the clip; the center of mass always uses every sample) and `helix_figure` in [`debugger/figures/dft.py`](../../../debugger/figures/dft.py).
 
 ## Common mistakes and limits
 

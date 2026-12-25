@@ -3,20 +3,21 @@
 from typing import Any
 
 import numpy as np
-from dash import Patch
+from dash import Patch, no_update
 
 from chordp.dsp.stft import StftConfig, stft
 from debugger.analysis import MAX_WATERFALL_CELLS, downsample_heatmap
-from debugger.app import build_app, render
-from debugger.composition import ORACLE_STFT, OUR_STFT
-from debugger.figures import FIGURES, WATERFALL_MAX_HZ, waterfall_figure
+from debugger.app import build_app, sync_patches
+from debugger.composition import load_registry
+from debugger.figures import FIGURES
+from debugger.figures.stft import WATERFALL_MAX_HZ, waterfall_figure
+from debugger.panels import collect_panels
+from debugger.panels.dft import HELIX_GRAPH_ID
+from debugger.panels.stft import WATERFALL_GRAPH_ID, render_waterfall
 from debugger.settings import Settings
-from debugger.sync import (
-    HELIX_GRAPH_ID,
-    SYNCED_3D_GRAPHS,
-    WATERFALL_GRAPH_ID,
-    time_range_patch,
-)
+from debugger.sync import time_range_patch
+
+SYNCED_3D_GRAPHS = [g for panel in collect_panels() for g in panel.graphs_3d]
 
 
 def _ops(patch: Patch) -> list[tuple[tuple[str, ...], object]]:
@@ -59,7 +60,9 @@ def test_the_waterfall_is_capped_and_keeps_the_peak() -> None:
 
 
 def test_the_default_waterfall_is_under_the_cap_and_time_is_on_x() -> None:
-    fig = render(Settings(), OUR_STFT, ORACLE_STFT).waterfall
+    (panel,) = (p for p in collect_panels() if p.id == "waterfall")
+    context = panel.context(load_registry(), {"stft-waterfall": "ours"})
+    (fig,) = render_waterfall(Settings(), context)
     surface: Any = fig.data[0]
     assert surface.type == "surface"
     z = np.asarray(surface.z)
@@ -94,14 +97,20 @@ def test_the_waterfall_builder_uses_the_injected_stft() -> None:
 
 
 def test_every_synced_graph_is_in_the_layout() -> None:
-    app = build_app(ours=stft, oracle=stft)
+    app = build_app(load_registry())
     ids = {c.id for c in app.layout._traverse() if getattr(c, "id", None)}  # pyright: ignore
     assert set(SYNCED_3D_GRAPHS) <= ids
 
 
 def test_the_helix_follows_the_time_range_too() -> None:
     assert HELIX_GRAPH_ID in SYNCED_3D_GRAPHS
-    app = build_app(ours=stft, oracle=stft)
+    app = build_app(load_registry())
     (sync,) = (cb for cb in app.callback_map.values() if cb["inputs"][0]["id"] == "time-range")
     targets = {out.component_id for out in sync["output"]}
     assert {WATERFALL_GRAPH_ID, HELIX_GRAPH_ID} <= targets
+
+
+def test_the_sync_leaves_the_graphs_of_hidden_panels_alone() -> None:
+    shown, hidden = sync_patches([0.5, 1.0], [["on"], []])
+    assert isinstance(shown, Patch)
+    assert hidden is no_update

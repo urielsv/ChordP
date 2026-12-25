@@ -17,12 +17,15 @@ from debugger.analysis import (
 from debugger.app import (
     CONTROL_IDS,
     build_app,
-    render,
     settings_from_values,
+    validate,
     values_from_settings,
 )
-from debugger.composition import ORACLE_STFT, OUR_STFT
-from debugger.figures import FIGURES, ab_figure, clip_figure
+from debugger.composition import load_registry
+from debugger.figures import FIGURES
+from debugger.figures.stft import ab_figure, clip_figure
+from debugger.panels import collect_panels
+from debugger.panels.stft import render_ab
 from debugger.settings import Settings
 
 
@@ -126,16 +129,17 @@ def test_ab_figure_with_the_same_implementation_twice_has_no_difference() -> Non
     assert metrics.max_error == 0.0
 
 
-def test_render_with_our_stft_and_librosa_agree() -> None:
-    r = render(Settings(n_fft=1024), OUR_STFT, ORACLE_STFT)
-    assert r.metrics.max_error < 1e-9
-    assert r.metrics.correlation == pytest.approx(1.0)
-    assert r.audio_src.startswith("data:audio/wav;base64,")
+def test_the_ab_panel_with_our_stft_and_librosa_agrees() -> None:
+    (ab,) = (p for p in collect_panels() if p.id == "ab")
+    context = ab.context(load_registry(), {"stft-ab-a": "ours", "stft-ab-b": "librosa"})
+    fig, text = render_ab(Settings(n_fft=1024), context)
+    assert len(fig.data) == 3
+    assert "correlation 1.000000000000" in text
 
 
-def test_render_rejects_invalid_settings() -> None:
+def test_invalid_settings_are_rejected() -> None:
     with pytest.raises(ValueError, match="string"):
-        render(Settings(positions=((9, 0),)), OUR_STFT, ORACLE_STFT)
+        validate(Settings(positions=((9, 0),)))
 
 
 def test_control_values_round_trip() -> None:
@@ -145,7 +149,7 @@ def test_control_values_round_trip() -> None:
 
 
 def test_the_app_layout_builds_with_injected_implementations() -> None:
-    app = build_app(ours=stft, oracle=stft)
+    app = build_app(load_registry())
     assert app.layout is not None
     ids = {c.id for c in app.layout._traverse() if getattr(c, "id", None)}  # pyright: ignore
     assert set(CONTROL_IDS) <= ids

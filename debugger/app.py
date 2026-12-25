@@ -1,29 +1,36 @@
 """The Dash app. Callbacks are thin wrappers around the plain functions in this package.
 
-`build_app` receives both STFT implementations; it never imports one. The composition root
-(`debugger.composition`, used by `__main__`) is the only place that picks them.
+Each panel lives in `debugger.panels`, one module per stage; nothing here names a figure builder.
+`build_app` receives the registry of implementations; it never imports one. The composition root
+(`debugger.composition`, loaded by `__main__`) is the only place that names them.
 """
 
-from dataclasses import dataclass
-from functools import lru_cache
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
+from itertools import islice
 from typing import Any
 
-import plotly.graph_objects as go
-from dash import Dash, Input, Output, Patch, State, dcc, html, no_update
+from dash import Dash, Input, Output, State, ctx, dcc, html, no_update
 from dash.exceptions import PreventUpdate
 
-from chordp.dsp.stft import RealArray, Stft
+from chordp.dsp.stft import RealArray
 from chordp.dsp.windows import WINDOW_NAMES
-from chordp.synth.chord import ChordConfig, render_chord
 from chordp.synth.strings import NUM_STRINGS
-from debugger.analysis import AbMetrics, helix, time_range_from_relayout, wav_data_uri
-from debugger.figures import (
-    HELIX_FREQ_RANGE,
-    ab_figure,
-    clip_figure,
-    helix_figure,
-    waterfall_figure,
+from debugger.analysis import time_range_from_relayout, wav_data_uri
+from debugger.composition import Registry
+from debugger.flags import (
+    HIDDEN,
+    SHOWN,
+    AnyFlag,
+    NumberFlag,
+    Value,
+    flag_values,
+    non_default,
+    switch_key,
 )
+from debugger.panels import Panel, collect_panels, declared_flags
+from debugger.panels.common import clip
+from debugger.panels.stft import CLIP_GRAPH_ID
 from debugger.settings import (
     DIRECTIONS,
     N_FFT_CHOICES,
@@ -34,16 +41,12 @@ from debugger.settings import (
     format_positions,
     from_controls,
     from_query,
+    rejected_flags,
     to_chord_config,
     to_query,
     to_stft_config,
 )
-from debugger.sync import (
-    HELIX_GRAPH_ID,
-    SYNCED_3D_GRAPHS,
-    WATERFALL_GRAPH_ID,
-    time_range_patch,
-)
+from debugger.sync import time_range_patch
 
 STRING_NAMES = ("E2", "A2", "D3", "G3", "B3", "E4")  # lowest string first
 
@@ -61,42 +64,6 @@ CONTROL_IDS = (
     "window",
 )
 N_BEFORE_DETUNE = 4
-HELIX_DEFAULT_FREQ = 110.0  # Hz. A2, the lowest note of the default chord.
-HELIX_STEP = 0.5  # Hz
-
-
-@lru_cache(maxsize=4)
-def _clip(settings: Settings) -> RealArray:
-    """The rendered clip for `settings`, so a slider move does not synthesize again."""
-    y, _ = render_chord(to_chord_config(settings), sr=SAMPLE_RATE, seed=settings.seed)
-    return y
-
-
-def render_helix(
-    settings: Settings, f: float, time_range: list[float] | None = None
-) -> tuple[go.Figure, str]:
-    """The helix figure at `f` Hz and its readout. Raises ValueError on invalid settings.
-
-    A new figure replaces the scene, so it starts on the shared `time_range` (if any) instead of
-    the full clip.
-    """
-    y = _clip(settings)
-    magnitude = helix(y, SAMPLE_RATE, f).magnitude
-    fig = helix_figure(y, SAMPLE_RATE, f)
-    if time_range is not None:
-        fig.update_layout(scene_xaxis={"range": list(time_range)})
-    return fig, (f"f = {f:g} Hz   |center of mass| = |X(f)| / N = {magnitude:.5f}")
-
-
-@dataclass(frozen=True)
-class Rendered:
-    """Everything one set of settings puts on the page."""
-
-    clip: go.Figure
-    audio_src: str
-    ab: go.Figure
-    metrics: AbMetrics
-    waterfall: go.Figure
 
 
 def settings_from_values(*values: Any) -> Settings:
@@ -122,34 +89,113 @@ def values_from_settings(s: Settings) -> tuple[Any, ...]:
     )
 
 
-def render(settings: Settings, ours: Stft, oracle: Stft) -> Rendered:
-    """Synthesize the clip and build every view. Raises ValueError on invalid settings."""
-    config: ChordConfig = to_chord_config(settings)
-    y, _ = render_chord(config, sr=SAMPLE_RATE, seed=settings.seed)
-    stft_config = to_stft_config(settings)
-    ab, metrics = ab_figure(y, SAMPLE_RATE, ours, oracle, stft_config)
-    return Rendered(
-        clip=clip_figure(y, SAMPLE_RATE, ours, stft_config),
-        audio_src=wav_data_uri(y, SAMPLE_RATE),
-        ab=ab,
-        metrics=metrics,
-        waterfall=waterfall_figure(y, SAMPLE_RATE, ours, stft_config),
-    )
-
-
-def metrics_text(m: AbMetrics) -> str:
-    return (
-        f"max error {m.max_error:.3e}   RMS error {m.rms_error:.3e}   "
-        f"correlation {m.correlation:.12f}"
-    )
+def validate(settings: Settings) -> RealArray:
+    """The clip of `settings`. Raises ValueError if no panel could render them."""
+    to_stft_config(settings)
+    return clip(settings)
 
 
 def _field(label: str, component: Any) -> html.Label:
     return html.Label([html.Span(label, className="label"), component], className="field")
 
 
-def build_layout(settings: Settings) -> html.Div:
+def _flag_control(flag: AnyFlag, value: Value) -> Any:
+    if isinstance(flag, NumberFlag):
+        return _field(f"{flag.label} ({flag.hint})", _number_control(flag, value))
+    if flag.is_switch:
+        return dcc.Checklist(
+            [{"label": flag.label, "value": SHOWN}],
+            [SHOWN] if value == SHOWN else [],
+            id=flag.component_id,
+        )
+    control = dcc.Dropdown(list(flag.choices), str(value), id=flag.component_id, clearable=False)
+    return _field(flag.label, control)
+
+
+def _number_control(flag: NumberFlag, value: Value) -> Any:
+    if flag.slider:
+        assert isinstance(value, int | float)
+        return dcc.Slider(
+            flag.minimum,
+            flag.maximum,
+            flag.step,
+            value=value,
+            id=flag.component_id,
+            marks=None,
+            tooltip={"placement": "bottom", "always_visible": True},
+            updatemode="mouseup",
+        )
+    return dcc.Input(
+        id=flag.component_id,
+        type="number",
+        min=flag.minimum,
+        max=flag.maximum,
+        # The browser does not send a value these attributes reject; CSS marks the box red.
+        step=flag.step if flag.integer else "any",
+        value=value,  # pyright: ignore[reportArgumentType]
+        placeholder="automatic" if flag.default is None else None,
+        debounce=True,
+    )
+
+
+def controls_from_query(search: str | None, flags: tuple[AnyFlag, ...]) -> tuple[object, ...]:
+    """The values of `CONTROL_IDS`, then of the flag controls, then the notice.
+
+    An invalid setting gives all the defaults. An invalid flag gives that flag's default and is
+    named in the notice.
+    """
+    try:
+        settings = from_query(search, flags)
+        rejected = rejected_flags(search, flags)
+    except ValueError:
+        settings, rejected = Settings(), []
+    values = flag_values(flags, settings.flags)
+    notice = f"Ignored in the URL: {'; '.join(rejected)}" if rejected else ""
+    return (
+        *values_from_settings(settings),
+        *[f.to_control(values[f.key]) for f in flags],
+        notice,
+    )
+
+
+def _style(shown: bool) -> dict[str, str]:
+    return {} if shown else {"display": "none"}
+
+
+def update_panel(
+    panel: Panel,
+    registry: Registry,
+    values: Sequence[object],
+    controls: Mapping[str, object],
+    inputs: tuple[object, ...],
+    time_range: list[float] | None = None,
+    turned_on: bool = False,
+) -> tuple[list[Any], str, dict[str, str]]:
+    """A panel's callback: its outputs, its error line and the style of its section.
+
+    `values` are those of `CONTROL_IDS` and `controls` those of the panel's flags, by flag key.
+    A panel that is switched off returns before anything is synthesized or computed.
+    """
+    keep = [no_update] * len(panel.outputs)
+    flags = panel.flags(registry)
+    if flags[0].from_control(controls[switch_key(panel.id)]) == HIDDEN:
+        return keep, "", _style(False)
+    try:
+        settings = settings_from_values(*values)
+        validate(settings)
+    except ValueError:
+        return keep, "", _style(True)  # the page-level error line reports it
+    try:
+        choices = {f.key: f.from_control(controls[f.key]) for f in flags}
+        context = panel.context(registry, choices, inputs, time_range, turned_on)
+        return list(panel.render(settings, context)), "", _style(True)
+    except ValueError as exc:
+        return keep, f"Invalid settings: {exc}", _style(True)
+
+
+def build_layout(settings: Settings, panels: tuple[Panel, ...], registry: Registry) -> html.Div:
     """The page for `settings`. Ids in `CONTROL_IDS` hold the controls."""
+    chosen = flag_values(declared_flags(panels, registry), settings.flags)
     values: dict[str, Any] = dict(zip(CONTROL_IDS, values_from_settings(settings), strict=True))
     controls = [
         _field("Synth", dcc.Dropdown(list(SYNTHS), values["synth"], id="synth", clearable=False)),
@@ -195,29 +241,31 @@ def build_layout(settings: Settings) -> html.Div:
             dcc.Location(id="url", refresh=False),
             # Seam for the 3D views (#30, #31): the visible time range as [start_s, stop_s].
             dcc.Store(id="time-range"),
+            dcc.Store(id="written-query"),  # the last query the app put in the URL
             html.H2("ChordP debugger"),
             html.Div(controls, className="controls"),
-            html.Div(id="error", className="error"),
-            html.Audio(id="audio", controls=True, style={"width": "100%"}),
-            dcc.Graph(id="clip-graph", config={"displaylogo": False}),
-            html.H3("STFT A/B: ours against the oracle"),
-            html.Pre(id="metrics"),
-            dcc.Graph(id="ab-graph", config={"displaylogo": False}),
-            html.H3("STFT waterfall (follows the time range of the views above)"),
-            dcc.Graph(id=WATERFALL_GRAPH_ID, config={"displaylogo": False}),
-            html.H3("Phasor helix: the clip times exp(-i 2 pi f t)"),
-            dcc.Slider(
-                HELIX_FREQ_RANGE[0],
-                HELIX_FREQ_RANGE[1],
-                HELIX_STEP,
-                value=HELIX_DEFAULT_FREQ,
-                id="helix-freq",
-                marks={int(m): f"{int(m)} Hz" for m in (100, 200, 400, 600, 800, 1000)},
-                tooltip={"placement": "bottom", "always_visible": True},
-                updatemode="mouseup",
+            html.H3("Feature flags"),
+            html.Div(
+                [
+                    html.Div(
+                        [_flag_control(f, chosen[f.key]) for f in panel.flags(registry)],
+                        className="flags",
+                    )
+                    for panel in panels
+                ],
+                className="controls",
             ),
-            html.Pre(id="helix-readout"),
-            dcc.Graph(id=HELIX_GRAPH_ID, config={"displaylogo": False}, style={"height": "600px"}),
+            html.Div(id="error", className="error"),
+            html.Div(id="notice", className="error"),  # what was ignored in the URL
+            html.Audio(id="audio", controls=True, style={"width": "100%"}),
+            *[
+                html.Div(
+                    [*panel.body(), html.Div(id=f"{panel.id}-error", className="error")],
+                    id=f"panel-{panel.id}",
+                    style=_style(chosen[switch_key(panel.id)] == SHOWN),
+                )
+                for panel in panels
+            ],
         ],
         className="page",
     )
@@ -230,25 +278,33 @@ CSS = """
 .field { display: flex; flex-direction: column; font-size: 13px; }
 .label { color: #555; margin-bottom: 2px; }
 .field input[type=text], .field input[type=number] { padding: 6px; }
+.flags { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.field input:invalid { outline: 2px solid #b00020; }
 .error { color: #b00020; min-height: 1.2em; }
 """
 
 
-def build_app(*, ours: Stft, oracle: Stft, settings: Settings | None = None) -> Dash:
-    """The debugger app. `ours` and `oracle` are the two injected STFT implementations."""
+def build_app(registry: Registry, settings: Settings | None = None) -> Dash:
+    """The debugger app. `registry` holds the injected implementations of each stage."""
     app = Dash(__name__, title="ChordP debugger")
     app.index_string = app.index_string.replace("{%css%}", "{%css%}<style>" + CSS + "</style>")
-    app.layout = build_layout(settings or Settings())
+    panels = collect_panels()
+    flags = declared_flags(panels, registry)
+    flag_ids = [f.component_id for f in flags]
+    app.layout = build_layout(settings or Settings(), panels, registry)
 
     @app.callback(
-        *[Output(i, "value") for i in CONTROL_IDS],
+        *[Output(i, "value") for i in (*CONTROL_IDS, *flag_ids)],
+        Output("notice", "children"),
         Input("url", "search"),
+        State("written-query", "data"),
     )
-    def controls_from_url(search: str | None) -> tuple[object, ...]:  # pyright: ignore[reportUnusedFunction]
-        try:
-            return values_from_settings(from_query(search))
-        except ValueError:
-            return values_from_settings(Settings())
+    def from_url(search: str | None, written: str | None) -> tuple[object, ...]:  # pyright: ignore[reportUnusedFunction]
+        # The app's own write to the URL comes back here. Setting the controls again would render
+        # every panel a second time and drop what the first render took from the shared range.
+        if search == written:
+            raise PreventUpdate
+        return controls_from_query(search, flags)
 
     @app.callback(
         Output("chord", "value", allow_duplicate=True),
@@ -260,54 +316,43 @@ def build_app(*, ours: Stft, oracle: Stft, settings: Settings | None = None) -> 
 
     @app.callback(
         Output("url", "search"),
-        Output("clip-graph", "figure"),
-        Output("audio", "src"),
-        Output("ab-graph", "figure"),
-        Output("metrics", "children"),
-        Output(WATERFALL_GRAPH_ID, "figure"),
+        Output("written-query", "data"),
         Output("error", "children"),
-        *[Input(i, "value") for i in CONTROL_IDS],
+        *[Input(i, "value") for i in (*CONTROL_IDS, *flag_ids)],
         State("url", "search"),
-        # The first render waits for `controls_from_url`, so a shared URL is not overwritten by
-        # the defaults the layout starts with.
+        # The first render waits for `from_url`, so a shared URL is not overwritten by the
+        # defaults the layout starts with.
         prevent_initial_call=True,
     )
-    def update(*args: object) -> tuple[object, ...]:  # pyright: ignore[reportUnusedFunction]
+    def update_url(*args: object) -> tuple[object, object, str]:  # pyright: ignore[reportUnusedFunction]
         *values, current = args
+        chosen = values[len(CONTROL_IDS) :]
         try:
-            s = settings_from_values(*values)
-            rendered = render(s, ours, oracle)
+            s = settings_from_values(*values[: len(CONTROL_IDS)])
+            validate(s)
+            by_key = {f.key: f.from_control(v) for f, v in zip(flags, chosen, strict=True)}
         except ValueError as exc:
-            return (no_update,) * 6 + (f"Invalid settings: {exc}",)
-        query = to_query(s)
-        return (
-            no_update if query == current else query,
-            rendered.clip,
-            rendered.audio_src,
-            rendered.ab,
-            metrics_text(rendered.metrics),
-            rendered.waterfall,
-            "",
-        )
+            return no_update, no_update, f"Invalid settings: {exc}"
+        query = to_query(replace(s, flags=non_default(flags, by_key)))
+        return no_update if query == current else query, query, ""
 
     @app.callback(
-        Output(HELIX_GRAPH_ID, "figure"),
-        Output("helix-readout", "children"),
-        Input("helix-freq", "value"),
+        Output("audio", "src"),
         *[Input(i, "value") for i in CONTROL_IDS],
-        State("time-range", "data"),
         prevent_initial_call=True,
     )
-    def update_helix(f: float, *args: object) -> tuple[object, ...]:  # pyright: ignore[reportUnusedFunction]
-        *values, time_range = args
+    def update_audio(*values: object) -> object:  # pyright: ignore[reportUnusedFunction]
         try:
-            return render_helix(settings_from_values(*values), float(f), time_range)  # pyright: ignore[reportArgumentType]
-        except ValueError as exc:
-            return no_update, f"Invalid settings: {exc}"
+            return wav_data_uri(validate(settings_from_values(*values)), SAMPLE_RATE)
+        except ValueError:
+            return no_update  # `update_url` reports it
+
+    for panel in panels:
+        _register_panel(app, panel, registry)
 
     @app.callback(
         Output("time-range", "data"),
-        Input("clip-graph", "relayoutData"),
+        Input(CLIP_GRAPH_ID, "relayoutData"),
     )
     def store_time_range(relayout: dict[str, object] | None) -> list[float]:  # pyright: ignore[reportUnusedFunction]
         # Only zoom, pan and reset events change the range. Ignoring the rest (the initial
@@ -316,13 +361,51 @@ def build_app(*, ours: Stft, oracle: Stft, settings: Settings | None = None) -> 
             raise PreventUpdate
         return list(time_range_from_relayout(relayout, to_chord_config(Settings()).duration))
 
+    synced = [(graph_id, panel) for panel in panels for graph_id in panel.graphs_3d]
+    switches = [panel.flags(registry)[0] for _, panel in synced]
+
     @app.callback(
         # A list, so the callback is multi-output even with one graph and returns a list.
-        [Output(graph_id, "figure", allow_duplicate=True) for graph_id in SYNCED_3D_GRAPHS],
+        [Output(graph_id, "figure", allow_duplicate=True) for graph_id, _ in synced],
         Input("time-range", "data"),
+        [State(switch.component_id, "value") for switch in switches],
         prevent_initial_call=True,
     )
-    def sync_3d_views(time_range: list[float] | None) -> list[Patch]:  # pyright: ignore[reportUnusedFunction]
-        return [time_range_patch(time_range) for _ in SYNCED_3D_GRAPHS]
+    def sync_3d_views(time_range: list[float] | None, *shown: object) -> list[Any]:  # pyright: ignore[reportUnusedFunction]
+        return sync_patches(time_range, shown)
 
     return app
+
+
+def sync_patches(time_range: list[float] | None, switches: Sequence[object]) -> list[Any]:
+    """One time-range patch per 3D graph; nothing for the graphs of panels switched off."""
+    return [time_range_patch(time_range) if on else no_update for on in switches]
+
+
+def _register_panel(app: Dash, panel: Panel, registry: Registry) -> None:
+    """The callback that renders one panel from the controls and its flags."""
+    flags = panel.flags(registry)
+    switch_id = flags[0].component_id
+
+    @app.callback(
+        [Output(*output) for output in panel.outputs],
+        Output(f"{panel.id}-error", "children"),
+        Output(f"panel-{panel.id}", "style"),
+        [Input(*i) for i in panel.inputs],
+        [Input(i, "value") for i in CONTROL_IDS],
+        [Input(f.component_id, "value") for f in flags],
+        State("time-range", "data"),
+        prevent_initial_call=True,
+    )
+    def render_panel(*args: Any) -> tuple[Any, ...]:  # pyright: ignore[reportUnusedFunction]
+        # Dash passes one positional argument per dependency, in the order declared above.
+        it = iter(args)
+        inputs = tuple(islice(it, len(panel.inputs)))
+        values = list(islice(it, len(CONTROL_IDS)))
+        controls = {f.key: next(it) for f in flags}
+        time_range: list[float] | None = next(it)
+        turned_on = set(ctx.triggered_prop_ids.values()) == {switch_id}
+        outputs, error, style = update_panel(
+            panel, registry, values, controls, inputs, time_range, turned_on
+        )
+        return (*outputs, error, style)

@@ -87,6 +87,20 @@ Every PR runs two checks in GitHub Actions:
 
 The `protect-main` ruleset requires a PR with both checks green, allows only squash merges, and blocks force pushes and deletion of `main`. Nobody has an exception, not even the owner: agents use your `gh` token, so an exception for you would also be one for them.
 
+## The debugger and its feature flags
+
+`uv run python -m debugger` starts the debugger at <http://127.0.0.1:8050>. The **Feature flags** section under the controls holds, for each panel, its on/off switch and the choices of its stage:
+
+- **Show a panel** (`show-<panel>`, `on` by default). A panel that is switched off is hidden and not computed, which keeps the page fast while you work on one view. Switch it on again and it is rendered from the current settings.
+- **Pick an implementation.** For example, `stft-clip` chooses the STFT behind the spectrogram: `ours` (default) or `librosa`.
+- **Set an option or a number** of a stage, such as a threshold or a kernel size. A number box that starts blank means "automatic". A box outlined in red holds a value out of its range, and the views keep the last valid one.
+
+Each stage lists its flags in its own learning doc: [the STFT's](../04-time-frequency-uncertainty/README.md) and [the phasor helix's](../02-dft-fft-and-phasors/README.md#the-helix-in-the-debugger).
+
+A flag goes into the URL only when it differs from its default, so `?show-helix=off&stft-clip=librosa` opens the debugger without the helix and with librosa's STFT in the spectrogram. Copy the URL to share or reproduce a setup. A flag with a value that does not exist, or a number out of range, takes its default: the rest of the URL still loads and a notice says what was ignored. An invalid setting (`?synth=banjo`) still loads all the defaults.
+
+**Adding a stage** takes new files only: its implementations in `debugger/composition/<stage>.py`, its figure builders in `debugger/figures/<stage>.py` and its panels in `debugger/panels/<stage>.py`. The three packages discover their modules. A panel declares its pickers (`Slot`), choices (`Flag`) and numbers (`NumberFlag`), and the page builds the controls and the URL keys from them. A stage with nothing to compare against leaves its `oracle` out.
+
 ## The workflow of a feat
 
 Each phase of the roadmap (`docs/BRIEF.md` §8) is worked like this, with the skills installed in `.agents/skills/`. In Kiro a skill is activated by asking for it by name ("run grill-me on phase 1").
@@ -116,6 +130,8 @@ To read them as a local website with rendered math, search and live reload, run 
 | Pinned versions | [`uv.lock`](../../../uv.lock), [`.python-version`](../../../.python-version), dependencies in [`pyproject.toml:10`](../../../pyproject.toml#L10) |
 | ruff rules | [`pyproject.toml:35`](../../../pyproject.toml#L35) |
 | Strict pyright in the core | [`pyproject.toml:46`](../../../pyproject.toml#L46) |
+| Implementations per stage | [`debugger/composition/`](../../../debugger/composition/__init__.py) |
+| Feature flags | [`debugger/flags.py`](../../../debugger/flags.py), [`debugger/panels/`](../../../debugger/panels/common.py) |
 | Core boundary | [`pyproject.toml:55`](../../../pyproject.toml#L55) |
 | hypothesis profiles | [`conftest.py:11`](../../../conftest.py#L11) |
 | Local hooks | [`.pre-commit-config.yaml`](../../../.pre-commit-config.yaml) |

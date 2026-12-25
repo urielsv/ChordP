@@ -75,8 +75,8 @@ Numbers for a guitar at $f_s = 44\,100$ Hz:
 - Config, Protocol and our implementation: [`src/chordp/dsp/stft.py`](../../../src/chordp/dsp/stft.py).
 - librosa adapter: [`reference/librosa_stft.py`](../../../reference/librosa_stft.py).
 - Tests: [`tests/test_stft.py`](../../../tests/test_stft.py). Examples: [`examples/ab_difference.py`](examples/ab_difference.py), tested in [`examples/test_ab_difference.py`](examples/test_ab_difference.py).
-- Figure builders: `stft_framing`, `time_frequency_tradeoff`, `stft_ab` and `stft_waterfall` in `debugger/figures.py`.
-- Waterfall sync: `time_range_patch` and the `SYNCED_3D_GRAPHS` registry in [`debugger/sync.py`](../../../debugger/sync.py); the cap `MAX_WATERFALL_CELLS` in [`debugger/analysis.py`](../../../debugger/analysis.py). Tests: [`tests/test_debugger_sync.py`](../../../tests/test_debugger_sync.py).
+- Figure builders: `stft_framing`, `time_frequency_tradeoff`, `stft_ab` and `stft_waterfall` in [`debugger/figures/stft.py`](../../../debugger/figures/stft.py).
+- Waterfall sync: `time_range_patch` in [`debugger/sync.py`](../../../debugger/sync.py) and each panel's `graphs_3d` in [`debugger/panels/`](../../../debugger/panels/stft.py); the cap `MAX_WATERFALL_CELLS` in [`debugger/analysis.py`](../../../debugger/analysis.py). Tests: [`tests/test_debugger_sync.py`](../../../tests/test_debugger_sync.py).
 
 Choices with alternatives:
 
@@ -98,6 +98,7 @@ uv run python -m debugger.export stft-ab                           # A/B figure,
 uv run python -m debugger.export stft-waterfall                    # 3D waterfall, seed 0
 uv run python docs/learn/04-time-frequency-uncertainty/examples/ab_difference.py
 uv run python -m debugger                                          # the same A/B view, live
+# http://127.0.0.1:8050/?stft-waterfall=librosa                    # a view with the other STFT
 ```
 
 The `debugger.export` commands write PNGs at 2× scale to `docs/figures/04-time-frequency-uncertainty/`. They need Chrome for Kaleido. If Chrome is missing, run `uv run plotly_get_chrome` once.
@@ -131,7 +132,18 @@ The waterfall draws the same STFT magnitude as a surface: time (s) on one axis, 
 
 **Downsampling.** The surface is max-pooled (as the spectrogram is, so a narrow peak is not averaged away) until it has at most `MAX_WATERFALL_CELLS = 20 000` cells, ten times fewer than the 2D heatmap's cap, because a surface costs more per cell to draw and rotate. At the default config the surface is 186 bins below 2 kHz by 87 frames, 16 182 cells, so nothing is pooled. A finer hop or a longer clip goes over the cap and gets pooled. The band stops at 2 kHz to keep it that way: up to 6 kHz would be 558 by 87 cells, pooled to 186 rows of 3 bins (32 Hz), and close partials would start to merge. 2 kHz is also about where the chord's partials fade into the floor.
 
-**In the debugger.** The waterfall sits under the A/B view and follows the time range of the waveform and spectrogram. Zoom either one and the waterfall's time axis takes the same range; double-click to reset and it goes back to the whole clip. The sync is one callback in `debugger/app.py` that applies `time_range_patch` from `debugger/sync.py` to every 3D graph listed there. `time_range_patch` returns a Dash `Patch` that changes only the scene's time axis, so the surface is not sent again and the camera stays where you left it.
+**In the debugger.** The waterfall sits under the A/B view and follows the time range of the waveform and spectrogram. Zoom either one and the waterfall's time axis takes the same range; double-click to reset and it goes back to the whole clip. The sync is one callback in `debugger/app.py` that applies `time_range_patch` from `debugger/sync.py` to every 3D graph that a panel lists in `graphs_3d`. `time_range_patch` returns a Dash `Patch` that changes only the scene's time axis, so the surface is not sent again and the camera stays where you left it.
+
+**Feature flags of the STFT.** The [general rules](../00-how-to-use-this-repo/README.md#the-debugger-and-its-feature-flags) are in doc 00.
+
+| URL key | What it sets | Values (default first) |
+|---|---|---|
+| `show-clip`, `show-ab`, `show-waterfall` | Whether the panel is shown | `on`, `off` |
+| `stft-clip` | STFT of the spectrogram | `ours`, `librosa` |
+| `stft-ab-a`, `stft-ab-b` | The two STFTs of the A/B view | A: `ours`, `librosa`. B: `librosa`, `ours` |
+| `stft-waterfall` | STFT of the waterfall | `ours`, `librosa` |
+
+Setting A and B to the same name gives an error of exactly zero.
 
 ## A/B against librosa (if applicable)
 

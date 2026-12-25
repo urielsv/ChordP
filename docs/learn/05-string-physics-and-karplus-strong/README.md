@@ -84,7 +84,7 @@ This tunes the first partial exactly. We keep $d \in [0.5, 1.5)$, where $a$ is i
 - Karplus-Strong: `src/chordp/synth/karplus_strong.py`. `design_loop` computes the numbers, `karplus_strong` runs the loop. `fractional=False` rounds the delay line and drops the allpass: that is plain Karplus-Strong.
 - Chords and ground truth: `src/chordp/synth/chord.py`. `render_chord(config, sr=..., seed=...)` returns the clip and a tuple of frozen `NoteTruth` records. `truth_to_json` and `truth_from_json` round-trip them.
 - Measurement code (not in the core): `docs/learn/05-string-physics-and-karplus-strong/examples/measure.py`.
-- Figure builder: `ks_pitch_error` in `debugger/figures.py`.
+- Figure builder: `ks_pitch_error` in [`debugger/figures/synth.py`](../../../debugger/figures/synth.py).
 
 Choices with alternatives:
 
