@@ -17,8 +17,9 @@ peak picker of Böck, Krebs and Schedl (2012), the one librosa uses.
 The time of a flux value. Frame m compares itself with frame m - lag, so a rise can only come
 from samples that frame m holds and frame m - lag does not: those after the end of frame m - lag.
 `flux_times` gives each value the time of the first of those samples. librosa gives the last
-one instead, `lag` hops later. Giving a value the time of its frame's center would put every
-onset about n_fft / 2 samples early, 46 ms at n_fft = 2048: nearly all of a ±50 ms tolerance.
+one instead, `lag` hops later. The center of frame m is n_fft / 2 - lag * hop before our time:
+giving a value that time puts every onset 23 ms earlier at n_fft = 2048 and hop = 512. On the
+bench the mean error would go from -1.7 ms to -24.9 ms, half of the ±50 ms tolerance.
 
 The core never picks an implementation (ADR 0002): `detect_onsets` takes the STFT, the strength
 and the picking stages as arguments.

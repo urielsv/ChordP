@@ -50,7 +50,7 @@ from debugger.settings import (
     to_query,
     to_stft_config,
 )
-from debugger.sync import time_range_patch
+from debugger.sync import PLOT_X, SCENE_X, time_range_patch
 
 DOCS_URL = "http://127.0.0.1:8000"  # where the docs site is served
 LOCAL_NAMES = ("127.0.0.1", "localhost")
@@ -415,25 +415,36 @@ def build_app(
             raise PreventUpdate
         return list(time_range_from_relayout(relayout, to_chord_config(Settings()).duration))
 
-    synced = [(graph_id, panel) for panel in panels for graph_id in panel.graphs_3d]
-    switches = [panel.flags(registry)[0] for _, panel in synced]
+    synced = [(graph_id, panel, SCENE_X) for panel in panels for graph_id in panel.graphs_3d]
+    synced += [(graph_id, panel, PLOT_X) for panel in panels for graph_id in panel.graphs_2d]
+    switches = [panel.flags(registry)[0] for _, panel, _ in synced]
+    axes = [axis for _, _, axis in synced]
 
     @app.callback(
         # A list, so the callback is multi-output even with one graph and returns a list.
-        [Output(graph_id, "figure", allow_duplicate=True) for graph_id, _ in synced],
+        [Output(graph_id, "figure", allow_duplicate=True) for graph_id, _, _ in synced],
         Input("time-range", "data"),
         [State(switch.component_id, "value") for switch in switches],
         prevent_initial_call=True,
     )
-    def sync_3d_views(time_range: list[float] | None, *shown: object) -> list[Any]:  # pyright: ignore[reportUnusedFunction]
-        return sync_patches(time_range, shown)
+    def sync_views(time_range: list[float] | None, *shown: object) -> list[Any]:  # pyright: ignore[reportUnusedFunction]
+        return sync_patches(time_range, shown, axes)
 
     return app
 
 
-def sync_patches(time_range: list[float] | None, switches: Sequence[object]) -> list[Any]:
-    """One time-range patch per 3D graph; nothing for the graphs of panels switched off."""
-    return [time_range_patch(time_range) if on else no_update for on in switches]
+def sync_patches(
+    time_range: list[float] | None,
+    switches: Sequence[object],
+    axes: Sequence[Sequence[str]] | None = None,
+) -> list[Any]:
+    """One time-range patch per synced graph, on its time axis (the 3D scene's by default);
+    nothing for the graphs of panels switched off."""
+    axes = axes or [SCENE_X] * len(switches)
+    return [
+        time_range_patch(time_range, axis) if on else no_update
+        for on, axis in zip(switches, axes, strict=True)
+    ]
 
 
 def _register_panel(app: Dash, panel: Panel, registry: Registry) -> None:

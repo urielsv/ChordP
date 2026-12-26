@@ -1,4 +1,4 @@
-"""The 2D to 3D time-range sync: the plain function behind the callback, and the waterfall."""
+"""The time-range sync to 3D views and other 2D views: the plain functions, the waterfall."""
 
 from typing import Any
 
@@ -13,11 +13,13 @@ from debugger.figures import FIGURES
 from debugger.figures.stft import WATERFALL_MAX_HZ, waterfall_figure
 from debugger.panels import collect_panels
 from debugger.panels.dft import HELIX_GRAPH_ID
+from debugger.panels.onsets import ONSETS_GRAPH_ID
 from debugger.panels.stft import WATERFALL_GRAPH_ID, render_waterfall
 from debugger.settings import Settings
-from debugger.sync import time_range_patch
+from debugger.sync import PLOT_X, time_range_patch
 
 SYNCED_3D_GRAPHS = [g for panel in collect_panels() for g in panel.graphs_3d]
+SYNCED_2D_GRAPHS = [g for panel in collect_panels() for g in panel.graphs_2d]
 
 
 def _ops(patch: Patch) -> list[tuple[tuple[str, ...], object]]:
@@ -114,3 +116,25 @@ def test_the_sync_leaves_the_graphs_of_hidden_panels_alone() -> None:
     shown, hidden = sync_patches([0.5, 1.0], [["on"], []])
     assert isinstance(shown, Patch)
     assert hidden is no_update
+
+
+def test_a_2d_view_gets_the_range_on_its_x_axis() -> None:
+    assert _ops(time_range_patch((0.5, 1.25), PLOT_X)) == [
+        (("layout", "xaxis", "range"), [0.5, 1.25]),
+        (("layout", "xaxis", "autorange"), False),
+    ]
+
+
+def test_the_onset_view_follows_the_time_range() -> None:
+    assert ONSETS_GRAPH_ID in SYNCED_2D_GRAPHS
+    app = build_app(load_registry())
+    (sync,) = (cb for cb in app.callback_map.values() if cb["inputs"][0]["id"] == "time-range")
+    assert ONSETS_GRAPH_ID in {out.component_id for out in sync["output"]}
+    ids = {c.id for c in app.layout._traverse() if getattr(c, "id", None)}  # pyright: ignore
+    assert set(SYNCED_2D_GRAPHS) <= ids
+
+
+def test_the_sync_patches_each_graph_on_its_own_axis() -> None:
+    scene, plot = sync_patches([0.5, 1.0], [["on"], ["on"]], [("scene", "xaxis"), PLOT_X])
+    assert _ops(scene)[0][0] == ("layout", "scene", "xaxis", "range")
+    assert _ops(plot)[0][0] == ("layout", "xaxis", "range")
