@@ -4,8 +4,8 @@ Strum a chord into a computer and it receives a list of numbers. This book goes 
 
 You need Calculus 1 and 2, basic Python, and an everyday idea of sound. The book teaches the rest.
 
-**[Start reading](learn/00-how-to-use-this-repo/README.md)** or see the [contents](learn/README.md). Each page ends with a link to the next one.
+**[Start with the contents](learn/README.md).** Each page ends with a link to the next one.
 
 ---
 
-*For working on the project, not for reading the book:* [brief](BRIEF.md), [decisions](adr/0001-english-only.md), [writing guide](writing-guide.md).
+*For working on the project, not for reading the book:* [tools and workflow](learn/00-how-to-use-this-repo/README.md), [brief](BRIEF.md), [decisions](adr/0001-english-only.md), [writing guide](writing-guide.md).

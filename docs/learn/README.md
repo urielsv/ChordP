@@ -6,12 +6,6 @@ Read it in order: each chapter uses only what the earlier ones taught. Have a te
 
 *Planned* chapters are not written yet. Chapter 04 is the first one written to teach from zero. The other chapters in Parts II and III exist as reference notes, and they are being rewritten the same way ([#61](https://github.com/urielsv/ChordP/issues/61)).
 
-## Start here
-
-| # | Chapter | What it covers |
-|---|---|---|
-| 00 | [How to use this repo](00-how-to-use-this-repo/README.md) | Tools, workflow, the core boundary and the [evaluation bench](00-how-to-use-this-repo/bench.md) |
-
 ## Part I. Foundations
 
 | # | Chapter | What it covers |
@@ -42,6 +36,14 @@ Read it in order: each chapter uses only what the earlier ones taught. Have a te
 | 09 | Onset detection (*planned*, [#52](https://github.com/urielsv/ChordP/issues/52)) | Spectral flux, an adaptive threshold, one event per strum |
 | 10 | Median filters and HPSS (*planned*, [#53](https://github.com/urielsv/ChordP/issues/53)) | Splitting a clip into harmonic and percussive parts, the inverse STFT |
 | 11 | The harmonic series and octave ambiguity (*planned*, [#54](https://github.com/urielsv/ChordP/issues/54)) | Finding several notes at once, and why octaves are hard |
+
+## Appendix. The tools
+
+You don't need this to read the book. It explains how the repo is set up, for when you change its code.
+
+| # | Chapter | What it covers |
+|---|---|---|
+| 00 | [How to use this repo](00-how-to-use-this-repo/README.md) | Tools, workflow, the core boundary and the [evaluation bench](00-how-to-use-this-repo/bench.md) |
 
 ## While you read
 

@@ -24,7 +24,11 @@ def test_a_chapter_title_and_its_index_entry_use_the_folder_number(chapter: Path
 def test_the_sidebar_of_the_site_lists_every_chapter_in_order() -> None:
     config = (DOCS.parent / "zensical.toml").read_text(encoding="utf-8")
     nav = str(tomllib.loads(config)["project"]["nav"])
-    assert re.findall(r"learn/(\d\d-[\w-]+)/README\.md", nav) == [c.name for c in CHAPTERS]
+    assert re.findall(r"learn/(\d\d-[\w-]+)/README\.md", nav) == [
+        c.name
+        for c in CHAPTERS
+        if not c.name.startswith("00-")  # an appendix, linked from the cover
+    ]
 
 
 def test_figures_live_in_the_folder_of_a_chapter() -> None:

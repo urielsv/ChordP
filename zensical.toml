@@ -3,13 +3,10 @@ site_name = "The ChordP book"
 site_description = "Learning docs for a guitar voicing detector built from scratch."
 # The site is the book: the sidebar and the next/previous links follow this order. A new chapter
 # goes here and in docs/learn/README.md. Side pages of a chapter and the project's own documents
-# (brief, decisions, writing guide) stay out: they are reached by a link.
+# (chapter 00 on its tools, brief, decisions, writing guide) stay out: they are reached by a link.
 nav = [
   { "Cover" = "README.md" },
   { "Contents" = "learn/README.md" },
-  { "Start here" = [
-    { "00. How to use this repo" = "learn/00-how-to-use-this-repo/README.md" },
-  ] },
   { "II. From sound to spectrum" = [
     { "03. Sampling and aliasing" = "learn/03-sampling-and-aliasing/README.md" },
     { "04. The DFT, the FFT and phasors" = "learn/04-dft-fft-and-phasors/README.md" },

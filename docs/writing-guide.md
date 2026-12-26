@@ -1,8 +1,8 @@
 # Writing guide for the book
 
-`docs/learn/` is a book. The owner reads it from chapter 00 to the last one to learn the subject, so a chapter is finished when a reader who only knows the earlier chapters can follow it and solve its exercises. Accuracy is needed for that, and it is not enough.
+`docs/learn/` is a book. The owner reads it from the first chapter to the last to learn the subject, so a chapter is finished when a reader who only knows the earlier chapters can follow it and solve its exercises. Accuracy is needed for that, and it is not enough.
 
-Read this guide before you write or review a chapter. Chapter 00 is a tour of the tools, so only the voice and the reference rules apply to it.
+Read this guide before you write or review a chapter. Chapter 00 is an appendix about the tools, so only the voice and the reference rules apply to it.
 
 ## The reader
 
