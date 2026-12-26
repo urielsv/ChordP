@@ -72,7 +72,7 @@ One output index $k$ of a **DFT**, standing for the frequency $k f_s/N$. Bins ab
 _Avoid_: frequency (alone)
 
 **FFT**:
-Any algorithm that computes the **DFT** in $O(N\log N)$. The **Core** calls `numpy.fft`; doc 02 has a learning radix-2 version.
+Any algorithm that computes the **DFT** in $O(N\log N)$. The **Core** calls `numpy.fft`; chapter 04 has a learning radix-2 version.
 
 **Radix-2**:
 The **FFT** that splits a length-$N$ transform into two of length $N/2$ (even and odd samples), so $N$ must be a power of two.
@@ -154,7 +154,10 @@ _Avoid_: reference implementation, baseline
 A test comparing a **Core** result with the **Oracle**'s within a documented tolerance.
 
 **Learning doc**:
-A doc in `docs/learn/` that explains the problem, math, physics and code behind one feat, with a reproducible figure.
+A chapter of the book in `docs/learn/`. It teaches the idea, math, physics and code behind one feat from zero, using only what earlier chapters taught. Cited by number: "chapter 04".
+
+**Cold reader**:
+Whoever reviews a **Learning doc** knowing only the earlier chapters, marks each place they got lost and solves the exercises. See the [writing guide](writing-guide.md).
 
 **Synthetic bench**:
 Seeded synthetic guitar audio (Karplus-Strong) with exact ground truth, used to test and measure the pipeline.
@@ -213,4 +216,4 @@ _Avoid_: 3D spectrogram
 The one **Debugger** callback that copies the time range of the 2D views into every 3D view's scene, as a Dash `Patch` built by `debugger/sync.py`.
 
 **Phasor helix**:
-The signal times $e^{-i2\pi ft}$ drawn as $(t, \operatorname{Re}, \operatorname{Im})$. Its center of mass (the mean of the points) is $X(f)/N$ and leaves the time axis when $f$ matches a partial. See [doc 02](learn/02-dft-fft-and-phasors/README.md).
+The signal times $e^{-i2\pi ft}$ drawn as $(t, \operatorname{Re}, \operatorname{Im})$. Its center of mass (the mean of the points) is $X(f)/N$ and leaves the time axis when $f$ matches a partial. See [chapter 04](learn/04-dft-fft-and-phasors/README.md).

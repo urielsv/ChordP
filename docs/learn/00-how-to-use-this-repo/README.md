@@ -95,7 +95,7 @@ The `protect-main` ruleset requires a PR with both checks green, allows only squ
 - **Pick an implementation.** For example, `stft-clip` chooses the STFT behind the spectrogram: `ours` (default) or `librosa`.
 - **Set an option or a number** of a stage, such as a threshold or a kernel size. A number box that starts blank means "automatic". A box outlined in red holds a value out of its range, and the views keep the last valid one.
 
-Each stage lists its flags in its own learning doc: [the STFT's](../04-time-frequency-uncertainty/README.md) and [the phasor helix's](../02-dft-fft-and-phasors/README.md#the-helix-in-the-debugger).
+Each stage lists its flags in its own learning doc: [the STFT's](../06-time-frequency-uncertainty/README.md) and [the phasor helix's](../04-dft-fft-and-phasors/README.md#the-helix-in-the-debugger).
 
 A flag goes into the URL only when it differs from its default, so `?show-helix=off&stft-clip=librosa` opens the debugger without the helix and with librosa's STFT in the spectrogram. Copy the URL to share or reproduce a setup. A flag with a value that does not exist, or a number out of range, takes its default: the rest of the URL still loads and a notice says what was ignored. An invalid setting (`?synth=banjo`) still loads all the defaults.
 
@@ -119,7 +119,9 @@ From phase 2 on, progress is a number: how many notes an estimator finds on a se
 
 ## How to read the learning docs
 
-Each doc is a folder, `docs/learn/NN-slug/`, and its `README.md` is the main page. The main page follows the same template: the problem it solves in the project, intuition without formulas, the math, the physics or computing behind it, how it translates to code (with links to file and line), a reproducible experiment, the comparison with librosa, common mistakes and further reading. Longer deep dives go in subpages next to the `README.md`. Runnable, tested code goes in the folder's `examples/`, and interactive marimo notebooks go in `notebooks/`. Figures live in `docs/figures/NN-slug/`. Read the docs in the order of the [index](../README.md): each one uses what the previous ones explained. The terms are in [`GLOSSARY.md`](../../glossary.md).
+The learning docs are a book. Read the chapters in the order of the [table of contents](../README.md): each one uses what the previous ones explained. The terms are in [`GLOSSARY.md`](../../glossary.md).
+
+Each chapter is a folder, `docs/learn/NN-slug/`, and its `README.md` is the main page. Longer deep dives go in subpages next to it, runnable and tested code in `examples/`, and interactive marimo notebooks in `notebooks/`. Figures live in `docs/figures/NN-slug/`. The [writing guide](../../writing-guide.md) says how a chapter is built. The chapters from 03 to 07 were written before it and are being rewritten.
 
 To read them as a local website with rendered math, search and live reload, run `uv run zensical serve` and open <http://localhost:8000>. The Markdown stays readable on GitHub without it.
 
@@ -128,11 +130,11 @@ To read them as a local website with rendered math, search and live reload, run 
 | Rule | Where it lives |
 |---|---|
 | Pinned versions | [`uv.lock`](../../../uv.lock), [`.python-version`](../../../.python-version), dependencies in [`pyproject.toml:10`](../../../pyproject.toml#L10) |
-| ruff rules | [`pyproject.toml:35`](../../../pyproject.toml#L35) |
-| Strict pyright in the core | [`pyproject.toml:46`](../../../pyproject.toml#L46) |
+| ruff rules | [`pyproject.toml:57`](../../../pyproject.toml#L57) |
+| Strict pyright in the core | [`pyproject.toml:61`](../../../pyproject.toml#L61) |
 | Implementations per stage | [`debugger/composition/`](../../../debugger/composition/__init__.py) |
 | Feature flags | [`debugger/flags.py`](../../../debugger/flags.py), [`debugger/panels/`](../../../debugger/panels/common.py) |
-| Core boundary | [`pyproject.toml:55`](../../../pyproject.toml#L55) |
+| Core boundary | [`pyproject.toml:75`](../../../pyproject.toml#L75) |
 | hypothesis profiles | [`conftest.py:11`](../../../conftest.py#L11) |
 | Local hooks | [`.pre-commit-config.yaml`](../../../.pre-commit-config.yaml) |
 | `checks` check | [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) |
@@ -189,4 +191,4 @@ What to observe:
 - [hypothesis documentation](https://hypothesis.readthedocs.io/): strategies, *shrinking* and profiles.
 - [import-linter](https://import-linter.readthedocs.io/): contract types.
 - [Conventional Commits](https://www.conventionalcommits.org/).
-- MacIver, D. R. et al. (2019). "Hypothesis: A new approach to property-based testing". *Journal of Open Source Software*, 4(43), 1891.
+- MacIver, Hatfield-Dodds et al., [Hypothesis: A new approach to property-based testing](https://doi.org/10.21105/joss.01891), Journal of Open Source Software, 2019 (free).

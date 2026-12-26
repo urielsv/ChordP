@@ -1,8 +1,8 @@
-# 04. Time-frequency uncertainty
+# 06. Time-frequency uncertainty
 
 ## What problem it solves in the project
 
-A guitar chord changes over time: the pick attack lasts a few milliseconds, the strings ring for seconds, and a strum spreads the six onsets over 50 ms or more. One FFT of the whole clip says which frequencies are present but not when. The **STFT** answers both questions at once by cutting the clip into short, overlapping **Frames**, windowing each one (doc 03) and taking an FFT of each one (doc 02). The result is a grid of complex numbers, frequency by time.
+A guitar chord changes over time: the pick attack lasts a few milliseconds, the strings ring for seconds, and a strum spreads the six onsets over 50 ms or more. One FFT of the whole clip says which frequencies are present but not when. The **STFT** answers both questions at once by cutting the clip into short, overlapping **Frames**, windowing each one ([chapter 05](../05-windows-and-spectral-leakage/README.md)) and taking an FFT of each one ([chapter 04](../04-dft-fft-and-phasors/README.md)). The result is a grid of complex numbers, frequency by time.
 
 This doc builds that grid, explains the framing choices (**Hop**, overlap, **Center padding**), and shows the price: a longer frame separates close notes better and locates events worse. Every later stage (CQT, onsets, chroma) starts from this trade-off.
 
@@ -30,7 +30,7 @@ where $P = \lfloor N/2 \rfloor$ if `center=True` and $P = 0$ otherwise, and $y$ 
 
 ### Hop and overlap
 
-Frames overlap by $N - H$ samples. The default $H = N/4$ is a 75 % overlap. Overlap matters because a window is small at its edges, so a sound at the edge of a frame is nearly ignored by it. Overlap makes sure every sample is near the centre of some frame. For Hann, the shifted copies add up to a constant when $H = N/2$ (the sum is 1) or $H = N/4$ (the sum is 2), and not when $H = N$ (right panel of the first figure). A constant sum means every part of the signal gets equal weight; it is also the condition for inverting the STFT by overlap-add, which a later phase needs.
+Frames overlap by $N - H$ samples. The default $H = N/4$ is a 75 % overlap. Overlap matters because a window is small at its edges, so a sound at the edge of a frame is nearly ignored by it. Overlap makes sure every sample is near the centre of some frame. For Hann, the shifted copies add up to a constant when $H = N/2$ (the sum is 1) or $H = N/4$ (the sum is 2), and not when $H = N$ (right panel of the first figure). A constant sum means every part of the signal gets equal weight; it is also the condition for inverting the STFT by overlap-add, which chapter 10 (planned) needs.
 
 ### `center` padding
 
@@ -41,7 +41,7 @@ With `center=False`, frame 0 starts at sample 0, so the first $N/2$ samples are 
 Under a window of length $N$ samples (duration $T = N / f_s$):
 
 - Bins are $f_s / N = 1/T$ Hz apart.
-- A tone has a main lobe (doc 03) of 4 bins for Hann, so two tones closer than about $4/T$ Hz merge into one hump.
+- A tone has a main lobe (chapter 05) of 4 bins for Hann, so two tones closer than about $4/T$ Hz merge into one hump.
 - An event shorter than $T$ is spread over every frame that contains any of it, so it looks about $T$ long.
 
 Frequency resolution times time resolution is a constant of order 1, whatever $N$ is. This is the discrete cousin of Heisenberg's uncertainty principle: a signal cannot be short in time and narrow in frequency at once. Among all windows, a Gaussian reaches the lowest possible product (Gabor, 1946).
@@ -85,7 +85,7 @@ Choices with alternatives:
 - **`sr` is in the signature but unused.** Bins are indexed, not in Hz. Keeping it makes every stage take the sample rate explicitly, as the project convention says.
 - **Strided frames, not a Python loop.** `sliding_window_view` gives all frames as a view and one `rfft` call transforms them. A loop over frames would be easier to read and slower, with the same result. Readability is kept by this being five lines.
 - **Zero padding on `center`.** librosa 1.1 defaults to `pad_mode="constant"`. Older librosa versions reflected the edges instead, which avoids the jump but is not a zero-padded transform of the signal. We use zeros, and the adapter sets `pad_mode="constant"` explicitly.
-- **No inverse.** Overlap-add inversion arrives with HPSS.
+- **No inverse.** Overlap-add inversion arrives with HPSS, in chapter 10 (planned).
 - **Odd `n_fft`.** Allowed. There is no Nyquist bin then, and `n_fft // 2` zeros per side is one fewer than half a frame, as in librosa.
 
 ## Reproducible experiment
@@ -96,20 +96,20 @@ uv run python -m debugger.export time-frequency-tradeoff           # seed 0
 uv run python -m debugger.export time-frequency-tradeoff --seed 1  # another noise floor
 uv run python -m debugger.export stft-ab                           # A/B figure, seed 0
 uv run python -m debugger.export stft-waterfall                    # 3D waterfall, seed 0
-uv run python docs/learn/04-time-frequency-uncertainty/examples/ab_difference.py
+uv run python docs/learn/06-time-frequency-uncertainty/examples/ab_difference.py
 uv run python -m debugger                                          # the same A/B view, live
 # http://127.0.0.1:8050/?stft-waterfall=librosa                    # a view with the other STFT
 ```
 
-The `debugger.export` commands write PNGs at 2× scale to `docs/figures/04-time-frequency-uncertainty/`. They need Chrome for Kaleido. If Chrome is missing, run `uv run plotly_get_chrome` once.
+The `debugger.export` commands write PNGs at 2× scale to `docs/figures/06-time-frequency-uncertainty/`. They need Chrome for Kaleido. If Chrome is missing, run `uv run plotly_get_chrome` once.
 
-![Frame positions with and without center, and the sum of Hann windows](../../figures/04-time-frequency-uncertainty/stft-framing.png)
+![Frame positions with and without center, and the sum of Hann windows](../../figures/06-time-frequency-uncertainty/stft-framing.png)
 
 - Left: a 1024-sample signal (gray), `n_fft = 256`, `hop = 64`. Without `center`, frame 0 starts at sample 0 and there are 13 frames.
 - Middle: with `center`, frame 0 starts 128 samples before the signal, so the first and last frames hang over the zero padding. That gives 17 frames and puts frame $m$'s centre on sample $64m$.
 - Right: the sum of Hann windows at three hops. At $H = N/2$ and $N/4$ the sum is flat (1 and 2) except for the ramp at the ends. At $H = N$ it drops to zero between frames, so the samples at a frame boundary are not seen by any frame.
 
-![The same clip with three frame lengths](../../figures/04-time-frequency-uncertainty/time-frequency-tradeoff.png)
+![The same clip with three frame lengths](../../figures/06-time-frequency-uncertainty/time-frequency-tradeoff.png)
 
 The clip comes from `chordp.synth.signals`: two sines at 220 Hz and 233.08 Hz (A3 and A#3, 13 Hz apart) for 1 s, a 10 ms burst of 2 kHz at 0.5 s, and a quiet seeded noise floor, at $f_s = 8000$ Hz. The bottom row is one frame at 0.25 s, where only the two tones sound.
 
@@ -119,7 +119,7 @@ The clip comes from `chordp.synth.signals`: two sines at 220 Hz and 233.08 Hz (A
 - The vertical bands at the left and right edges are the zero padding of `center=True`.
 - Change the seed: only the noise floor changes. The structure does not.
 
-![The default chord's STFT as a 3D waterfall](../../figures/04-time-frequency-uncertainty/stft-waterfall.png)
+![The default chord's STFT as a 3D waterfall](../../figures/06-time-frequency-uncertainty/stft-waterfall.png)
 
 The waterfall draws the same STFT magnitude as a surface: time (s) on one axis, frequency (Hz) on another, and magnitude in dB as the height. It shows the default chord (C major, additive synth, seed 0) at $n_\text{fft} = 2048$, Hann, from 0 to 2 kHz. Time runs left to right, as in the waveform and spectrogram. The frequency axis is reversed so that the high frequencies are in front and the tall low partials are at the back.
 
@@ -134,7 +134,7 @@ The waterfall draws the same STFT magnitude as a surface: time (s) on one axis, 
 
 **In the debugger.** The waterfall sits under the A/B view and follows the time range of the waveform and spectrogram. Zoom either one and the waterfall's time axis takes the same range; double-click to reset and it goes back to the whole clip. The sync is one callback in `debugger/app.py` that applies `time_range_patch` from `debugger/sync.py` to every 3D graph that a panel lists in `graphs_3d`. `time_range_patch` returns a Dash `Patch` that changes only the scene's time axis, so the surface is not sent again and the camera stays where you left it.
 
-**Feature flags of the STFT.** The [general rules](../00-how-to-use-this-repo/README.md#the-debugger-and-its-feature-flags) are in doc 00.
+**Feature flags of the STFT.** The [general rules](../00-how-to-use-this-repo/README.md#the-debugger-and-its-feature-flags) are in chapter 00.
 
 | URL key | What it sets | Values (default first) |
 |---|---|---|
@@ -161,7 +161,7 @@ Measured on a 2 s chord plus noise at 22 050 Hz (numpy 2.5.5, scipy 1.18.1, libr
 | 2048 | 2.3e-16 | 2.3e-16 | 4.2e-16 | 3.0e-16 |
 | 4096 | 3.1e-16 | 2.8e-16 | 2.4e-16 | 3.2e-16 |
 
-![Our STFT, librosa's and their difference in dB](../../figures/04-time-frequency-uncertainty/stft-ab.png)
+![Our STFT, librosa's and their difference in dB](../../figures/06-time-frequency-uncertainty/stft-ab.png)
 
 The figure is the A/B view of the debugger (`uv run python -m debugger`, section "STFT A/B"). It shows the default chord (C major, additive synth, seed 0) at $n_\text{fft} = 2048$, Hann, in three panels on one time axis. All values are in dB relative to the largest magnitude of the oracle's STFT. The first two panels look the same. The third is $20 \log_{10} |X_\text{ours} - X_\text{librosa}|$ with its own colour scale: it runs from $-400$ dB to about $-320$ dB, which is the rounding noise of float64. The difference is largest where the signal is loudest (low frequencies, first 0.3 s), because rounding error scales with the value being rounded. The debugger also prints the max error, the RMS error and the correlation of the magnitudes, and any two `Stft` implementations can be put in the two slots ([ADR 0002](../../adr/0002-stages-are-protocols-injected-by-the-caller.md)).
 
@@ -177,14 +177,22 @@ Machine epsilon for float64 is $2.2 \times 10^{-16}$, so the largest difference 
 - Comparing two STFTs with different `pad_mode`, window symmetry or `center`. They differ at the first and last frames and in leakage, and the difference is not an error in either.
 - Using magnitude and phase from a very short or very long frame without checking the other axis. A good frequency picture can hide a smeared onset.
 - A zero-padded `n_fft` larger than the window adds more bins but no resolution. The window length decides the resolution; padding only interpolates. This STFT has no separate `win_length`, so `n_fft` is both.
-- No normalization means amplitudes depend on `n_fft` and on the window's coherent gain (doc 03). Divide before comparing across settings.
+- No normalization means amplitudes depend on `n_fft` and on the window's coherent gain (chapter 05). Divide before comparing across settings.
 - `n_fft` longer than the signal raises a `ValueError` when `center=False`. With `center=True` our STFT accepts any non-empty signal when `n_fft` is even.
-- This doc covers one fixed resolution for all frequencies. The CQT (Phase 2) uses a constant ratio of frequency to resolution, which suits the log-spaced notes of a guitar.
+- This doc covers one fixed resolution for all frequencies. The CQT, in chapter 08 (planned), uses a constant ratio of frequency to resolution, which suits the log-spaced notes of a guitar.
 
 ## Further reading
 
-- Gabor, "Theory of communication", J. IEE, 1946. The minimum time-bandwidth product.
-- Müller, *Fundamentals of Music Processing*, ch. 2 (Fourier analysis) and ch. 8 (STFT).
-- Smith, J. O., *Spectral Audio Signal Processing*, "Short-Time Fourier Transform" and "Constant overlap-add" (ccrma.stanford.edu/~jos/sasp/).
-- Allen and Rabiner, "A unified approach to short-time Fourier analysis and synthesis", Proc. IEEE, 1977.
-- librosa documentation for `librosa.stft`, for the conventions we match.
+Start here:
+
+- Müller, FMP Notebooks, [Discrete Short-Time Fourier Transform (STFT)](https://www.audiolabs-erlangen.de/resources/MIR/FMP/C2/C2_STFT-Basic.html). Frames, hop and spectrograms in Python. The free companion of section 2.1.4 of Müller, [*Fundamentals of Music Processing*](https://doi.org/10.1007/978-3-030-69808-9), 2nd edition, 2021 (paywalled).
+- librosa documentation, [`librosa.stft`](https://librosa.org/doc/latest/api/generated/librosa.stft.html). The conventions we match.
+
+Going deeper:
+
+- Smith, J. O., *Spectral Audio Signal Processing*, [The Short-Time Fourier Transform](https://ccrma.stanford.edu/~jos/sasp/Short_Time_Fourier_Transform.html) and [Constant-Overlap-Add (COLA) Cases](https://ccrma.stanford.edu/~jos/sasp/Constant_Overlap_Add_COLA_Cases.html). When shifted windows add up to a constant, and why.
+
+Original source:
+
+- Gabor, [Theory of communication. Part 1: The analysis of information](https://doi.org/10.1049/ji-3-2.1946.0074), J. IEE, 1946 (paywalled). The minimum time-bandwidth product.
+- Allen and Rabiner, [A unified approach to short-time Fourier analysis and synthesis](https://doi.org/10.1109/PROC.1977.10770), Proc. IEEE, 1977 (paywalled; [free copy from Allen](https://jontalle.web.engr.illinois.edu/Public/Allen-pdf/AllenRabinerProc77.pdf)). Two ways to turn an STFT back into audio.

@@ -1,4 +1,4 @@
-"""The numbers quoted in doc 04 stay under the tolerance of `tests/test_stft.py`."""
+"""The numbers quoted in chapter 06 stay under the tolerance of `tests/test_stft.py`."""
 
 import numpy as np
 import pytest
@@ -8,7 +8,7 @@ from chordp.dsp.stft import StftConfig
 from chordp.dsp.windows import WINDOW_NAMES, WindowName
 
 EPS = float(np.finfo(np.float64).eps)
-# Doc 04 says "a few eps"; 16 eps is far from 1e-10 and still catches a real discrepancy.
+# Chapter 06 says "a few eps"; 16 eps is far from 1e-10 and still catches a real discrepancy.
 FEW_EPS = 16 * EPS
 
 

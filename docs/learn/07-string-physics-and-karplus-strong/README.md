@@ -1,4 +1,4 @@
-# 05. String physics and Karplus-Strong
+# 07. String physics and Karplus-Strong
 
 ## What problem it solves in the project
 
@@ -60,7 +60,7 @@ This tunes the first partial exactly. We keep $d \in [0.5, 1.5)$, where $a$ is i
 ## Physics / electronics / computing
 
 - **Real values of $B$.** For a solid string of diameter $d$, $I \propto d^4$, so thick strings are stiffer, but they are also under more tension and wound strings are flexible. Measured values on guitars are of the order $10^{-5}$ to $10^{-3}$, larger for the plain high strings and for notes high on the neck. `OPEN_STRING_B` in `strings.py` holds illustrative values in that range, not measurements.
-- **Why partials stay below Nyquist.** A partial above $f_s/2$ would alias (doc 01) onto a frequency that is not a partial of the string. `partial_frequencies` drops them, and the additive synth never generates them. At 44 100 Hz the low E has about 260 partials below Nyquist at $B = 2\cdot10^{-5}$ (a few fewer once stiffness has pushed them up).
+- **Why partials stay below Nyquist.** A partial above $f_s/2$ would alias ([chapter 03](../03-sampling-and-aliasing/README.md)) onto a frequency that is not a partial of the string. `partial_frequencies` drops them, and the additive synth never generates them. At 44 100 Hz the low E has about 260 partials below Nyquist at $B = 2\cdot10^{-5}$ (a few fewer once stiffness has pushed them up).
 - **Cost.** The additive synth costs one sine per partial per sample. The loop costs about 10 operations per sample whatever the number of partials. The loop in `karplus_strong` is a plain Python loop, kept readable on purpose.
 - **Loop delay budget.** The delay line must be at least 1 sample, so a note can be at most about $f_s/3$. That is far above any guitar note.
 - **Excitation.** A white noise burst with its mean removed stands in for the pluck. It has no pick position and no finger model.
@@ -83,7 +83,7 @@ This tunes the first partial exactly. We keep $d \in [0.5, 1.5)$, where $a$ is i
 - Additive synth: `src/chordp/synth/additive.py`. Partial $n$ has amplitude $1/n$, a random phase and a T60 of $T_{60,1}/(1 + 0.25(n-1))$.
 - Karplus-Strong: `src/chordp/synth/karplus_strong.py`. `design_loop` computes the numbers, `karplus_strong` runs the loop. `fractional=False` rounds the delay line and drops the allpass: that is plain Karplus-Strong.
 - Chords and ground truth: `src/chordp/synth/chord.py`. `render_chord(config, sr=..., seed=...)` returns the clip and a tuple of frozen `NoteTruth` records. `truth_to_json` and `truth_from_json` round-trip them.
-- Measurement code (not in the core): `docs/learn/05-string-physics-and-karplus-strong/examples/measure.py`.
+- Measurement code (not in the core): `docs/learn/07-string-physics-and-karplus-strong/examples/measure.py`.
 - Figure builder: `ks_pitch_error` in [`debugger/figures/synth.py`](../../../debugger/figures/synth.py).
 
 Choices with alternatives:
@@ -100,12 +100,12 @@ Choices with alternatives:
 
 ```bash
 uv run python -m debugger.export ks-pitch-error            # seed 0 by default
-uv run python docs/learn/05-string-physics-and-karplus-strong/examples/measure.py   # a table
+uv run python docs/learn/07-string-physics-and-karplus-strong/examples/measure.py   # a table
 ```
 
-The first command writes `docs/figures/05-string-physics-and-karplus-strong/ks-pitch-error.png` (it needs Chrome for Kaleido; run `uv run plotly_get_chrome` once if it is missing). The seed picks the noise burst. The figure plays one note per semitone from E2 to E6 with $B = 0$, measures the first partial and plots measured minus target.
+The first command writes `docs/figures/07-string-physics-and-karplus-strong/ks-pitch-error.png` (it needs Chrome for Kaleido; run `uv run plotly_get_chrome` once if it is missing). The seed picks the noise burst. The figure plays one note per semitone from E2 to E6 with $B = 0$, measures the first partial and plots measured minus target.
 
-![Pitch error of Karplus-Strong with integer and fractional delay](../../figures/05-string-physics-and-karplus-strong/ks-pitch-error.png)
+![Pitch error of Karplus-Strong with integer and fractional delay](../../figures/07-string-physics-and-karplus-strong/ks-pitch-error.png)
 
 What to observe:
 
@@ -159,9 +159,18 @@ Not applicable: librosa has no string synth, and no STFT exists yet (#27), so fr
 
 ## Further reading
 
-- Karplus and Strong, "Digital synthesis of plucked-string and drum timbres", Computer Music Journal, 1983.
-- Jaffe and Smith, "Extensions of the Karplus-Strong plucked-string algorithm", Computer Music Journal, 1983.
-- Smith, J. O., *Physical Audio Signal Processing* (ccrma.stanford.edu/~jos/pasp/), chapters on digital waveguides, allpass and Thiran fractional delay, and dispersion.
-- Fletcher, "Normal vibration frequencies of a stiff piano string", JASA, 1964.
-- Fletcher and Rossing, *The Physics of Musical Instruments*, ch. 2 and 9.
-- Välimäki et al., "Splitting the unit delay", IEEE Signal Processing Magazine, 1996.
+Start here:
+
+- Smith, J. O., *Physical Audio Signal Processing*, [The Karplus-Strong Algorithm](https://ccrma.stanford.edu/~jos/pasp/Karplus_Strong_Algorithm.html). One page with the block diagram.
+
+Going deeper:
+
+- The same book on [digital waveguides](https://ccrma.stanford.edu/~jos/pasp/Digital_Waveguide_Models.html), [first-order allpass interpolation](https://ccrma.stanford.edu/~jos/pasp/First_Order_Allpass_Interpolation.html), [Thiran allpass interpolators](https://ccrma.stanford.edu/~jos/pasp/Thiran_Allpass_Interpolators.html) and [dispersion filter design](https://ccrma.stanford.edu/~jos/pasp/Dispersion_Filter_Design.html).
+- Fletcher and Rossing, [*The Physics of Musical Instruments*](https://doi.org/10.1007/978-0-387-21603-4), 2nd edition, 1998 (paywalled), ch. 2 (strings and bars) and ch. 9 (guitars and lutes).
+- Laakso, Välimäki, Karjalainen and Laine, [Splitting the unit delay](https://doi.org/10.1109/79.482137), IEEE Signal Processing Magazine, 1996 (paywalled). A survey of fractional delay filters.
+
+Original source:
+
+- Karplus and Strong, [Digital Synthesis of Plucked-String and Drum Timbres](https://doi.org/10.2307/3680062), Computer Music Journal, 1983 (paywalled; [free copy from Karplus](https://users.soe.ucsc.edu/~karplus/papers/digitar.pdf)).
+- Jaffe and Smith, [Extensions of the Karplus-Strong Plucked-String Algorithm](https://doi.org/10.2307/3680063), Computer Music Journal, 1983 (paywalled; [free copy at UC San Diego](http://musicweb.ucsd.edu/~trsmyth/papers/KSExtensions.pdf)). Tuning, dispersion and dynamics, as used here.
+- Fletcher, [Normal Vibration Frequencies of a Stiff Piano String](https://doi.org/10.1121/1.1918933), JASA, 1964 (paywalled). The formula for $f_n$ with $B$.

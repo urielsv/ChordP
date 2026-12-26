@@ -92,7 +92,7 @@ def test_helix_figure_marks_the_center_of_mass_off_the_axis_only_on_a_match() ->
 
 
 def test_the_doc_figure_is_registered_and_deterministic() -> None:
-    assert FIGURES["phasor-helix"].doc == "02-dft-fft-and-phasors"
+    assert FIGURES["phasor-helix"].doc == "04-dft-fft-and-phasors"
     assert phasor_helix(seed=2).to_dict() == phasor_helix(seed=2).to_dict()
     assert phasor_helix(seed=2).to_dict() != phasor_helix(seed=3).to_dict()
 

@@ -1,4 +1,4 @@
-"""String physics and Karplus-Strong (doc 05)."""
+"""String physics and Karplus-Strong (chapter 07)."""
 
 import importlib.util
 from pathlib import Path
@@ -10,7 +10,7 @@ from plotly.subplots import make_subplots
 
 from debugger.figures.common import FigureSpec
 
-KS_DOC = "05-string-physics-and-karplus-strong"
+KS_DOC = "07-string-physics-and-karplus-strong"
 KS_MIDI_RANGE = range(40, 89)  # E2 to E6, one note per semitone
 KS_SR = 44100
 

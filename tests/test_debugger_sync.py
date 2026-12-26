@@ -81,7 +81,7 @@ def test_a_finer_hop_is_pooled_under_the_cap() -> None:
 
 
 def test_the_waterfall_is_registered_for_export() -> None:
-    assert FIGURES["stft-waterfall"].doc == "04-time-frequency-uncertainty"
+    assert FIGURES["stft-waterfall"].doc == "06-time-frequency-uncertainty"
     assert FIGURES["stft-waterfall"].builder(0).to_dict()["data"][0]["type"] == "surface"
 
 
