@@ -110,7 +110,7 @@ npx skills@latest add cathrynlavery/diagram-design -a kiro-cli -p
 
 ### 4.2 Initial setup (`setup-matt-pocock-skills`)
 Answers already decided:
-- Issue tracker: **GitHub** (private repo, with `gh`).
+- Issue tracker: **GitHub** (with `gh`).
 - Triage labels: **the ones the skill ships by default**.
 - Docs location: glossary and ADRs where the skill puts them by default. Learning docs go in `docs/learn/`.
 
@@ -208,7 +208,7 @@ Each phase is a spec with its tickets. Do not start a phase without closing the 
 
 ## 9. First session of the agent
 
-1. Read this brief and confirm with the owner: the package name and the URL of the private repo.
+1. Read this brief and confirm with the owner: the package name and the URL of the repo.
 2. Verify `gh auth status` and that the remote repo is the right one. **If it does not match what is expected, stop and ask.**
 3. Install the skills (section 4.1) and run `setup-matt-pocock-skills` with the answers from section 4.2.
 4. Run `grill-me` on phase 0, then `to-spec` and `to-tickets`.

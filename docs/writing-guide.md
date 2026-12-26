@@ -13,7 +13,7 @@ Read this guide before you write or review a chapter. Chapter 00 is a tour of th
 | Has an everyday idea of sound and waves | Start from that picture and go on to the real physics. |
 | Knows nothing about transforms beyond a few videos | Teach from zero: every transform, complex exponentials, linear algebra beyond a dot product, probability and statistics, signal-processing vocabulary and music theory. |
 
-**The one rule behind the others: nothing is used before it is taught.** Each word, symbol and step comes from the table above, from an earlier chapter, or from an earlier line of the same chapter. If a chapter needs an idea whose chapter is still planned, teach the idea briefly on the spot, and replace that part with a link once the chapter exists.
+**The one rule behind the others: nothing is used before it is taught.** Each word, symbol and step comes from the table above, from an earlier chapter, or from an earlier line of the same chapter. A chapter not yet rewritten to this guide counts as having taught only what it really explains. If a chapter needs an idea whose chapter is still planned, teach the idea briefly on the spot, and replace that part with a link once the chapter exists.
 
 ## The chapter
 
@@ -127,7 +127,7 @@ From the math of [chapter 03](learn/03-sampling-and-aliasing/README.md), on why 
 >
 > For the place in the turn, drop the whole turns: 1.6 turns is one full turn and 0.6 of the next, and $-0.2$ is 0.8 of the turn that started at $-1$.
 >
-> Both tones are at the same place at every sample, so the samples are equal. With only the samples in hand, nobody can tell which tone was played.
+> Both tones are at the same place at every sample, so the samples are equal. The minus sign only says that the turning goes backwards, which draws the 2 Hz sine upside down. Its speed alone is 2 Hz, and that is what the figure of this chapter shows. With only the samples in hand, nobody can tell which tone was played.
 >
 > Now the same thing for any tone. Call its frequency $f$, in turns per second (Hz), and call the sample rate $f_s$, in samples per second. Between two samples the tone makes $f/f_s$ of a turn, which was $8/10$ above. After $n$ samples it has made $n f/f_s$ turns. One turn is $2\pi$ radians, so sample number $n$, written $x[n]$, is
 >
@@ -159,7 +159,7 @@ It is much longer. That is the right price in the teaching part of a chapter.
 
 ## References
 
-Videos, papers, book chapters and interactive pages. Put one in the text where it helps most, and collect them all under "Where to go next", grouped by level: **start here**, **going deeper**, **original source**. Include at least one video.
+Videos, papers, book chapters and interactive pages. Put one in the text where it helps most, and collect them all under "Where to go next", grouped by level: **start here**, **going deeper**, **original source**. Include at least one video when a good one exists, and say so in the PR if none does.
 
 Each one says what kind it is, who made it, what it adds to this chapter, and the length if it is a video:
 
@@ -209,7 +209,7 @@ A cold reader usually knows the subject already, so gaps are easy to fill withou
 - [ ] **Answer "After this chapter you can"** item by item, without looking back.
 - [ ] **Follow each reference** and check that it is what the text says.
 
-Report each place where you got lost:
+Report in a comment on the PR, and name the model or person that wrote it. List each place where you got lost:
 
 | Where | Quote | What was missing | Lost or slowed |
 |---|---|---|---|

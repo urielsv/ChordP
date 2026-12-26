@@ -185,7 +185,7 @@ Machine epsilon for float64 is $2.2 \times 10^{-16}$, so the largest difference 
 
 Start here:
 
-- Müller, FMP Notebooks, [Discrete Short-Time Fourier Transform (STFT)](https://www.audiolabs-erlangen.de/resources/MIR/FMP/C2/C2_STFT-Basic.html). Frames, hop and spectrograms in Python. The free companion of section 2.5 of Müller, [*Fundamentals of Music Processing*](https://doi.org/10.1007/978-3-030-69808-9), 2nd edition, 2021 (paywalled).
+- Müller, FMP Notebooks, [Discrete Short-Time Fourier Transform (STFT)](https://www.audiolabs-erlangen.de/resources/MIR/FMP/C2/C2_STFT-Basic.html). Frames, hop and spectrograms in Python. The free companion of section 2.1.4 of Müller, [*Fundamentals of Music Processing*](https://doi.org/10.1007/978-3-030-69808-9), 2nd edition, 2021 (paywalled).
 - librosa documentation, [`librosa.stft`](https://librosa.org/doc/latest/api/generated/librosa.stft.html). The conventions we match.
 
 Going deeper:

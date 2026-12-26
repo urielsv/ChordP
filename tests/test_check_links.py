@@ -57,7 +57,17 @@ def test_keeps_balanced_parentheses_and_drops_the_closing_one() -> None:
     ]
 
 
-def test_skips_code_local_servers_and_our_private_repo() -> None:
+def test_keeps_an_apostrophe_inside_a_url_and_drops_a_closing_quote() -> None:
+    text = (
+        "[e](https://en.wikipedia.org/wiki/Euler's_formula) <a href='https://example.org/d'>d</a>"
+    )
+    assert [url for _, url in links.extract_links(text)] == [
+        "https://en.wikipedia.org/wiki/Euler's_formula",
+        "https://example.org/d",
+    ]
+
+
+def test_skips_code_and_local_servers() -> None:
     text = "\n".join(
         [
             "Open <http://localhost:8000> or http://127.0.0.1:8050/?show-helix=off.",
@@ -65,7 +75,7 @@ def test_skips_code_local_servers_and_our_private_repo() -> None:
             "```bash",
             "curl https://example.org/fenced",
             "```",
-            "https://example.org/after, [#58](https://github.com/urielsv/ChordP/issues/58)",
+            "https://example.org/after",
         ]
     )
     assert links.extract_links(text) == [(6, "https://example.org/after")]
@@ -95,7 +105,13 @@ def test_youtube_links_are_asked_to_oembed(url: str) -> None:
 
 @pytest.mark.parametrize(
     ("code", "status"),
-    [(400, "dead"), (404, "dead"), (401, "blocked"), (403, "blocked"), (503, "unreachable")],
+    [
+        (400, "dead"),  # no such id
+        (404, "dead"),  # removed
+        (403, "dead"),  # private
+        (401, "blocked"),  # it plays on YouTube, but embedding is disabled
+        (503, "unreachable"),
+    ],
 )
 def test_youtube_errors(code: int, status: str) -> None:
     # The watch page answers 200 even for a removed video, so only oembed can tell.
@@ -112,7 +128,7 @@ def test_youtube_errors(code: int, status: str) -> None:
         (410, "dead"),
         (403, "blocked"),
         (418, "blocked"),
-        (429, "blocked"),
+        (429, "unreachable"),  # too many requests: temporary
         (500, "unreachable"),
         (503, "unreachable"),
     ],
@@ -216,29 +232,71 @@ def certificate_error(verify_code: int) -> urllib.error.URLError:
     return urllib.error.URLError(error)
 
 
-def test_an_incomplete_certificate_chain_is_read_and_marked(
+def bad_certificate(
+    monkeypatch: pytest.MonkeyPatch, verify_code: int, reply: FakeReply | Exception
+) -> None:
+    """A site that fails verification with this code, and answers if nothing is verified."""
+
+    def urlopen(*args: object, context: ssl.SSLContext | None = None, **kwargs: object) -> object:
+        if context is None:
+            raise certificate_error(verify_code)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+
+
+SHORT_CHAIN_URL = "https://ccrma.stanford.edu/~jos/x"
+
+
+def short_chain_reply(body: bytes, content_type: str, url: str = SHORT_CHAIN_URL) -> FakeReply:
+    reply = FakeReply(body, content_type)
+    reply.url = url
+    return reply
+
+
+def test_a_site_known_to_send_a_short_chain_is_read_and_marked(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # ccrma.stanford.edu leaves out a certificate that browsers fetch by themselves.
-    def urlopen(
-        *args: object, context: ssl.SSLContext | None = None, **kwargs: object
-    ) -> FakeReply:
-        if context is None:
-            raise certificate_error(20)
-        return FakeReply(b"<title>Phasor</title>", "text/html")
-
-    monkeypatch.setattr("urllib.request.urlopen", urlopen)
-    result = links.check("https://example.org/x")
-    assert result.status == "ok"
-    assert result.detail == "Phasor (incomplete certificate chain)"
+    bad_certificate(monkeypatch, 20, short_chain_reply(b"<title>Phasor</title>", "text/html"))
+    result = links.check(SHORT_CHAIN_URL)
+    assert (result.status, result.detail) == ("ok", "Phasor (certificate not verified)")
 
 
-def test_an_expired_certificate_is_unreachable(monkeypatch: pytest.MonkeyPatch) -> None:
-    def urlopen(*args: object, **kwargs: object) -> FakeReply:
-        raise certificate_error(10)
+def test_the_notes_about_the_certificate_and_the_type_are_joined(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bad_certificate(monkeypatch, 20, short_chain_reply(b"%PDF", "application/pdf"))
+    detail = links.check(SHORT_CHAIN_URL).detail
+    assert detail == "(no title) (application/pdf, certificate not verified)"
 
-    monkeypatch.setattr("urllib.request.urlopen", urlopen)
-    assert links.check("https://example.org/x").status == "unreachable"
+
+@pytest.mark.parametrize(
+    ("url", "verify_code"),
+    [
+        # An expired or wrong-host certificate from an unknown issuer also fails with code 20.
+        ("https://example.org/x", 20),
+        ("https://example.org/x", 10),  # expired
+        (SHORT_CHAIN_URL, 10),
+        (SHORT_CHAIN_URL, 62),  # wrong host
+    ],
+)
+def test_any_other_certificate_failure_is_unreachable(
+    url: str, verify_code: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Ending on a listed site must not help either: the site that was asked is what counts.
+    reply = short_chain_reply(b"<title>x</title>", "text/html")
+    bad_certificate(monkeypatch, verify_code, reply)
+    assert links.check(url).status == "unreachable"
+
+
+def test_a_short_chain_site_does_not_vouch_for_where_it_redirects(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    reply = short_chain_reply(b"<title>x</title>", "text/html", "https://example.org/x")
+    bad_certificate(monkeypatch, 20, reply)
+    assert links.check(SHORT_CHAIN_URL).status == "unreachable"
 
 
 def test_a_pdf_is_not_downloaded_and_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -248,11 +306,7 @@ def test_a_pdf_is_not_downloaded_and_says_so(monkeypatch: pytest.MonkeyPatch) ->
     assert (result.status, result.detail) == ("ok", "(no title) (application/pdf)")
 
 
-def test_a_missing_page_behind_an_incomplete_chain_is_dead(monkeypatch: pytest.MonkeyPatch) -> None:
-    def urlopen(*args: object, context: ssl.SSLContext | None = None, **kwargs: object) -> object:
-        if context is None:
-            raise certificate_error(20)
-        raise urllib.error.HTTPError("https://example.org/x", 404, "", Message(), io.BytesIO())
-
-    monkeypatch.setattr("urllib.request.urlopen", urlopen)
-    assert links.check("https://example.org/x").status == "dead"
+def test_a_missing_page_on_a_short_chain_site_is_dead(monkeypatch: pytest.MonkeyPatch) -> None:
+    missing = urllib.error.HTTPError(SHORT_CHAIN_URL, 404, "", Message(), io.BytesIO())
+    bad_certificate(monkeypatch, 20, missing)
+    assert links.check(SHORT_CHAIN_URL).status == "dead"

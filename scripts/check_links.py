@@ -6,9 +6,10 @@
 Each link gets one of four results:
 
     ok           it answered; the page's own title is printed, to compare with the text of the link
-    dead         the page or video does not exist (any more)
+    dead         the page or video does not exist (any more), or the video is private
     blocked      the site exists but refuses automated requests: open it in a browser
-    unreachable  no usable answer (timeout, DNS, server error): try again later
+    unreachable  no usable answer (timeout, DNS, certificate, server error, too many requests):
+                 try again later
 
 Two kinds of link are asked elsewhere, because their own page says little:
 
@@ -47,9 +48,11 @@ DELAY_S = 1.0  # between two requests to the same site
 MAX_BODY = 5_000_000  # bytes; the metadata of a paper can list hundreds of references
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0"}
-OWN_REPO = "https://github.com/urielsv/ChordP"  # private, so it answers 404 to everyone else
 YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}
-INCOMPLETE_CHAIN = 20  # OpenSSL: "unable to get local issuer certificate"
+# These sites leave out a certificate that browsers fetch by themselves and Python does not. We only
+# read a public page from them, so it is read without verification, and the result says so.
+SHORT_CHAIN_HOSTS = {"ccrma.stanford.edu", "users.soe.ucsc.edu"}
+UNKNOWN_ISSUER = 20  # OpenSSL: "unable to get local issuer certificate"
 DOI_HOSTS = {"doi.org", "dx.doi.org"}
 YOUTUBE_MEDIA = re.compile(r"^/(watch|playlist|embed/|shorts/|live/)")
 
@@ -59,7 +62,7 @@ DOI_METADATA = "application/vnd.citationstyles.csl+json"
 
 FENCE = re.compile(r"^\s*(```|~~~)")
 INLINE_CODE = re.compile(r"(`+).+?\1")
-URL = re.compile(r"https?://[^\s<>\"'\]]+")
+URL = re.compile(r"https?://[^\s<>\"\]]+")
 TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
 
 Status = Literal["ok", "dead", "blocked", "unreachable"]
@@ -85,7 +88,7 @@ Fetch = Callable[[str, str], Response]  # (url, Accept header)
 
 # --- Reading the pages ---
 def extract_links(text: str) -> list[tuple[int, str]]:
-    """(line number, URL) of every external link. Skips code, local servers and our own repo."""
+    """(line number, URL) of every external link. Code and local servers are skipped."""
     found: list[tuple[int, str]] = []
     in_fence = False
     for number, line in enumerate(text.splitlines(), start=1):
@@ -96,8 +99,7 @@ def extract_links(text: str) -> list[tuple[int, str]]:
             continue
         for match in URL.finditer(INLINE_CODE.sub("", line)):
             url = _trim(match.group())
-            is_local = urllib.parse.urlsplit(url).hostname in LOCAL_HOSTS
-            if not is_local and not url.startswith(OWN_REPO):
+            if urllib.parse.urlsplit(url).hostname not in LOCAL_HOSTS:
                 found.append((number, url))
     return found
 
@@ -110,7 +112,7 @@ def _trim(url: str) -> str:
         if depth < 0:  # the `)` that closes `[text](url)` or a parenthesis of the sentence
             url = url[:i]
             break
-    return url.rstrip(".,;:!?*")
+    return url.rstrip(".,;:!?*'")
 
 
 # --- Asking the sites ---
@@ -122,12 +124,21 @@ def fetch(url: str, accept: str) -> Response:
     try:
         return _read(request)
     except urllib.error.URLError as error:
-        # Some sites leave out a certificate that browsers fetch by themselves and Python does not.
-        # We only read a public page, so read it anyway and say so. Other certificate errors stand.
-        if getattr(error.reason, "verify_code", None) != INCOMPLETE_CHAIN:
+        unknown_issuer = getattr(error.reason, "verify_code", None) == UNKNOWN_ISSUER
+        if not unknown_issuer or _host(url) not in SHORT_CHAIN_HOSTS:
             raise
-        reply = _read(request, ssl._create_unverified_context())
-        return replace(reply, note="incomplete certificate chain")
+        unverified = ssl.create_default_context()
+        unverified.check_hostname = False
+        unverified.verify_mode = ssl.CERT_NONE
+        reply = _read(request, unverified)
+        if _host(reply.url) not in SHORT_CHAIN_HOSTS:  # it redirected to another site
+            raise
+        notes = [reply.note, "certificate not verified"]
+        return replace(reply, note=", ".join(filter(None, notes)))
+
+
+def _host(url: str) -> str | None:
+    return urllib.parse.urlsplit(url).hostname
 
 
 def _read(request: urllib.request.Request, context: ssl.SSLContext | None = None) -> Response:
@@ -164,10 +175,10 @@ def _youtube_result(reply: Response) -> Result:
     if reply.status == 200:
         video = json.loads(reply.body)
         return Result("ok", f"{video['title']} | {video['author_name']}")
-    if reply.status in (400, 404):
-        return Result("dead", f"YouTube has no such video (HTTP {reply.status})")
-    if reply.status in (401, 403):
-        return Result("blocked", f"private, or embedding is disabled (HTTP {reply.status})")
+    if reply.status in (400, 403, 404):
+        return Result("dead", f"no such video, or it is private (HTTP {reply.status})")
+    if reply.status == 401:
+        return Result("blocked", "embedding is disabled, so its title is unknown (HTTP 401)")
     return _error_result(reply)
 
 
@@ -196,7 +207,9 @@ def _error_result(reply: Response, asked: str | None = None) -> Result:
     detail = f"HTTP {reply.status}" + (_moved(asked, reply.url) if asked else "")
     if reply.status in (404, 410):
         return Result("dead", detail)
-    return Result("unreachable" if reply.status >= 500 else "blocked", detail)
+    if reply.status == 429 or reply.status >= 500:
+        return Result("unreachable", detail)
+    return Result("blocked", detail)
 
 
 def _moved(asked: str, final: str) -> str:
