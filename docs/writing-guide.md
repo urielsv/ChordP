@@ -197,7 +197,7 @@ uv run python scripts/check_links.py docs/learn/NN-slug
 
 ## The cold reader
 
-A cold reader reviews the chapter as the reader in the table above. They are not its writer, and if they are an agent they run on another model, in a new session. They get this guide, the earlier chapters and this chapter, and nothing else: no code, no issue, no explanation from the writer.
+A cold reader reviews the chapter as the reader in the table above. They are not its writer, and if they are an agent they run on another model, in a new session. They get this guide, the earlier chapters and this chapter, and they run the commands that the chapter gives. Nothing else explains the topic to them: not the issue, not source files that the chapter does not show, not the writer.
 
 A cold reader usually knows the subject already, so gaps are easy to fill without noticing. The method guards against that:
 

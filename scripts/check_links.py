@@ -121,9 +121,6 @@ def fetch(url: str, accept: str) -> Response:
     request = urllib.request.Request(safe_url, headers=headers)
     try:
         return _read(request)
-    except urllib.error.HTTPError as error:
-        with error:
-            return Response(error.code, error.url or url, "")
     except urllib.error.URLError as error:
         # Some sites leave out a certificate that browsers fetch by themselves and Python does not.
         # We only read a public page, so read it anyway and say so. Other certificate errors stand.
@@ -134,11 +131,16 @@ def fetch(url: str, accept: str) -> Response:
 
 
 def _read(request: urllib.request.Request, context: ssl.SSLContext | None = None) -> Response:
-    with urllib.request.urlopen(request, timeout=TIMEOUT_S, context=context) as reply:
-        kind = reply.headers.get_content_type()
-        if "html" not in kind and "json" not in kind:
-            return Response(reply.status, reply.url, "", note=kind)
-        return Response(reply.status, reply.url, reply.read(MAX_BODY).decode("utf-8", "replace"))
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT_S, context=context) as reply:
+            kind = reply.headers.get_content_type()
+            if "html" not in kind and "json" not in kind:
+                return Response(reply.status, reply.url, "", note=kind)
+            body = reply.read(MAX_BODY).decode("utf-8", "replace")
+            return Response(reply.status, reply.url, body)
+    except urllib.error.HTTPError as error:
+        with error:
+            return Response(error.code, error.url or request.full_url, "")
 
 
 def check(url: str, fetch: Fetch = fetch) -> Result:

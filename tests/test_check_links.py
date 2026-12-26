@@ -246,3 +246,13 @@ def test_a_pdf_is_not_downloaded_and_says_so(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: reply)
     result = links.check("https://example.org/x")
     assert (result.status, result.detail) == ("ok", "(no title) (application/pdf)")
+
+
+def test_a_missing_page_behind_an_incomplete_chain_is_dead(monkeypatch: pytest.MonkeyPatch) -> None:
+    def urlopen(*args: object, context: ssl.SSLContext | None = None, **kwargs: object) -> object:
+        if context is None:
+            raise certificate_error(20)
+        raise urllib.error.HTTPError("https://example.org/x", 404, "", Message(), io.BytesIO())
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    assert links.check("https://example.org/x").status == "dead"
