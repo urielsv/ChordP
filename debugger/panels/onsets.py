@@ -23,7 +23,9 @@ def _ms(key: str, label: str, seconds: float, maximum: float) -> NumberFlag:
 
 OPTIONS = (
     NumberFlag("onset-lag", "Flux lag (frames)", 1, 8, 1, _STRENGTH.lag, integer=True),
-    NumberFlag("onset-range-db", "Log floor (dB below the peak)", 10.0, 200.0, 1.0, 80.0),
+    NumberFlag(
+        "onset-range-db", "Log floor (dB below the peak)", 10.0, 200.0, 1.0, _STRENGTH.range_db
+    ),
     NumberFlag("onset-delta", "Threshold delta", 0.0, 1.0, 0.01, _PICKING.delta, slider=True),
     _ms("onset-pre-max-ms", "Peak window before (ms)", _PICKING.pre_max_s, 500.0),
     _ms("onset-post-max-ms", "Peak window after (ms)", _PICKING.post_max_s, 500.0),
