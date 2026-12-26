@@ -51,6 +51,13 @@ def test_example_by_hand_with_complex_numbers() -> None:
     np.testing.assert_allclose(fft_radix2(BY_HAND[1::2]), [2, 4], atol=1e-12)
 
 
+def test_a_phasor_is_orthogonal_to_the_probes_of_other_frequencies() -> None:
+    n = np.arange(4)
+    for m in range(4):
+        sums = [dft_bin(np.exp(2j * np.pi * m * n / 4), k) for k in range(4)]
+        np.testing.assert_allclose(sums, 4 * np.eye(4)[m], atol=1e-12)
+
+
 def test_the_inverse_rebuilds_the_samples() -> None:
     n = np.arange(4)
     spectrum = naive_dft(BY_HAND)
@@ -77,10 +84,10 @@ def test_exercise_1_and_4() -> None:
 @pytest.mark.parametrize("phase", [0.0, 0.7, np.pi / 2, 4.0])
 def test_exercise_2_the_length_does_not_depend_on_the_phase(phase: float) -> None:
     t = np.arange(10_000) / 10_000
-    tone = np.cos(2 * np.pi * 3 * t - phase)
+    tone = np.cos(2 * np.pi * 3 * t + phase)
     c = np.mean(tone * np.cos(2 * np.pi * 3 * t))
     s = np.mean(tone * np.sin(2 * np.pi * 3 * t))
-    np.testing.assert_allclose([c, s], [np.cos(phase) / 2, np.sin(phase) / 2], atol=1e-12)
+    np.testing.assert_allclose([c, s], [np.cos(phase) / 2, -np.sin(phase) / 2], atol=1e-12)
     assert np.hypot(c, s) == pytest.approx(0.5)
 
 

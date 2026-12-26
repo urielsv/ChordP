@@ -2,6 +2,14 @@
 
 Subpage of [04. The DFT, the FFT and phasors](README.md). The chapter gives each of these results with a reason or a picture. Here they are again as algebra. You can skip the page and lose nothing that later chapters need.
 
+## Euler's formula with Taylor series
+
+The series of the exponential is $e^x = 1 + x + \frac{x^2}{2!} + \frac{x^3}{3!} + \cdots$. Put $x = i\theta$. The powers of $i$ repeat every four, $1, i, -1, -i$, so the terms without $i$ and the terms with $i$ separate:
+
+$$e^{i\theta} = \left(1 - \frac{\theta^2}{2!} + \frac{\theta^4}{4!} - \cdots\right) + i\left(\theta - \frac{\theta^3}{3!} + \frac{\theta^5}{5!} - \cdots\right).$$
+
+The two parentheses are the series of $\cos\theta$ and $\sin\theta$. Differentiate the first series term by term and you also recover the rule that defined it in the chapter, $z' = i\,z$.
+
 ## Orthogonality of the phasors
 
 A phasor that makes $d$ turns in $N$ samples, with $d$ a whole number, sums to
@@ -43,11 +51,15 @@ The parenthesis is the orthogonality sum, now over $k$. It is 1 when $m = n$ and
 
 ## The radix-2 split
 
-Let $N$ be even. The deep dive in the chapter separates the even and odd positions and arrives at
+Let $N$ be even. Write the even positions as $n = 2r$ and the odd ones as $n = 2r + 1$, with $r$ from 0 to $N/2 - 1$:
 
-$$X[k] = E[k] + e^{-i2\pi k/N}\,O[k],$$
+$$X[k] = \sum_r x[2r]\, e^{-i2\pi k(2r)/N} + \sum_r x[2r+1]\, e^{-i2\pi k(2r+1)/N}.$$
 
-where $E$ and $O$ are the DFTs of the $N/2$ even samples and the $N/2$ odd samples. A DFT of length $N/2$ repeats after $N/2$ bins, so $E[k + N/2] = E[k]$ and $O[k + N/2] = O[k]$. The twiddle factor changes sign:
+The first exponent is $-i2\pi kr/(N/2)$, the probe of a DFT of length $N/2$, so the first sum is $E[k]$, the DFT of the even samples. The second exponent is the same plus $-i2\pi k/N$, which doesn't depend on $r$. It comes out of the sum as the twiddle factor and leaves $O[k]$, the DFT of the odd samples:
+
+$$X[k] = E[k] + e^{-i2\pi k/N}\,O[k].$$
+
+A DFT of length $N/2$ repeats after $N/2$ bins, so $E[k + N/2] = E[k]$ and $O[k + N/2] = O[k]$. The twiddle factor changes sign:
 
 $$e^{-i2\pi (k + N/2)/N} = e^{-i2\pi k/N}\, e^{-i\pi} = -e^{-i2\pi k/N}.$$
 

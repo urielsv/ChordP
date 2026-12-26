@@ -135,6 +135,7 @@ What changed:
 - **Every figure can be made again** with a seeded `uv run python -m debugger.export <name>`, written in the chapter.
 - **Every number is computed.** Tests in `examples/` assert the results of the example by hand and of the exercises.
 - **Show at most about 15 lines of code at a time,** with names that match the symbols of the math. Link to the file for the rest.
+- **Link to files outside `docs/` with their GitHub URL on `main`** (`https://github.com/urielsv/ChordP/blob/main/...`). A relative link to them is a 404 on the docs site.
 
 ## References
 

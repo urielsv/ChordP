@@ -56,7 +56,7 @@ A wave of 0 Hz doesn't oscillate. It is a constant, and a constant is the only t
 
 ### With samples
 
-A computer has samples, not a function, so the integral becomes a sum: multiply sample by sample, add, and divide by the number of samples. You know this as the approximation of an integral by rectangles. Here it is better than an approximation. With 16 samples in the second, the two averages above come out as exactly 0.5 and 0.
+A computer has samples, not a function, so the integral becomes a sum: multiply sample by sample, add, and divide by the number of samples. You know this as the approximation of an integral by rectangles. Here it is better than an approximation: with 16 samples in the second, the two averages above come out as exactly 0.5 and 0. [The math](#why-the-other-waves-vanish) shows why.
 
 With 8 samples, the 5 Hz probe gives 0.5 instead of 0. That is chapter 03 again: at $f_s = 8$ Hz, the samples of a 5 Hz cosine are those of a 3 Hz one. The sum is exact only while signal and probe stay below the Nyquist frequency.
 
@@ -77,13 +77,13 @@ Which waves is it made of? With $f_s = 4$ Hz, the Nyquist frequency is 2 Hz, so 
 
 The sines at 0 Hz and 2 Hz are left out: all their samples are 0.
 
-Read the averages back as waves. The 0 Hz row says that the samples sit around a level of 1. The 1 Hz rows say that there is a 1 Hz wave, with a cosine part and a sine part. The average of a matching pair is only *half* the amplitude, as the integral showed, so both parts have amplitude 2. At 2 Hz there is nothing. So:
+Read the averages back as waves. The 0 Hz probe is 1 at every sample, so its average is already the level around which the samples sit, 1. The 1 Hz rows say that there is a 1 Hz wave, with a cosine part and a sine part. For them the average is only *half* the amplitude, as the integral showed, so both parts have amplitude 2. At 2 Hz there is nothing. So:
 
 $$x[n] = 1 + 2\cos\!\left(2\pi\frac n4\right) + 2\sin\!\left(2\pi\frac n4\right), \qquad n = 0, 1, 2, 3.$$
 
 Put in $n = 0$ and $n = 1$ and you get 3 and 3. The averages hold everything that was in the samples.
 
-The cosine and the sine are two parts of one single wave. The point with coordinates $(1, 1)$ is at distance $\sqrt2$ from the origin, half the amplitude again, so the wave has amplitude $2\sqrt2 \approx 2.83$. It points at 45°, an eighth of a turn. That is the phase: the wave reaches its maximum an eighth of a turn after the first sample.
+The cosine and the sine are two parts of one single wave. The point with coordinates $(1, 1)$ is at distance $\sqrt2$ from the origin, half the amplitude again, so the wave has amplitude $2\sqrt2 \approx 2.83$. It points at 45°, and that is how late the wave is: it reaches its maximum an eighth of a turn after the first sample.
 
 ## The math
 
@@ -101,15 +101,15 @@ $$i\,(a + bi) = -b + ai.$$
 
 The point $(a, b)$ went to $(-b, a)$: the same length, a quarter turn counterclockwise. **Multiplying by $i$ is a quarter turn.** Do it twice and you have half a turn, which is the change of sign that $i^2 = -1$ asks for.
 
-To turn by any other angle we use the exponential, and calculus says why. Let a point move with position $z(\theta) = e^{i\theta}$. Its velocity is
+To turn by any other angle we use the exponential. For a real number $c$, $e^{c\theta}$ is the function that starts at 1 and whose derivative is $c$ times itself. We define $e^{i\theta}$ by the same rule: it is the function $z(\theta)$ with
 
-$$z'(\theta) = i\,e^{i\theta} = i\,z(\theta),$$
+$$z(0) = 1, \qquad z'(\theta) = i\,z(\theta).$$
 
-the position after a quarter turn. So the point always moves at a right angle to the line that joins it to the origin, and never gets closer or farther. That is motion in a circle. It starts at $e^0 = 1$, so the radius is 1, the speed is also 1, and after a "time" $\theta$ it has traveled an arc of length $\theta$, which is an angle of $\theta$ radians. The coordinates of that point are the cosine and the sine:
+Read it as motion, with $z$ the position of a point and $z'$ its velocity. The velocity is the position after a quarter turn. So the point always moves at a right angle to the line that joins it to the origin, and never gets closer or farther: it goes around a circle of radius 1. Its speed is also 1, so after a "time" $\theta$ it has traveled an arc of length $\theta$, which is an angle of $\theta$ radians. Its coordinates are the cosine and the sine:
 
 $$e^{i\theta} = \cos\theta + i\sin\theta.$$
 
-This is **Euler's formula**. We call a point that turns on this circle a **phasor**. Multiply it by a number $a$, and it starts from $a$ and turns on a circle of radius $|a|$. We call that a phasor too. Two facts about phasors do all the work below:
+This is **Euler's formula**. (The [derivations](derivations.md#eulers-formula-with-taylor-series) page checks it with Taylor series.) We call a point that turns on this circle a **phasor**. Multiply it by a number $a$, and it starts from $a$ and turns on a circle of radius $|a|$. We call that a phasor too. Two facts about phasors do all the work below:
 
 - **Multiplying by $e^{i\theta}$ turns a point by the angle $\theta$** and keeps its length, because $e^{i\theta}e^{i\varphi} = e^{i(\theta+\varphi)}$: angles add. A minus sign, $e^{-i\theta}$, turns it clockwise. We call that *backwards*.
 - **A cosine is two phasors that turn in opposite directions,** each of length ½:
@@ -155,7 +155,7 @@ a phasor that makes $m - k$ turns. This is the difference wave of the integral, 
 
 The second case has one exception. If $m - k$ is a multiple of $N$, each step is a full turn and nothing moves. That is aliasing, and it is why $k$ stops at $N - 1$: from there on the DFT repeats itself.
 
-Two different probes, multiplied and summed, give zero. Lists of numbers with that property are called **orthogonal**, the word for perpendicular vectors, whose dot product is also zero. It is the reason that one frequency can be measured without the others getting in the way.
+A phasor of one frequency, times the probe of another, sums to zero. Waves with that property are called **orthogonal**, the word for perpendicular vectors, whose dot product is also zero. It is the reason that one frequency can be measured without the others getting in the way.
 
 ### Reading the result
 
@@ -165,9 +165,9 @@ $$X[m] = \frac{AN}{2}e^{i\varphi}, \qquad X[N-m] = \frac{AN}{2}e^{-i\varphi},$$
 
 and every other output is zero. (This holds for $0 < m < N/2$. At $m = 0$ there is a single, motionless phasor, and $X[0]/N$ is the average level of the signal.)
 
-So the length of $X[m]$ gives the amplitude, and its angle is the phase. In the example, $X[1] = 4 - 4i$ has length $4\sqrt2 = AN/2$, so $A = 2\sqrt2$, and its angle is $\varphi = -45°$. A negative phase is a wave that arrives late, here by an eighth of a turn, as we found by hand.
+So the length of $X[m]$ gives the amplitude, and its angle is the phase. In the example, $X[1] = 4 - 4i$ has length $4\sqrt2 = AN/2$, so $A = 2\sqrt2$, and its angle is $\varphi = -45°$. A negative phase means a late wave, here by an eighth of a turn, as we found by hand.
 
-The next figure shows it on 64 samples of a 3 Hz wave with amplitude 1 and a random phase, wound by probes of 1, 3 and 5 Hz. Look for the panel where the red cross is not at the origin.
+The next figure shows it on one second, 64 samples, of a 3 Hz wave with amplitude 1 and a random phase, wound by probes of 1, 3 and 5 Hz. Look for the panel where the red cross is not at the origin.
 
 ![Three panels with the points of a 3 Hz wave times probes of 1, 3 and 5 Hz. At 1 and 5 Hz the points draw loops around the origin and their center of mass is on it. At 3 Hz they draw one circle whose center is at distance 0.5 from the origin.](../../figures/04-dft-fft-and-phasors/phasor-sum.png)
 
@@ -220,20 +220,11 @@ $$\frac N2\log_2 N.$$
 | 1024 | 1 048 576 | 5 120 | 205× |
 | 65 536 | 4 294 967 296 | 524 288 | 8192× |
 
+The gain grows with $N$, which is why [chapter 06](../06-time-frequency-uncertainty/README.md) can afford a separate DFT for every short piece of a recording.
+
 Any method that gets the DFT this way, with a cost that grows like $N\log N$ and not $N^2$, is a **fast Fourier transform** (FFT). It is written $O(N\log N)$ against $O(N^2)$: the $O$ keeps how the cost grows and forgets constant factors such as ½. This version, which splits in two, is the **radix-2** FFT. An FFT is not another transform or an approximation. It returns the same numbers.
 
-<details markdown="1">
-<summary>Deep dive: the split, starting from the sum (you can skip this)</summary>
-
-Write the even positions as $n = 2r$ and the odd ones as $n = 2r + 1$, with $r$ from 0 to $N/2 - 1$:
-
-$$X[k] = \sum_r x[2r]\, e^{-i2\pi k(2r)/N} + \sum_r x[2r+1]\, e^{-i2\pi k(2r+1)/N}.$$
-
-The first exponent is $-i2\pi kr/(N/2)$, the probe of a DFT of length $N/2$, so the first sum is $E[k]$. The second exponent is the same plus $-i2\pi k/N$, which doesn't depend on $r$. It comes out of the sum as the twiddle factor and leaves $O[k]$ behind.
-
-The [derivations](derivations.md#the-radix-2-split) page continues with the upper half and with the formula for the cost.
-
-</details>
+The [derivations](derivations.md#the-radix-2-split) page gets the split from the sum, and the cost from the code.
 
 ## The code
 
@@ -300,13 +291,13 @@ The red point leaves the origin only at 3 Hz, with length 0.5, and at 7 Hz, with
 
 The winding pictures don't show time. Pull the points apart along a time axis and they become a helix. The debugger draws one for a synthetic guitar chord, with a slider for the probe and a red line for the center of mass.
 
-First, the simple case: an A string's 110 Hz as a single wave of amplitude 1. (The title of the figure calls it a *partial*, the name for each of the pure waves inside a note. A real string has many; [chapter 07](../07-string-physics-and-karplus-strong/README.md) says why.) Compare where the red line is in the two panels.
+The figure shows a single wave of 110 Hz, the pitch of an open A, with two probes. Compare where the red line is.
 
 ![Two helices along a time axis. With a 160 Hz probe the curve coils around the axis and the red center of mass lies on it. With a 110 Hz probe the coil is displaced to one side, and the red line runs parallel to the axis at distance 0.5.](../../figures/04-dft-fft-and-phasors/phasor-helix.png)
 
-At 160 Hz the helix coils around the time axis and the red line lies on the axis. At 110 Hz one of the phasors of the wave has stopped, so the whole coil moves to one side, and the red line with it.
+With the matching probe the whole coil leaves the axis, and the red line with it. Seen from the end of the time axis, each helix is the flat picture again.
 
-Now a C major chord. Its five strings sound at 130.8, 164.8, 196.0, 261.6 and 329.6 Hz. Predict what the readout does as you go from 160 to 165 and then to 170 Hz. Then start the debugger, open <http://127.0.0.1:8050> and move the "Phasor helix" slider:
+Now a C major chord. Its five strings sound at 130.8, 164.8, 196.0, 261.6 and 329.6 Hz. The line of text under the slider gives the distance of the center of mass from the time axis. Predict whether it rises or falls as you go from 160 to 165 and then to 170 Hz. Then start the debugger, open <http://127.0.0.1:8050> and move the slider of the "Phasor helix" panel:
 
 ```bash
 uv run python -m debugger
@@ -315,7 +306,7 @@ uv run python -m debugger
 <details markdown="1">
 <summary>What you should see</summary>
 
-The readout is about 0.0017 at 160 Hz, 0.0154 at 165 Hz and 0.0013 at 170 Hz. It rises about ten times at the E of the chord and falls again. The clip lasts 2 seconds, so its bins are 0.5 Hz apart, and 5 Hz away is already far. The same happens at the other four strings.
+The distance is about 0.0017 at 160 Hz, 0.0154 at 165 Hz and 0.0013 at 170 Hz. It rises about ten times at the E of the chord and falls again. The clip lasts 2 seconds, so its bins are 0.5 Hz apart, and 5 Hz away is already far. The same happens at the other four strings.
 
 The value is not exactly 0 between the notes. Real notes don't make a whole number of turns in the clip, and they fade. Exercise 7 looks at the first reason.
 
@@ -334,16 +325,16 @@ $X[0]/4 = 1$ is the level. $X[1]/4 = -i$ has no real part, so there is no cosine
 
 </details>
 
-**2.** The text says that with two probes the phase no longer matters. Show it with integrals. For the signal $\cos(2\pi\,3t - \varphi)$ over one second, where $\varphi$ is how late the wave is, compute the average $c$ with the probe $\cos(2\pi\,3t)$ and the average $s$ with the probe $\sin(2\pi\,3t)$. How far from the origin is the point $(c, s)$? You can use $\cos a\,\sin b = \tfrac12\sin(a+b) - \tfrac12\sin(a-b)$.
+**2.** The text says that with two probes the phase no longer matters. Show it with integrals. For the signal $\cos(2\pi\,3t + \varphi)$ over one second, compute the average $c$ with the probe $\cos(2\pi\,3t)$ and the average $s$ with the probe $\sin(2\pi\,3t)$. How far from the origin is the point $(c, s)$? You can use $\cos a\,\sin b = \tfrac12\sin(a+b) - \tfrac12\sin(a-b)$.
 
 <details markdown="1">
 <summary>Solution to exercise 2</summary>
 
 Each product gives a wave at the sum, 6 Hz, which averages to 0, and a constant from the difference:
 
-$$c = \tfrac12\cos(-\varphi) = \tfrac12\cos\varphi, \qquad s = -\tfrac12\sin(-\varphi) = \tfrac12\sin\varphi.$$
+$$c = \tfrac12\cos\varphi, \qquad s = -\tfrac12\sin\varphi.$$
 
-The distance is $\sqrt{c^2+s^2} = \tfrac12$ for every $\varphi$, and the point is at the angle $\varphi$. With $\varphi = 0$ you get the left column of the first figure. With $\varphi = \pi/2$ the cosine probe gives 0, and the sine probe finds the wave.
+The distance is $\sqrt{c^2+s^2} = \tfrac12$ for every $\varphi$. With $\varphi = 0$ you get the left column of the first figure. With $\varphi = -\pi/2$ the wave is a quarter turn late: the cosine probe gives 0, and the sine probe finds it. The point is at the angle $-\varphi$, and the minus sign in the DFT turns that into $\varphi$.
 
 </details>
 
@@ -403,7 +394,7 @@ It prints 238 Hz with amplitude 0.5, 300 Hz with 0.35 and 316 Hz with 0.29. Prin
 
 </details>
 
-**6.** Take the samples of the example, $3, 3, -1, -1$, and delay them by one position, moving the last one to the front: $-1, 3, 3, -1$. Compute $X[1]$ and compare it with the old $4 - 4i$. What changed and what did not? Say what a delay does to $X[k]$ in general, and what that means for a program that looks for notes.
+**6.** Take the samples of the example, $3, 3, -1, -1$, and delay them by one position, moving the last one to the front: $-1, 3, 3, -1$. Compute $X[1]$ and compare it with the old $4 - 4i$. What changed and what did not? Say what such a delay does to $X[k]$ in general, and what that means for a program that looks for notes.
 
 <details markdown="1">
 <summary>Solution to exercise 6</summary>
@@ -412,7 +403,7 @@ $X[1] = -1 - 3i - 3 - i = -4 - 4i$. The length is still $4\sqrt2$. The angle wen
 
 In general, each sample now meets the probe one step later, when the probe has turned by another $2\pi k/N$. That extra turn is the same for all the samples, so it multiplies the whole sum: the new $X[k]$ is $e^{-i2\pi k/N}$ times the old one. This is the reasoning that gave the twiddle factor.
 
-A delay changes angles and never lengths. The lengths say which notes sound, and the angles hold when. A program that looks for notes can use the lengths and not care about the exact instant at which the recording started.
+For a delay that moves the end to the front, or for waves that make whole turns, only the angles change and never the lengths. The lengths say which notes sound, and the angles hold when. A program that looks for notes can use the lengths and not care about the exact instant at which the recording started.
 
 </details>
 
@@ -443,17 +434,17 @@ The argument for the zeros needs the products to go around the circle a whole nu
 Choices, with their alternatives:
 
 - **Recursive radix-2, not iterative.** The recursion follows the derivation line by line. The iterative form first reorders the samples and then combines them in place. It avoids creating new arrays at each level, but it hides the idea.
-- **Only powers of two, with an error otherwise.** `fft_radix2` raises `ValueError` for other lengths. Adding zeros in silence would compute the spectrum at other frequencies. `naive_dft` takes any length, and so does `numpy.fft`: it splits by other factors than 2, and uses Bluestein's algorithm for large primes (see the references).
+- **Only powers of two, with an error otherwise.** `fft_radix2` raises `ValueError` for other lengths. Padding with zeros without saying so would compute the spectrum at other frequencies. `naive_dft` takes any length, and so does `numpy.fft`: it splits by other factors than 2, and uses Bluestein's algorithm for large primes (see the references).
 - **numpy's sign and scale.** A minus sign in the exponent and no $1/N$, so that results compare without conversion.
 
 What we measured, with `naive_dft`, `fft_radix2` and `numpy.fft.fft` on random signals (the times depend on the machine):
 
 - **Counting multiplications is not timing.** The recursive version does far fewer of them, but it is Python code that calls itself $2N - 1$ times. It overtakes the matrix only between $N = 64$ and $N = 256$, and `numpy.fft`, which is compiled, was faster than both at every size we tried, from 2 to 4096.
-- **The FFT is also more accurate.** Each output goes through $\log_2 N$ additions and not $N$, so there is less rounding error. At $N = 1024$ the typical difference from numpy was about $10^{-14}$ for `fft_radix2` and $4\cdot10^{-12}$ for the matrix.
+- **The FFT is also more accurate.** Each output goes through $\log_2 N$ additions and not $N$, so there is less rounding error. At $N = 1024$ the RMS difference from numpy (the square root of the average squared difference) was about $10^{-14}$ for `fft_radix2` and $4\cdot10^{-12}$ for the matrix.
 
-**The helix panel.** The math is `helix` in [`debugger/analysis.py`](../../../debugger/analysis.py). It draws at most 4000 points (`MAX_HELIX_POINTS`) and at least 16 per turn of the probe (`MIN_POINTS_PER_TURN`), so for a fast probe you see only the beginning of the clip. The center of mass always uses every sample. The [feature flag](../00-how-to-use-this-repo/README.md#the-debugger-and-its-feature-flags) `show-helix=off` hides the panel.
+**The helix panel.** The math is `helix` in [`debugger/analysis.py`](https://github.com/urielsv/ChordP/blob/main/debugger/analysis.py). It draws at most 4000 points (`MAX_HELIX_POINTS`) and at least 16 per turn of the probe (`MIN_POINTS_PER_TURN`), so for a fast probe you see only the beginning of the clip. The center of mass always uses every sample. The [feature flag](../00-how-to-use-this-repo/README.md#the-debugger-and-its-feature-flags) `show-helix=off` hides the panel.
 
-**Figures.** They are built in [`debugger/figures/dft.py`](../../../debugger/figures/dft.py), and these commands write them to `docs/figures/04-dft-fft-and-phasors/`:
+**Figures.** They are built in [`debugger/figures/dft.py`](https://github.com/urielsv/ChordP/blob/main/debugger/figures/dft.py), and these commands write them to `docs/figures/04-dft-fft-and-phasors/`:
 
 ```bash
 uv run python -m debugger.export wave-product

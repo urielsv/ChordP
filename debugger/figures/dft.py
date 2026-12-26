@@ -349,7 +349,7 @@ def helix_figure(y: RealArray, sr: int, f: float) -> go.Figure:
     fig = go.Figure(traces)
     fig.update_layout(
         template="plotly_white",
-        title=f"f = {f:g} Hz, |center of mass| = {magnitude:.4f}{excerpt}",
+        title=f"probe {f:g} Hz: center of mass at {magnitude:.4f} from the axis{excerpt}",
         scene=HELIX_SCENE,
         legend={"y": -0.05},
         margin={"l": 0, "r": 0, "t": 40, "b": 0},
@@ -362,15 +362,15 @@ def _doc_title(f: float, magnitude: float) -> str:
     """What to look for in one panel of the doc figure."""
     if f == HELIX_DOC_TONE:
         verdict = (
-            f"{f:g} Hz ({HELIX_DOC_NOTE}): matches the partial,"
+            f"{f:g} Hz ({HELIX_DOC_NOTE}): the frequency of the tone,"
             "<br>so the center of mass leaves the axis"
         )
     else:
         verdict = (
-            f"{f:g} Hz: between partials (the clip has only {HELIX_DOC_TONE:g} Hz),"
+            f"{f:g} Hz: not in the clip, which has only {HELIX_DOC_TONE:g} Hz,"
             "<br>so the center of mass stays on the axis"
         )
-    return f"{verdict}<br>|X(f)|/N = {magnitude:.3f}"
+    return f"{verdict}<br>distance from the axis: {magnitude:.3f}"
 
 
 def phasor_helix(seed: int) -> go.Figure:
