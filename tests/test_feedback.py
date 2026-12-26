@@ -2,23 +2,27 @@
 
 import json
 import multiprocessing
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
 
-from debugger.feedback import MAX_TEXT, git_commit, save_note
+from debugger.feedback import MAX_TEXT, MAX_URL, git_commit, save_note
+
+PANELS = ("general", "clip")
 
 
-def _save(inbox: Path, text: str = "the peak is off", kind: str = "bug") -> dict[str, str]:
+def _save(
+    inbox: Path,
+    text: str = "the peak is off",
+    kind: str = "bug",
+    panel: str = "clip",
+    url: str = "http://127.0.0.1:8050/?seed=3",
+) -> dict[str, str]:
     return save_note(
-        inbox,
-        text=text,
-        kind=kind,
-        panel="clip",
-        url="http://127.0.0.1:8050/?seed=3",
-        commit="abc123",
+        inbox, text=text, kind=kind, panel=panel, panels=PANELS, url=url, commit="abc123"
     )
 
 
@@ -62,6 +66,17 @@ def test_an_unknown_kind_and_an_oversized_text_are_refused(tmp_path: Path) -> No
     assert not inbox.exists()
 
 
+def test_a_panel_that_is_not_an_id_and_an_oversized_url_are_refused(tmp_path: Path) -> None:
+    inbox = tmp_path / "inbox.jsonl"
+    bad_panels: list[object] = ["x" * 100, "a b", "`rm`", "", None, {"x": 1}]
+    for panel in bad_panels:
+        with pytest.raises(ValueError, match="panel"):
+            _save(inbox, panel=panel)  # pyright: ignore[reportArgumentType]
+    with pytest.raises(ValueError, match="URL"):
+        _save(inbox, url="http://127.0.0.1:8050/?chord=" + "1" * MAX_URL)
+    assert not inbox.exists()
+
+
 def test_hostile_text_stays_on_one_line_and_comes_back_unchanged(tmp_path: Path) -> None:
     inbox = tmp_path / "inbox.jsonl"
     text = 'a\nb\r\n{"id": "fake"}\u2028 $(rm -rf ~) `x` \ud800 ñ'
@@ -92,7 +107,11 @@ def test_submissions_at_once_do_not_corrupt_the_inbox(tmp_path: Path) -> None:
 
 
 def test_the_commit_is_that_of_the_checkout(tmp_path: Path) -> None:
-    commit = git_commit(Path(__file__).parent)
-    assert len(commit) == 40
-    assert int(commit, 16) >= 0
-    assert git_commit(tmp_path) == "unknown"
+    repo, elsewhere = tmp_path / "repo", tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com"]
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "--no-verify", "-m", "x"], check=True)
+    head = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
+    assert git_commit(repo) == head.stdout.strip()
+    assert git_commit(elsewhere) == "unknown"

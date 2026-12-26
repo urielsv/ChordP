@@ -13,6 +13,7 @@ from typing import Any
 
 from dash import Dash, Input, Output, State, ctx, dcc, html, no_update
 from dash.exceptions import PreventUpdate
+from flask import Flask, request
 
 from chordp.dsp.stft import RealArray
 from chordp.dsp.windows import WINDOW_NAMES
@@ -52,6 +53,8 @@ from debugger.settings import (
 from debugger.sync import time_range_patch
 
 DOCS_URL = "http://127.0.0.1:8000"  # where the docs site is served
+LOCAL_NAMES = ("127.0.0.1", "localhost")
+MAX_REQUEST_BYTES = 1 << 20  # the largest real request, a full note, is under 0.1 MiB
 
 STRING_NAMES = ("E2", "A2", "D3", "G3", "B3", "E4")  # lowest string first
 
@@ -293,6 +296,30 @@ CSS = """
 """
 
 
+def _only_this_machine(server: Flask) -> None:
+    """Refuse requests under another host name, and oversized ones.
+
+    Listening on 127.0.0.1 does not stop a web page whose domain name is rebound to 127.0.0.1:
+    the browser then treats the debugger as that page's own server. Such a request still carries
+    the page's name in `Host`.
+    """
+    # For a body that does not declare its length; `check` answers the others.
+    server.config["MAX_CONTENT_LENGTH"] = MAX_REQUEST_BYTES
+
+    @server.before_request
+    def check() -> tuple[str, int] | None:  # pyright: ignore[reportUnusedFunction]
+        # Return the refusal: with dev tools on, Dash turns a raised one (`abort`) into a 500.
+        port = request.environ["SERVER_PORT"]
+        allowed = [f"{name}:{port}" for name in LOCAL_NAMES]
+        if port == "80":  # browsers leave the default port out
+            allowed += LOCAL_NAMES
+        if request.host not in allowed:
+            return "Forbidden", 403
+        if (request.content_length or 0) > MAX_REQUEST_BYTES:
+            return "Request too large", 413
+        return None
+
+
 def build_app(
     registry: Registry,
     settings: Settings | None = None,
@@ -305,11 +332,12 @@ def build_app(
     """
     app = Dash(__name__, title="ChordP debugger")
     app.index_string = app.index_string.replace("{%css%}", "{%css%}<style>" + CSS + "</style>")
+    _only_this_machine(app.server)
     panels = collect_panels()
     flags = declared_flags(panels, registry)
     flag_ids = [f.component_id for f in flags]
     app.layout = build_layout(settings or Settings(), panels, registry, docs_url)
-    register_feedback(app, inbox)
+    register_feedback(app, inbox, panels)
 
     @app.callback(
         *[Output(i, "value") for i in (*CONTROL_IDS, *flag_ids)],

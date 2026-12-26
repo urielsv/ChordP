@@ -1,6 +1,7 @@
 """The local stack: a supervisor over real processes, and the one command itself."""
 
 import os
+import shutil
 import signal
 import socket
 import subprocess
@@ -13,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from debugger.stack import Service, next_delay, services, supervise
+from debugger.stack import Service, next_delay, services, supervise, taken_port
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -119,6 +120,39 @@ def test_a_restart_first_ends_what_the_dead_server_left_behind(tmp_path: Path) -
     _wait_for(lambda: not any(map(_alive, _pids(pids))), 5)
 
 
+def test_the_debugger_is_retried_soon_so_a_fixed_typo_comes_back_fast() -> None:
+    debugger, docs = services(port=8068, docs_port=8069)
+    delays: list[float] = []
+    for _ in range(6):
+        previous = delays[-1] if delays else None
+        delays.append(next_delay(previous, ran_for=0.1, cap=debugger.max_delay))
+    assert delays == [1.0, 2.0, 4.0, 5.0, 5.0, 5.0]
+    assert docs.max_delay == 30.0
+
+
+@pytest.mark.parametrize("address", ["127.0.0.1", "0.0.0.0"])
+def test_a_port_someone_listens_on_is_seen_as_taken(address: str) -> None:
+    free = _free_port()
+    with socket.socket() as other:
+        other.bind((address, 0))
+        other.listen()
+        port = other.getsockname()[1]
+        assert taken_port([free, port]) == port
+    assert taken_port([free]) is None
+
+
+def test_the_command_exits_at_once_when_a_port_is_taken() -> None:
+    with socket.socket() as other:
+        other.bind(("127.0.0.1", 0))
+        other.listen()
+        port = other.getsockname()[1]
+        command = [sys.executable, "-m", "debugger.stack", "--port", str(port)]
+        command += ["--docs-port", str(_free_port())]
+        done = subprocess.run(command, cwd=REPO, capture_output=True, text=True, timeout=30)
+    assert done.returncode != 0
+    assert f"port {port} is already in use" in done.stderr
+
+
 def test_the_stack_is_the_debugger_with_hot_reload_and_the_docs_on_localhost() -> None:
     debugger, docs = services(port=8065, docs_port=8066)
     assert debugger.url == "http://127.0.0.1:8065"
@@ -136,6 +170,13 @@ def _answers(url: str) -> bool:
         return False
 
 
+def _listeners(port: int) -> set[str]:
+    out = subprocess.run(
+        ["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-Fn"], capture_output=True, text=True
+    ).stdout
+    return {line[1:] for line in out.splitlines() if line.startswith("n")}
+
+
 def _processes_with(text: str) -> list[int]:
     out = subprocess.run(
         ["ps", "-A", "-ww", "-o", "pid=,command="], capture_output=True, text=True, check=True
@@ -143,7 +184,12 @@ def _processes_with(text: str) -> list[int]:
     return [int(line.split()[0]) for line in out.splitlines() if text in line]
 
 
-def test_one_command_serves_both_and_ctrl_c_stops_both(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "number", [signal.SIGINT, signal.SIGTERM, signal.SIGHUP], ids=lambda n: n.name
+)
+def test_one_command_serves_both_and_a_signal_stops_both(
+    tmp_path: Path, number: signal.Signals
+) -> None:
     port, docs_port = _free_port(), _free_port()
     out = tmp_path / "out"
     command = [sys.executable, "-m", "debugger.stack", "--port", str(port)]
@@ -151,15 +197,22 @@ def test_one_command_serves_both_and_ctrl_c_stops_both(tmp_path: Path) -> None:
     with out.open("w") as log:
         stack = subprocess.Popen(command, cwd=REPO, stdout=log, stderr=log, start_new_session=True)
     urls = [f"http://127.0.0.1:{port}", f"http://127.0.0.1:{docs_port}"]
+    markers = (f"--port {port}", f"127.0.0.1:{docs_port}")
     try:
         _wait_for(lambda: all(map(_answers, urls)))
         assert all(url in out.read_text() for url in urls)
-        stack.send_signal(signal.SIGINT)
+        if shutil.which("lsof"):
+            assert _listeners(port) == {f"127.0.0.1:{port}"}
+            assert _listeners(docs_port) == {f"127.0.0.1:{docs_port}"}
+        stack.send_signal(number)
         assert stack.wait(30) == 0
     finally:
         if stack.poll() is None:
             stack.send_signal(signal.SIGTERM)
             stack.wait(30)
-    _wait_for(lambda: not any(map(_answers, urls)), 5)
-    for marker in (f"--port {port}", f"127.0.0.1:{docs_port}"):
-        assert _processes_with(marker) == [], out.read_text()
+        time.sleep(0.5)
+        left = [pid for marker in markers for pid in _processes_with(marker)]
+        for pid in left:  # do not leave servers running when the test fails
+            os.kill(pid, signal.SIGKILL)
+    assert left == [], out.read_text()
+    assert not any(map(_answers, urls))

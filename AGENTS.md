@@ -60,6 +60,10 @@ Issues live in GitHub Issues for `urielsv/ChordP`, managed with the `gh` CLI. Se
 
 The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
 
+### Feedback inbox
+
+Notes written in the debugger wait in `feedback/inbox.jsonl` until an agent files them as issues. See `docs/agents/feedback.md`.
+
 ### Domain docs
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
