@@ -136,6 +136,27 @@ With `center=True`, `n_fft // 2` zeros are added on each side so that frame `m` 
 A longer **Frame** resolves frequencies more finely and times more coarsely, and the reverse. The product of the two resolutions cannot be made small by any choice of `n_fft`.
 _Avoid_: uncertainty principle (that name is for the continuous-time bound)
 
+**Onset**:
+The moment a sound starts. The true onset of a **Strum** is the onset of its first note, and the detector aims for one onset per **Strum**.
+_Avoid_: attack (the whole rise, not its start), transient
+
+**Onset strength**:
+A **Stage** that turns a magnitude spectrogram into one number per **Frame**, large where something starts.
+_Avoid_: onset envelope, novelty function, detection function
+
+**Spectral flux**:
+Our **Onset strength**: the mean over bins of how much the log magnitude rose since the **Frame** `lag` **Hops** back, with falls counted as zero (half-wave rectified).
+
+**Onset picking**:
+A **Stage** that turns an **Onset strength** curve into the **Frames** of the onsets: local peaks above the **Adaptive threshold**, at least a wait apart.
+_Avoid_: peak picking (alone)
+
+**Adaptive threshold**:
+The local mean of the **Onset strength**, scaled to [0, 1], plus a constant `delta`. A peak must rise above it to count, so a loud passage needs a bigger peak than a quiet one.
+
+**Frame time**:
+The time given to a value computed from a **Frame**. For the **Spectral flux** it is the first sample that frame `m` holds and frame `m - lag` does not; librosa gives the last one, `lag` **Hops** later.
+
 ## Strings and synthesis
 
 **Partial**:
@@ -192,10 +213,10 @@ _Avoid_: test bench, benchmark
 Anything that takes the audio of one **Strum** and returns the frequencies, in Hz, of the pitches it hears.
 
 **Recall**:
-The fraction of the true pitches of a **Strum** that an **Estimator** reported.
+The fraction of the true pitches of a **Strum** that an **Estimator** reported. For **Onsets**, the fraction of true onsets matched within ±50 ms.
 
 **Precision**:
-The fraction of the pitches an **Estimator** reported that are true.
+The fraction of the pitches an **Estimator** reported that are true. For **Onsets**, the fraction of reported onsets that match a true one.
 
 **Octave error**:
 A wrong estimated pitch with the pitch class of a true one, in another octave.
