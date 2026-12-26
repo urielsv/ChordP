@@ -181,7 +181,8 @@ def dft_by_hand(seed: int) -> go.Figure:
         subplot_titles=[f"k = {k}" for k in range(size)],
         horizontal_spacing=0.04,
     )
-    for col, k in enumerate(range(size), start=1):
+    for k in range(size):
+        col = k + 1
         points = np.array(BY_HAND) * np.exp(-2j * np.pi * k * n / size)
         center = points.mean()
         at: dict[tuple[float, float], list[str]] = {}
