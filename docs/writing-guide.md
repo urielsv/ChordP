@@ -32,7 +32,7 @@ After this chapter you can: 3 to 5 things, each one checkable ("compute a DFT of
 Words and at least one picture. No formulas.
 
 ## An example by hand
-The smallest case that shows the idea, with real numbers and every step written out.
+The smallest case that shows the idea, with real numbers.
 
 ## The math
 The same example again, now with symbols, then the general case.
@@ -63,9 +63,9 @@ References, by level.
 A few of these need more detail:
 
 - **An example by hand.** The reader can redo it with paper and a calculator. Use few samples and easy numbers: 4 samples, 8 Hz, 0.8 of a turn.
-- **The math.** Say what a symbol means in words, with its unit, before the first formula that uses it. Name what changed from each line to the next ("split the sum into even and odd $n$"). Words such as *clearly*, *simply* or *it follows that* mark a missing step: write the step.
+- **The math.** Say what a symbol means in words, with its unit, before the first formula that uses it. Comment a step when it uses a new idea or when its reason is not visible ("split the sum into even and odd $n$, because each half is a DFT again"). Leave routine algebra to the reader. Words such as *clearly* or *it follows that* often hide a step that needs its reason.
 - **Deep dives.** A proof or detour that the rest of the chapter does not need goes in a block that can be skipped. State its result outside the block. A long one goes on a subpage.
-- **Exercises.** Start with one that repeats the example with other numbers. End with one that needs a new thought. Include at least one to solve in Python. The chapter alone is enough to solve all of them. A solution shows the steps and says how to check the result.
+- **Exercises.** Start with one that repeats the example with other numbers. End with one that needs a new thought. Include at least one to solve in Python. The chapter alone is enough to solve all of them. A solution shows the reasoning and says how to check the result.
 - **In this project.** Our reasons, measurements and limits are worth keeping in full, but only a reader who already understands the topic can use them. That is why they come after the exercises.
 
 Hidden solutions and deep dives use this block. It needs `markdown="1"` (without it the docs site shows raw text), and the blank lines around the content (without them GitHub does):
@@ -83,13 +83,14 @@ For a deep dive the summary is `Deep dive: why the sum is zero (you can skip thi
 
 ## The voice
 
-Write as a patient friend who knows the subject: warm, plain and exact.
+Write for a capable adult who has passed Calculus 1 and 2 and is new to signal processing. Be warm, plain and exact.
 
+- **Spend words where the difficulty is:** a new idea, the meaning of a symbol, why a step is worth taking. Leave out what the reader does in their head: arithmetic, fractions, routine algebra. "1.6 turns is one full turn and 0.6 of the next" is too obvious to write.
 - **Address the reader as "you".** Use the present tense and the active voice.
 - **Give each paragraph one idea,** and start it with that idea.
 - **Go from the concrete to the general.** A number, a sound or a picture comes before the definition it leads to.
 - **Define a term once, in bold, in the sentence that first uses it.** Then use that same word every time, as [`GLOSSARY.md`](glossary.md) has it, and add it there if it is new.
-- **Explain what a result means** in the sentence after it. A formula or a figure does not explain itself.
+- **Say what a result means** for the sound or the guitar, when the formula or the figure does not show it.
 - **Use one analogy per idea,** and say where it stops being true.
 - **Ask questions rarely.** The opening question and the exercises are enough. Elsewhere, make the statement.
 - **Leave out praise and suspense** ("powerful", "magic", "surprisingly"). If something is surprising, the numbers show it.
@@ -111,44 +112,22 @@ From the math of [chapter 03](learn/03-sampling-and-aliasing/README.md), on why 
 >
 > because $2\pi k n$ is a multiple of $2\pi$ for integer $n$. So $f$, $f \pm f_s$, $f \pm 2 f_s$, ... give identical samples.
 
-**After.** The first four paragraphs belong to "An example by hand", the rest to "The math":
+**After.** The first paragraph belongs to "An example by hand", the rest to "The math":
 
-> Take a tone of 8 Hz and measure it 10 times per second. The tone makes 8 turns in one second, so between one sample and the next it makes $8/10 = 0.8$ of a turn.
+> Sample an 8 Hz tone 10 times per second. Between two samples it advances 0.8 of a turn. But a sample only records where in the turn the sine is, and 0.8 forwards lands in the same place as 0.2 backwards. So a tone that turns backwards at 2 Hz, written $-2$ Hz, gives exactly the same samples, and nothing in them can tell you which of the two was played. The figure labels it by its speed, 2 Hz; the minus sign turns that sine upside down.
 >
-> A sine only depends on where in the turn you are, not on how many turns came before. Going 0.8 of a turn forwards ends at the same place as going 0.2 of a turn backwards. At 10 samples per second, 0.2 of a turn per sample is 2 turns per second. So a tone that turns backwards at 2 Hz, which we write as $-2$ Hz, should give the same samples. Check the first four:
+> Nothing here depends on 8 and 10. A tone of frequency $f$, sampled $f_s$ times per second, advances $f/f_s$ of a turn per sample, so sample number $n$ is $x[n] = \sin(2\pi n f/f_s)$. Raise the frequency by $f_s$ and the tone makes one extra full turn between samples:
 >
-> | Sample number | 0 | 1 | 2 | 3 |
-> |---|---|---|---|---|
-> | Turns made at 8 Hz | 0 | 0.8 | 1.6 | 2.4 |
-> | Place in the turn | 0 | 0.8 | 0.6 | 0.4 |
-> | Turns made at $-2$ Hz | 0 | $-0.2$ | $-0.4$ | $-0.6$ |
-> | Place in the turn | 0 | 0.8 | 0.6 | 0.4 |
-> | Sine of that place | 0 | $-0.951$ | $-0.588$ | 0.588 |
+> $$\sin\!\left(2\pi n\,\frac{f + f_s}{f_s}\right) = \sin\!\left(2\pi n\,\frac{f}{f_s} + 2\pi n\right) = x[n].$$
 >
-> For the place in the turn, drop the whole turns: 1.6 turns is one full turn and 0.6 of the next, and $-0.2$ is 0.8 of the turn that started at $-1$.
->
-> Both tones are at the same place at every sample, so the samples are equal. The minus sign only says that the turning goes backwards, which draws the 2 Hz sine upside down. Its speed alone is 2 Hz, and that is what the figure of this chapter shows. With only the samples in hand, nobody can tell which tone was played.
->
-> Now the same thing for any tone. Call its frequency $f$, in turns per second (Hz), and call the sample rate $f_s$, in samples per second. Between two samples the tone makes $f/f_s$ of a turn, which was $8/10$ above. After $n$ samples it has made $n f/f_s$ turns. One turn is $2\pi$ radians, so sample number $n$, written $x[n]$, is
->
-> $$x[n] = \sin\!\left(2\pi\, n \frac{f}{f_s}\right).$$
->
-> Raise the frequency by exactly one sample rate, from $f$ to $f + f_s$. The new fraction is $(f + f_s)/f_s = f/f_s + 1$, one more turn per sample. Put it in the formula and multiply out:
->
-> $$\sin\!\left(2\pi\, n \left(\frac{f}{f_s} + 1\right)\right) = \sin\!\left(2\pi\, n \frac{f}{f_s} + 2\pi n\right) = \sin\!\left(2\pi\, n \frac{f}{f_s}\right) = x[n].$$
->
-> The term $2\pi n$ disappears because $n$ is a whole number, so it stands for $n$ complete turns, and the sine is back where it was. The same step works again for another $f_s$, up or down. So $f$, $f \pm f_s$, $f \pm 2f_s$ and so on all give the same samples. In the example, $8 - 10 = -2$: the two tones of the table.
->
-> We left out the amplitude and the starting phase to keep the lines short. The amplitude multiplies every line and the phase is added inside every sine, so neither changes the reasoning.
+> This works only because $n$ is a whole number. Between the samples the two tones are very different; we just never look there. So $f$, $f \pm f_s$, $f \pm 2f_s$ and so on all share the same samples, and $8 - 10 = -2$ is our pair.
 
 What changed:
 
-- The numbers come first, and the reader has seen the result before the algebra proves it.
-- Each symbol has a meaning, a unit and the value it had in the example.
-- The step that the short version leaves to the reader, $(f + f_s)/f_s = f/f_s + 1$, is written out.
-- It ends by returning to the example, and says what was left out.
-
-It is much longer. That is the right price in the teaching part of a chapter.
+- The numbers come first, so the reader knows the result before the algebra proves it.
+- The words go to the two ideas: a sample records only the place in the turn, and the extra turn is invisible because $n$ is a whole number.
+- Each symbol arrives with its meaning, inside a sentence.
+- The algebra is one line. Its comment says what the line means, not how to do it.
 
 ## Figures, code and numbers
 
@@ -202,19 +181,20 @@ A cold reader reviews the chapter as the reader in the table above. They are not
 A cold reader usually knows the subject already, so gaps are easy to fill without noticing. The method guards against that:
 
 - [ ] **Read in order,** once, without looking ahead.
-- [ ] **For every term, symbol and step, find where it was taught:** the table, an earlier chapter or an earlier line. If you cannot point to it, mark it, even if you know what it means.
+- [ ] **For every term, symbol and step, find where it was taught:** the table, an earlier chapter or an earlier line. If you cannot point to it, mark it, even if you know what it means. Routine algebra needs no source.
+- [ ] **Mark what is too obvious:** explanations of what the table says the reader already knows.
 - [ ] **Redo the example by hand** on paper, and compare every number.
 - [ ] **Write down your prediction** in "Try it" before you run it.
 - [ ] **Solve every exercise before opening its solution,** using only what the book has taught. Note the ones that needed something else.
 - [ ] **Answer "After this chapter you can"** item by item, without looking back.
 - [ ] **Follow each reference** and check that it is what the text says.
 
-Report in a comment on the PR, and name the model or person that wrote it. List each place where you got lost:
+Report in a comment on the PR, and name the model or person that wrote it. List each place you marked:
 
-| Where | Quote | What was missing | Lost or slowed |
+| Where | Quote | What was missing | Lost, slowed or too obvious |
 |---|---|---|---|
 | The math, 2nd paragraph | "by orthogonality" | The word was never explained | Lost |
 
-*Lost* means that you could not go on without knowledge from outside the book. *Slowed* means that you had to read it again. Then list each exercise as solved, solved with outside knowledge, or not solved.
+*Lost* means that you could not go on without knowledge from outside the book. *Slowed* means that you had to read it again. *Too obvious* means that it can go. Then list each exercise as solved, solved with outside knowledge, or not solved.
 
-The chapter passes when nothing is marked *lost* and every exercise is solved with the book alone. The writer fixes the *slowed* places or says why they stay. After the fixes, the cold reader checks the marked places again.
+The chapter passes when nothing is marked *lost* and every exercise is solved with the book alone. The writer cuts what is *too obvious*, and fixes the *slowed* places or says why they stay. After the fixes, the cold reader checks the marked places again.
