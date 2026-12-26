@@ -7,7 +7,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from chordp.dsp.istft import Istft, istft
+from chordp.dsp.istft import Istft, istft, noise_gain
 from chordp.dsp.stft import StftConfig, stft
 from chordp.dsp.windows import WINDOW_NAMES, WindowName
 from reference.librosa_istft import librosa_istft
@@ -103,15 +103,21 @@ def test_silence_gives_silence_without_warnings() -> None:
     np.testing.assert_array_equal(out, np.zeros(500))
 
 
+# Without center padding Hann and Blackman lose sample 0, so there is nothing to compare there.
+WINDOWS_AND_CENTER = [
+    (window, center)
+    for window in WINDOW_NAMES
+    for center in (True, False)
+    if center or window in ("rectangular", "hamming")
+]
+
+
 @pytest.mark.parametrize("oracle", ORACLES)
-@pytest.mark.parametrize("center", [True, False])
-@pytest.mark.parametrize("window", WINDOW_NAMES)
+@pytest.mark.parametrize(("window", "center"), WINDOWS_AND_CENTER)
 @pytest.mark.parametrize(("n_fft", "hop"), [(2048, 512), (512, 128), (1000, 250), (999, 333)])
 def test_ab_against_oracle_on_a_modified_spectrogram(
     oracle: str, center: bool, window: WindowName, n_fft: int, hop: int
 ) -> None:
-    if not center and window in ("hann", "blackman"):
-        pytest.skip("not invertible at sample 0")
     config = StftConfig(n_fft=n_fft, hop_length=hop, window=window, center=center)
     y = _noise(7, 8000)
     spec = stft(y, SR, config)
@@ -121,6 +127,38 @@ def test_ab_against_oracle_on_a_modified_spectrogram(
     ours = istft(spec, SR, config, length)
     theirs = ORACLES[oracle](spec, SR, config, length)
     np.testing.assert_allclose(ours, theirs, atol=AB_ATOL)
+
+
+@pytest.mark.parametrize("window", ["hann", "blackman"])
+def test_a_nearly_singular_setting_is_still_inverted(window: WindowName) -> None:
+    """At hop = n_fft - 1 one sample per frame sits only under w[1], the smallest real value."""
+    config = StftConfig(n_fft=8192, hop_length=8191, window=window)
+    y = _noise(11, 20_000)
+    out = istft(stft(y, SR, config), SR, config, 16_382)  # what the three frames cover
+    np.testing.assert_allclose(out, y[:16_382], atol=1e-6)
+
+
+@pytest.mark.parametrize(
+    ("hop", "gain"), [(512, 0.816), (1024, 1.414), (1536, 4.83), (1792, 18.58), (2000, 522)]
+)
+def test_noise_gain_of_a_hann_frame_of_2048(hop: int, gain: float) -> None:
+    assert noise_gain(StftConfig(n_fft=2048, hop_length=hop)) == pytest.approx(gain, rel=1e-3)
+
+
+def test_noise_gain_is_infinite_where_nothing_can_be_inverted() -> None:
+    assert noise_gain(StftConfig(n_fft=64, hop_length=64)) == np.inf
+    assert noise_gain(StftConfig(n_fft=64, hop_length=65, window="rectangular")) == np.inf
+
+
+def test_noise_gain_is_what_noise_in_the_frames_gets() -> None:
+    """Noise added to every frame comes out `gain` times as large at the worst sample."""
+    config = StftConfig(n_fft=256, hop_length=224)
+    rng = np.random.default_rng(12)
+    frames = 400
+    noise = np.stack([np.fft.rfft(rng.standard_normal(256)) for _ in range(frames)], axis=1)
+    out = istft(noise, SR, config)
+    rms_at_position = np.sqrt(np.mean(out[: 224 * (frames - 2)].reshape(-1, 224) ** 2, axis=0))
+    assert rms_at_position.max() == pytest.approx(noise_gain(config), rel=0.1)
 
 
 def test_it_is_the_least_squares_inverse() -> None:

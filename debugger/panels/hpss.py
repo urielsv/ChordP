@@ -7,6 +7,7 @@ import numpy as np
 from dash import dcc, html
 
 from chordp.dsp.hpss import HpssConfig, HpssParts
+from chordp.dsp.istft import noise_gain
 from chordp.dsp.stft import ComplexArray, RealArray, StftConfig
 from debugger.analysis import wav_data_uri
 from debugger.composition.stft import OUR_STFT
@@ -20,6 +21,8 @@ from debugger.settings import SAMPLE_RATE, Settings, to_stft_config
 HPSS_GRAPH_ID = "hpss-graph"
 HPSS_AB_GRAPH_ID = "hpss-ab-view"
 PART_NAMES = ("harmonic", "percussive")
+# Above this `noise_gain` the panel warns. A hop of n_fft // 2 with Hann has 1.4.
+LOUD_NOISE_GAIN = 10.0
 
 _DEFAULT = HpssConfig()
 # The order of the arguments of `HpssConfig`.
@@ -49,15 +52,13 @@ HPSS_OPTIONS = (
 
 def _config(values: Sequence[int | float | None]) -> HpssConfig:
     """`values` in the order of `HPSS_OPTIONS`; None (a blank box) means the default."""
-    default = (
-        _DEFAULT.kernel_harmonic,
-        _DEFAULT.kernel_percussive,
-        _DEFAULT.power,
-        _DEFAULT.margin,
+    kh, kp, power, margin = (
+        flag.default if value is None else value
+        for flag, value in zip(HPSS_OPTIONS, values, strict=True)
     )
-    kh, kp, power, margin = (d if v is None else v for v, d in zip(values, default, strict=True))
-    # `NumberFlag` already gives ints for the kernels and floats for the rest.
-    return HpssConfig(int(kh), int(kp), float(power), float(margin))
+    # `NumberFlag` already gives ints for the kernels and floats for the rest; none has a blank
+    # default, so `or 0` never applies and only tells the type checker so.
+    return HpssConfig(int(kh or 0), int(kp or 0), float(power or 0), float(margin or 0))
 
 
 def _players(audio: Sequence[RealArray]) -> tuple[list[str], str]:
@@ -84,6 +85,13 @@ def render_hpss(settings: Settings, context: Context) -> tuple[Any, ...]:
         f"clip - (harmonic + percussive): max {np.abs(missing).max():.3e}, "
         f"{100 * share:.2f} % of the clip's energy"
     )
+    gain = noise_gain(stft_config)
+    if gain > LOUD_NOISE_GAIN:
+        # librosa inverts a gap without complaint, leaving those samples undivided.
+        size = f"up to {gain:.0f} times" if np.isfinite(gain) else "without limit"
+        note = "   ".join(
+            filter(None, (note, f"this hop amplifies errors near the frame edges {size}"))
+        )
     fig = parts_figure(spec, parts, SAMPLE_RATE, stft_config)
     if context.turned_on and context.time_range is not None:
         fig.update_xaxes(range=list(context.time_range))
@@ -98,7 +106,7 @@ def render_hpss_ab(settings: Settings, context: Context) -> tuple[Any, ...]:
     y = clip(settings)
     which = PART_NAMES.index(context.choice("hpss-ab-part"))
     names = [context.choice(f"hpss-ab-{side}") for side in ("a", "b")]
-    parts: dict[str, ComplexArray] = {}
+    parts: dict[str, ComplexArray] = {}  # `ab_figure` runs A and B; keep them to invert below
 
     def separate(side: str) -> Any:
         def run(y: RealArray, sr: int, stft_config: StftConfig) -> ComplexArray:

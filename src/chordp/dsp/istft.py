@@ -24,6 +24,12 @@ asking for it raises ValueError. With our periodic windows that means
 
 With `center=True` and `hop <= n_fft // 2`, every window and every length of the original
 clip can be inverted. A longer hop can leave the end of the clip uncovered.
+
+What can be inverted but should not be trusted: where the sum of squared windows is small, the
+division magnifies whatever is not consistent between frames (a mask, noise). `noise_gain` says
+by how much. With Hann and n_fft = 2048 it is 0.8 at hop 512, 1.4 at hop 1024, 19 at hop 1792
+and 522 at hop 2000. The STFT of an untouched signal still inverts exactly; a masked one gets
+loud clicks between the frames.
 """
 
 from typing import Protocol
@@ -49,6 +55,24 @@ class Istft(Protocol):
     def __call__(
         self, spec: ComplexArray, sr: int, config: StftConfig, length: int | None = None, /
     ) -> RealArray: ...
+
+
+def noise_gain(config: StftConfig) -> float:
+    """The worst factor by which the inverse STFT scales noise in the frames; inf at a gap.
+
+    Noise of size 1 in every sample of every frame (before the second window) comes out of the
+    weighted overlap-add with size `1 / sqrt(sum of squared windows)`. This takes the smallest
+    sum away from the clip's ends, so it depends only on the config.
+    """
+    squared = get_window(config.window, config.n_fft) ** 2
+    hop = config.hop
+    # One period of the sum of squared windows, with frames without end on both sides.
+    power = np.zeros(hop)
+    for start in range(0, config.n_fft, hop):
+        piece = squared[start : start + hop]
+        power[: len(piece)] += piece
+    lowest = float(power.min())
+    return float("inf") if lowest <= MIN_WINDOW_POWER else 1.0 / lowest**0.5
 
 
 def istft(

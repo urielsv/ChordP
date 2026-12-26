@@ -70,6 +70,22 @@ def test_with_margin_1_the_parts_add_up_in_spectrogram_and_audio(
     np.testing.assert_allclose(audio, y, atol=1e-12)
 
 
+def _isolated_cell() -> np.ndarray:
+    """One value alone: both medians around it are 0, so neither part has a claim."""
+    spec = np.zeros((9, 9), dtype=np.complex128)
+    spec[4, 4] = 1 + 1j
+    return spec
+
+
+@pytest.mark.parametrize(("margin", "share"), [(1.0, 0.5), (2.0, 0.0)])
+@pytest.mark.parametrize("name", IMPLEMENTATIONS)
+def test_a_cell_that_neither_median_sees(name: str, margin: float, share: float) -> None:
+    spec = _isolated_cell()
+    parts = IMPLEMENTATIONS[name](spec, SR, HpssConfig(3, 3, margin=margin))
+    np.testing.assert_array_equal(parts.harmonic, share * spec)
+    np.testing.assert_array_equal(parts.percussive, share * spec)
+
+
 def test_a_larger_margin_leaves_a_residual() -> None:
     spec = _chord_spec()
     parts = hpss(spec, SR, HpssConfig(margin=3.0))

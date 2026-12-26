@@ -7,8 +7,9 @@ vanish while steady stretches and steps stay.
 Edges. Before filtering, each line is extended by `size // 2` values on both sides by mirroring
 it, edge value included (`d c b a | a b c d | d c b a`). This is numpy's `"symmetric"` pad and
 scipy's `mode="reflect"`, the one `librosa.decompose.hpss` uses. A line shorter than the
-extension is mirrored again and again (scipy 1.18 gets that case wrong from about four times the
-length of the line: only when the spectrogram is shorter than a quarter of the kernel).
+extension is mirrored again and again. scipy 1.18 gets this wrong for some line lengths once the
+kernel is about eight times longer than the line (the half kernel four times): only when the
+spectrogram is shorter than an eighth of the kernel.
 """
 
 import numpy as np

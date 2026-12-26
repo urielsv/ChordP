@@ -17,6 +17,7 @@ DOC = "10-median-filters-and-hpss"
 
 CLICK_TIMES = (0.25, 0.6, 0.95, 1.3, 1.65)  # s
 CLICK_LEN = 0.01  # s
+SHOWN_MAX_HZ = 6000.0
 
 
 def chord_and_clicks(seed: int) -> tuple[RealArray, RealArray]:
@@ -49,11 +50,12 @@ def spectrogram_rows(
     )
     for row, (name, spec) in enumerate(specs, start=1):
         times, freqs = stft_axes(spec, sr, config)
+        keep = freqs <= SHOWN_MAX_HZ  # the rows above are never drawn, so they are not sent
         fig.add_trace(
             heatmap(
-                magnitude_db(spec, ref),
+                magnitude_db(spec[keep], ref),
                 times,
-                freqs,
+                freqs[keep],
                 zmin=-SPECTROGRAM_RANGE_DB,
                 zmax=0.0,
                 colorbar={"title": "dB"},
@@ -62,7 +64,7 @@ def spectrogram_rows(
             row=row,
             col=1,
         )
-        fig.update_yaxes(title_text="frequency (Hz)", range=[0, 6000], row=row, col=1)
+        fig.update_yaxes(title_text="frequency (Hz)", range=[0, SHOWN_MAX_HZ], row=row, col=1)
     fig.update_xaxes(title_text="time (s)", row=len(specs), col=1)
     fig.update_layout(
         template="plotly_white", height=300 * len(specs), showlegend=False, margin={"t": 40}

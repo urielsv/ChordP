@@ -40,7 +40,7 @@ def test_matches_scipy_reflect_mode_exactly(
 
 
 def test_a_kernel_many_times_longer_than_the_array_keeps_mirroring() -> None:
-    """scipy 1.18 gets this wrong (from about four times the length), so the oracle is the math."""
+    """scipy 1.18 gets this wrong (kernel about eight times the line), so the oracle is the math."""
     x = np.array([4.0, 3.0])
     # Mirrored forever: ... 4 4 3 3 | 4 3 | 3 4 4 3 3 ... Around the 4, 17 values hold nine 4s.
     np.testing.assert_array_equal(median_filter(x, 17, axis=0), [4.0, 3.0])
