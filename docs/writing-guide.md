@@ -171,7 +171,7 @@ uv run python scripts/check_links.py docs/learn/NN-slug
 - [ ] The example by hand and the exercises have tests, and every command in the chapter runs.
 - [ ] Nothing correct was lost from the older version: design choices, measurements and limits.
 - [ ] `scripts/check_links.py` reports nothing dead or unreachable, and the titles match.
-- [ ] The index in `docs/learn/README.md` links the chapter, and the last sentence of the previous chapter's summary leads to it.
+- [ ] The index in `docs/learn/README.md` and the `nav` in `zensical.toml` list the chapter in its place, and the last sentence of the previous chapter's summary leads to it.
 - [ ] You looked at the chapter on the docs site (`uv run zensical serve`), with the solutions open.
 - [ ] A cold reader passed it.
 

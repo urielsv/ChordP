@@ -8,7 +8,7 @@ The series of the exponential is $e^x = 1 + x + \frac{x^2}{2!} + \frac{x^3}{3!} 
 
 $$e^{i\theta} = \left(1 - \frac{\theta^2}{2!} + \frac{\theta^4}{4!} - \cdots\right) + i\left(\theta - \frac{\theta^3}{3!} + \frac{\theta^5}{5!} - \cdots\right).$$
 
-The two parentheses are the series of $\cos\theta$ and $\sin\theta$. Differentiate the first series term by term and you also recover the rule that defined it in the chapter, $z' = i\,z$.
+The two parentheses are the series of $\cos\theta$ and $\sin\theta$. Differentiate the series of $e^{i\theta}$ term by term and you also recover the rule that defined it in the chapter, $z' = i\,z$.
 
 ## Orthogonality of the phasors
 
@@ -79,4 +79,4 @@ Divide by $N$, and the factor 2 goes away:
 
 $$\frac{T(N)}{N} = \frac{T(N/2)}{N/2} + \frac12.$$
 
-So the cost per sample grows by ½ each time the length doubles. From 1 to $N$ there are $\log_2 N$ doublings, and $T(N) = \frac N2\log_2 N$. The function `multiplications_radix2` counts with the same recursion, and the tests check it against this formula from $N = 2$ to $1024$.
+So the cost per sample grows by ½ each time the length doubles. From 1 to $N$ there are $\log_2 N$ doublings, and $T(N) = \frac N2\log_2 N$. Each doubling also takes $N$ additions, two per product, so there are $N\log_2 N$ of them. The function `multiplications_radix2` counts with the same recursion, and the tests check it against this formula from $N = 2$ to $1024$.
