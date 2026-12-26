@@ -60,16 +60,34 @@ _Avoid_: folded frequency, ghost
 **Aliasing**:
 The effect of two or more frequencies producing identical samples, so that the higher one is mistaken for its **Alias**.
 
+**Complex number**:
+A point $a + bi$ in the plane, with real part $a$, imaginary part $b$ and the rule $i^2 = -1$. Its length is $|a + bi| = \sqrt{a^2 + b^2}$, called magnitude in a spectrum. Multiplying by $i$ is a quarter turn.
+
+**Euler's formula**:
+$e^{i\theta} = \cos\theta + i\sin\theta$: the point at angle $\theta$ on the unit circle.
+
 **Phasor**:
-A point turning on the unit circle, $e^{i\theta}$. A real cosine is the sum of two phasors turning in opposite directions.
+A point turning on a circle around the origin, $a\,e^{i\theta}$: it starts from $a$ and the radius is $|a|$. With $a = 1$ it is on the unit circle. A real cosine is the sum of two phasors turning in opposite directions.
 _Avoid_: complex exponential (in prose), rotating vector
 
+**Phase (of a wave)**:
+Where in its turn a wave is at the first sample: the $\varphi$ of $A\cos(2\pi ft + \varphi)$, and the angle of its **Bin**. Not the **Phase** of the roadmap.
+
+**Probe**:
+A wave of known frequency that multiplies the signal before averaging, to measure how much of that frequency it holds. In a **DFT**, a **Phasor** that turns backwards.
+
+**Orthogonal**:
+Said of two waves when one of them times the **Probe** of the other sums to zero. **Phasors** that make different whole numbers of turns are orthogonal (unless they are **Aliases**), so each frequency is measured without the others.
+
 **DFT**:
-The discrete Fourier transform, $X[k] = \sum_n x[n]\,e^{-i2\pi kn/N}$: the correlation of $N$ samples with $N$ **Phasors**. $X[k]/N$ is the center of mass of the signal times the $k$-th phasor.
+The discrete Fourier transform, $X[k] = \sum_n x[n]\,e^{-i2\pi kn/N}$: the sums of the products of $N$ samples with $N$ **Probes**. $X[k]/N$ is the center of mass of the signal times the $k$-th phasor.
 
 **Bin**:
 One output index $k$ of a **DFT**, standing for the frequency $k f_s/N$. Bins above $N/2$ stand for negative frequencies.
 _Avoid_: frequency (alone)
+
+**Inverse DFT**:
+The way back from **Bins** to samples, $x[n] = \frac1N\sum_k X[k]\,e^{+i2\pi kn/N}$.
 
 **FFT**:
 Any algorithm that computes the **DFT** in $O(N\log N)$. The **Core** calls `numpy.fft`; chapter 04 has a learning radix-2 version.
@@ -216,4 +234,4 @@ _Avoid_: 3D spectrogram
 The one **Debugger** callback that copies the time range of the 2D views into every 3D view's scene, as a Dash `Patch` built by `debugger/sync.py`.
 
 **Phasor helix**:
-The signal times $e^{-i2\pi ft}$ drawn as $(t, \operatorname{Re}, \operatorname{Im})$. Its center of mass (the mean of the points) is $X(f)/N$ and leaves the time axis when $f$ matches a partial. See [chapter 04](learn/04-dft-fft-and-phasors/README.md).
+The signal times $e^{-i2\pi ft}$ drawn as $(t, \operatorname{Re}, \operatorname{Im})$. Its center of mass (the mean of the points) is the $X[k]/N$ of the **DFT**, at a frequency $f$ that need not fall on a **Bin**. It leaves the time axis when $f$ matches a **Partial**. See [chapter 04](learn/04-dft-fft-and-phasors/README.md).

@@ -1,8 +1,8 @@
 # Writing guide for the book
 
-`docs/learn/` is a book. The owner reads it from chapter 00 to the last one to learn the subject, so a chapter is finished when a reader who only knows the earlier chapters can follow it and solve its exercises. Accuracy is needed for that, and it is not enough.
+`docs/learn/` is a book. The owner reads it from the first chapter to the last to learn the subject, so a chapter is finished when a reader who only knows the earlier chapters can follow it and solve its exercises. Accuracy is needed for that, and it is not enough.
 
-Read this guide before you write or review a chapter. Chapter 00 is a tour of the tools, so only the voice and the reference rules apply to it.
+Read this guide before you write or review a chapter. Chapter 00 is an appendix about the tools, so only the voice and the reference rules apply to it.
 
 ## The reader
 
@@ -135,6 +135,7 @@ What changed:
 - **Every figure can be made again** with a seeded `uv run python -m debugger.export <name>`, written in the chapter.
 - **Every number is computed.** Tests in `examples/` assert the results of the example by hand and of the exercises.
 - **Show at most about 15 lines of code at a time,** with names that match the symbols of the math. Link to the file for the rest.
+- **Link to files outside `docs/` with their GitHub URL on `main`** (`https://github.com/urielsv/ChordP/blob/main/...`). A relative link to them is a 404 on the docs site.
 
 ## References
 
@@ -170,7 +171,7 @@ uv run python scripts/check_links.py docs/learn/NN-slug
 - [ ] The example by hand and the exercises have tests, and every command in the chapter runs.
 - [ ] Nothing correct was lost from the older version: design choices, measurements and limits.
 - [ ] `scripts/check_links.py` reports nothing dead or unreachable, and the titles match.
-- [ ] The index in `docs/learn/README.md` links the chapter, and the last sentence of the previous chapter's summary leads to it.
+- [ ] The index in `docs/learn/README.md` and the `nav` in `zensical.toml` list the chapter in its place, and the last sentence of the previous chapter's summary leads to it.
 - [ ] You looked at the chapter on the docs site (`uv run zensical serve`), with the solutions open.
 - [ ] A cold reader passed it.
 

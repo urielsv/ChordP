@@ -144,7 +144,9 @@ def test_the_doc_figure_has_a_smooth_curve_and_teaching_titles() -> None:
     assert "stays on the axis" in titles[0]
     assert "110 Hz (A2)" in titles[1]
     assert "leaves the axis" in titles[1]
-    assert "|X(f)|/N = 0.500" in titles[1]
+    assert "distance from the axis: 0.500" in titles[1]
+    # Chapter 04 defines X[k] for a bin, not X(f), and leaves partials to chapter 07.
+    assert not any("X(f)" in t or "partial" in t for t in titles)
     assert HELIX_DOC_SR / max(HELIX_DEFAULT_PROBES) >= MIN_POINTS_PER_TURN
 
 

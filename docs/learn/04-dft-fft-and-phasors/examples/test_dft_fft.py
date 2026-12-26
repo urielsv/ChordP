@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 from dft_fft import (
+    dft_bin,
     dft_matrix,
     fft_radix2,
     multiplications_naive,
@@ -35,6 +36,12 @@ def complex_signals(draw: st.DrawFn) -> np.ndarray:
 @given(complex_signals())
 def test_naive_dft_matches_numpy(x: np.ndarray) -> None:
     np.testing.assert_allclose(naive_dft(x), np.fft.fft(x), atol=1e-9)
+
+
+@given(complex_signals(), st.integers(min_value=0, max_value=2000))
+def test_dft_bin_is_one_output_of_the_dft(x: np.ndarray, k: int) -> None:
+    k %= len(x)
+    np.testing.assert_allclose(dft_bin(x, k), np.fft.fft(x)[k], atol=1e-9)
 
 
 @given(complex_signals())

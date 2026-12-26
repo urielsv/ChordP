@@ -1,13 +1,22 @@
 [project]
-site_name = "ChordP"
+site_name = "The ChordP book"
 site_description = "Learning docs for a guitar voicing detector built from scratch."
-# Order matters: the learning docs come first, then the reference pages.
+# The site is the book: the sidebar and the next/previous links follow this order. A new chapter
+# goes here and in docs/learn/README.md. Side pages of a chapter and the project's own documents
+# (chapter 00 on its tools, brief, decisions, writing guide) stay out: they are reached by a link.
 nav = [
-  { "Home" = "README.md" },
-  { "Learning docs" = "learn/" },
-  { "Decisions (ADRs)" = "adr/" },
+  { "Cover" = "README.md" },
+  { "Contents" = "learn/README.md" },
+  { "II. From sound to spectrum" = [
+    { "03. Sampling and aliasing" = "learn/03-sampling-and-aliasing/README.md" },
+    { "04. The DFT, the FFT and phasors" = "learn/04-dft-fft-and-phasors/README.md" },
+    { "05. Windows and spectral leakage" = "learn/05-windows-and-spectral-leakage/README.md" },
+    { "06. Time-frequency uncertainty" = "learn/06-time-frequency-uncertainty/README.md" },
+  ] },
+  { "III. The guitar" = [
+    { "07. String physics and Karplus-Strong" = "learn/07-string-physics-and-karplus-strong/README.md" },
+  ] },
   { "Glossary" = "glossary.md" },
-  { "Brief" = "BRIEF.md" },
 ]
 extra_javascript = [
   "javascripts/katex.js",
@@ -17,8 +26,9 @@ extra_javascript = [
 extra_css = ["https://unpkg.com/katex@0/dist/katex.min.css"]
 
 [project.theme]
-# A folder's README.md becomes the page of its section.
-features = ["navigation.indexes"]
+# The parts of the book are always open in the sidebar, and each page ends with links to the
+# previous and the next one.
+features = ["navigation.sections", "navigation.footer", "navigation.top"]
 
 [project.markdown_extensions]
 # Renders the Markdown inside `<details markdown="1">` (hidden solutions and deep dives).

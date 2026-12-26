@@ -4,13 +4,7 @@ This book goes from "what is a sound wave" to a working detector of guitar notes
 
 Read it in order: each chapter uses only what the earlier ones taught. Have a terminal open, because every chapter has something to run.
 
-*Planned* chapters are not written yet. The chapters in Parts II and III exist as reference notes, and they are being rewritten to teach from zero ([#59](https://github.com/urielsv/ChordP/issues/59), [#61](https://github.com/urielsv/ChordP/issues/61)).
-
-## Start here
-
-| # | Chapter | What it covers |
-|---|---|---|
-| 00 | [How to use this repo](00-how-to-use-this-repo/README.md) | Tools, workflow, the core boundary and the [evaluation bench](00-how-to-use-this-repo/bench.md) |
+*Planned* chapters are not written yet. Chapter 04 is the first one written to teach from zero. The other chapters in Parts II and III exist as reference notes, and they are being rewritten the same way ([#61](https://github.com/urielsv/ChordP/issues/61)).
 
 ## Part I. Foundations
 
@@ -24,7 +18,7 @@ Read it in order: each chapter uses only what the earlier ones taught. Have a te
 | # | Chapter | What it covers |
 |---|---|---|
 | 03 | [Sampling and aliasing](03-sampling-and-aliasing/README.md) | Sample rate, Nyquist, test signals, WAV output |
-| 04 | [The DFT, the FFT and phasors](04-dft-fft-and-phasors/README.md) | Phasors, the DFT as correlation, radix-2 FFT and its cost |
+| 04 | [The DFT, the FFT and phasors](04-dft-fft-and-phasors/README.md) | Finding a wave by multiplying and averaging, a DFT by hand, phasors, the radix-2 FFT and its cost |
 | 05 | [Windows and spectral leakage](05-windows-and-spectral-leakage/README.md) | Hann, Hamming, Blackman, main lobe against side lobe, periodic against symmetric |
 | 06 | [Time-frequency uncertainty](06-time-frequency-uncertainty/README.md) | The STFT, frames, hop and overlap, `center`, the `n_fft` trade-off, A/B against librosa |
 
@@ -42,6 +36,14 @@ Read it in order: each chapter uses only what the earlier ones taught. Have a te
 | 09 | Onset detection (*planned*, [#52](https://github.com/urielsv/ChordP/issues/52)) | Spectral flux, an adaptive threshold, one event per strum |
 | 10 | Median filters and HPSS (*planned*, [#53](https://github.com/urielsv/ChordP/issues/53)) | Splitting a clip into harmonic and percussive parts, the inverse STFT |
 | 11 | The harmonic series and octave ambiguity (*planned*, [#54](https://github.com/urielsv/ChordP/issues/54)) | Finding several notes at once, and why octaves are hard |
+
+## Appendix. The tools
+
+You don't need this to read the book. It explains how the repo is set up, for when you change its code.
+
+| # | Chapter | What it covers |
+|---|---|---|
+| 00 | [How to use this repo](00-how-to-use-this-repo/README.md) | Tools, workflow, the core boundary and the [evaluation bench](00-how-to-use-this-repo/bench.md) |
 
 ## While you read
 

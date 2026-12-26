@@ -11,7 +11,7 @@ from debugger.panels.common import Context, Panel, clip
 from debugger.settings import SAMPLE_RATE, Settings
 
 HELIX_GRAPH_ID = "helix-graph"
-HELIX_DEFAULT_FREQ = 110.0  # Hz. A2, the lowest note of the default chord.
+HELIX_DEFAULT_FREQ = 110.0  # Hz. A2, which the default chord does not contain.
 HELIX_STEP = 0.5  # Hz
 
 
@@ -28,7 +28,10 @@ def render_helix(
     fig = helix_figure(y, SAMPLE_RATE, f)
     if time_range is not None:
         fig.update_layout(scene_xaxis={"range": list(time_range)})
-    return fig, (f"f = {f:g} Hz   |center of mass| = |X(f)| / N = {magnitude:.5f}")
+    return (
+        fig,
+        f"probe {f:g} Hz: distance of the center of mass from the time axis = {magnitude:.5f}",
+    )
 
 
 def _render(settings: Settings, context: Context) -> tuple[Any, ...]:

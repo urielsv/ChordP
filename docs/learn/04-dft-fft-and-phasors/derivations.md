@@ -1,51 +1,82 @@
 # Derivations for chapter 04
 
-Subpage of [04. The DFT, the FFT and phasors](README.md).
+Subpage of [04. The DFT, the FFT and phasors](README.md). The chapter gives each of these results with a reason or a picture. Here they are again as algebra. You can skip the page and lose nothing that later chapters need.
+
+## Euler's formula with Taylor series
+
+The series of the exponential is $e^x = 1 + x + \frac{x^2}{2!} + \frac{x^3}{3!} + \cdots$. Put $x = i\theta$. The powers of $i$ repeat every four, $1, i, -1, -i$, so the terms without $i$ and the terms with $i$ separate:
+
+$$e^{i\theta} = \left(1 - \frac{\theta^2}{2!} + \frac{\theta^4}{4!} - \cdots\right) + i\left(\theta - \frac{\theta^3}{3!} + \frac{\theta^5}{5!} - \cdots\right).$$
+
+The two parentheses are the series of $\cos\theta$ and $\sin\theta$. Differentiate the series of $e^{i\theta}$ term by term and you also recover the rule that defined it in the chapter, $z' = i\,z$.
 
 ## Orthogonality of the phasors
 
-Let $r = e^{i2\pi d/N}$ with $d$ an integer. The sum $\sum_{n=0}^{N-1} r^n$ is a geometric series.
+A phasor that makes $d$ turns in $N$ samples, with $d$ a whole number, sums to
 
-- If $d \equiv 0 \pmod N$, then $r = 1$ and the sum is $N$.
-- Otherwise $r \ne 1$ and $r^N = e^{i2\pi d} = 1$, so
+$$\sum_{n=0}^{N-1} e^{i2\pi dn/N} = \begin{cases} N & \text{if } d \text{ is a multiple of } N, \\ 0 & \text{otherwise.} \end{cases}$$
+
+Call $r = e^{i2\pi d/N}$ the turn between two samples. The terms are $1, r, r^2, \dots$, a geometric series.
+
+- If $d$ is a multiple of $N$, each step is a whole number of turns, so $r = 1$ and the sum is $N$.
+- Otherwise $r \ne 1$, and $r^N = e^{i2\pi d} = 1$ because after $N$ samples the phasor has made $d$ full turns. So
+
 $$\sum_{n=0}^{N-1} r^n = \frac{1 - r^N}{1 - r} = 0.$$
 
-With $d = m - k$ this gives $\frac1N\sum_n e^{i2\pi(m-k)n/N} = [m \equiv k]$.
+In the chapter, $d = m - k$: the turns of the signal minus the turns of the probe.
 
 ## A cosine in the DFT
 
-For $x[n] = A\cos(2\pi m n/N + \varphi)$ with integer $0 < m < N/2$:
+Take $x[n] = A\cos(2\pi mn/N + \varphi)$, with $m$ a whole number and $0 < m < N/2$. As two phasors,
 
-$$x[n] = \tfrac A2 e^{i\varphi} e^{i2\pi m n/N} + \tfrac A2 e^{-i\varphi} e^{-i2\pi m n/N}.$$
+$$x[n] = \tfrac A2 e^{i\varphi}\, e^{i2\pi mn/N} + \tfrac A2 e^{-i\varphi}\, e^{-i2\pi mn/N}.$$
 
-By orthogonality, $X[m] = \tfrac{AN}{2} e^{i\varphi}$, $X[N-m] = \tfrac{AN}{2} e^{-i\varphi}$ and every other bin is 0. So $|X[m]|/N = A/2$ and $\arg X[m] = \varphi$. The center of mass of the figure has length $A/2$ for the same reason.
+The first one makes $m$ turns. The second makes $-m$, which has the same samples as $N - m$. By the previous result each one gives $N$ times its starting point in its own bin, and zero in all the others:
 
-If the frequency is not an integer number of cycles per window, the two phasors are not orthogonal to the probes and the energy spreads over every bin (spectral leakage).
+$$X[m] = \tfrac{AN}{2} e^{i\varphi}, \qquad X[N-m] = \tfrac{AN}{2} e^{-i\varphi}.$$
 
-## Radix-2 decomposition
+If the wave doesn't make a whole number of turns, $r^N \ne 1$ and the sum above is not zero for any probe. The wave appears in every bin (spectral leakage, chapter 05).
 
-Let $N$ be even and $W_N = e^{-i2\pi/N}$. Split the sum by the parity of $n$, with $n = 2r$ and $n = 2r+1$:
+## The inverse DFT
 
-$$X[k] = \sum_{r=0}^{N/2-1} x[2r]\, W_N^{2rk} + \sum_{r=0}^{N/2-1} x[2r+1]\, W_N^{(2r+1)k}.$$
+Put the definition of $X[k]$ into the formula for the inverse. The sum inside $X[k]$ needs its own index, $m$:
 
-Since $W_N^{2} = W_{N/2}$,
+$$\frac1N\sum_{k=0}^{N-1} X[k]\,e^{i2\pi kn/N} = \frac1N\sum_{k=0}^{N-1}\sum_{m=0}^{N-1} x[m]\,e^{-i2\pi km/N}\,e^{i2\pi kn/N}.$$
 
-$$X[k] = \underbrace{\sum_r x[2r]\, W_{N/2}^{rk}}_{E[k]} + W_N^{k} \underbrace{\sum_r x[2r+1]\, W_{N/2}^{rk}}_{O[k]}.$$
+Both sums are finite, so they can be done in the other order. Add over $k$ first:
 
-$E$ and $O$ are DFTs of length $N/2$. They are periodic in $k$ with period $N/2$, so $E[k+N/2] = E[k]$ and $O[k+N/2] = O[k]$. Also
+$$\sum_{m=0}^{N-1} x[m]\left(\frac1N\sum_{k=0}^{N-1} e^{i2\pi (n-m)k/N}\right).$$
 
-$$W_N^{k+N/2} = W_N^{k}\, e^{-i\pi} = -W_N^{k}.$$
+The parenthesis is the orthogonality sum, now over $k$. It is 1 when $m = n$ and 0 for every other $m$, so only $x[n]$ is left.
+
+## The radix-2 split
+
+Let $N$ be even. Write the even positions as $n = 2r$ and the odd ones as $n = 2r + 1$, with $r$ from 0 to $N/2 - 1$:
+
+$$X[k] = \sum_r x[2r]\, e^{-i2\pi k(2r)/N} + \sum_r x[2r+1]\, e^{-i2\pi k(2r+1)/N}.$$
+
+The first exponent is $-i2\pi kr/(N/2)$, the probe of a DFT of length $N/2$, so the first sum is $E[k]$, the DFT of the even samples. The second exponent is the same plus $-i2\pi k/N$, which doesn't depend on $r$. It comes out of the sum as the twiddle factor and leaves $O[k]$, the DFT of the odd samples:
+
+$$X[k] = E[k] + e^{-i2\pi k/N}\,O[k].$$
+
+A DFT of length $N/2$ repeats after $N/2$ bins, so $E[k + N/2] = E[k]$ and $O[k + N/2] = O[k]$. The twiddle factor changes sign:
+
+$$e^{-i2\pi (k + N/2)/N} = e^{-i2\pi k/N}\, e^{-i\pi} = -e^{-i2\pi k/N}.$$
 
 So for $0 \le k < N/2$:
 
-$$X[k] = E[k] + W_N^k\,O[k], \qquad X[k+N/2] = E[k] - W_N^k\,O[k].$$
+$$X[k] = E[k] + e^{-i2\pi k/N}\,O[k], \qquad X[k+N/2] = E[k] - e^{-i2\pi k/N}\,O[k].$$
 
-One twiddle product $W_N^k O[k]$ serves two outputs. This is the butterfly in `fft_radix2`.
+One product serves two outputs. Other texts call this pair of operations a *butterfly*, for the shape of its diagram.
 
-## Solving the recurrence
+## The cost of the FFT
 
-$T(N) = 2T(N/2) + N/2$, $T(1) = 0$, $N = 2^p$. Divide by $N$ and let $S(p) = T(2^p)/2^p$:
+Let $T(N)$ be the number of multiplications for length $N$. Reading `fft_radix2`, there are two calls of length $N/2$ and one line with $N/2$ multiplications, and a call of length 1 does none:
 
-$$S(p) = S(p-1) + \tfrac12, \qquad S(0) = 0 \;\Rightarrow\; S(p) = \tfrac p2.$$
+$$T(N) = 2\,T(N/2) + \tfrac N2, \qquad T(1) = 0.$$
 
-So $T(N) = N\cdot\tfrac12\log_2 N$.
+Divide by $N$, and the factor 2 goes away:
+
+$$\frac{T(N)}{N} = \frac{T(N/2)}{N/2} + \frac12.$$
+
+So the cost per sample grows by ½ each time the length doubles. From 1 to $N$ there are $\log_2 N$ doublings, and $T(N) = \frac N2\log_2 N$. Each doubling also takes $N$ additions, two per product, so there are $N\log_2 N$ of them. The function `multiplications_radix2` counts with the same recursion, and the tests check it against this formula from $N = 2$ to $1024$.
