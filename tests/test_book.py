@@ -32,11 +32,7 @@ def test_the_sidebar_of_the_site_lists_every_chapter_in_order() -> None:
 
 
 def test_figures_live_in_the_folder_of_a_chapter() -> None:
-    """A figure may come before its chapter while the index marks that chapter as planned."""
     names = {chapter.name for chapter in CHAPTERS}
-    index = (DOCS / "learn" / "README.md").read_text(encoding="utf-8")
-    planned = set(re.findall(r"^\| (\d\d) \| [^|]*\*planned\*", index, re.MULTILINE))
-    names |= {spec.doc for spec in FIGURES.values() if spec.doc[:2] in planned}
     assert {spec.doc for spec in FIGURES.values()} <= names
     assert {p.name for p in (DOCS / "figures").iterdir() if p.is_dir()} <= names
 

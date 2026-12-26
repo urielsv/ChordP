@@ -15,7 +15,8 @@ from chordp.dsp.cqt import (
     cqt_window_lengths,
 )
 from chordp.dsp.stft import ComplexArray, RealArray, StftConfig
-from chordp.synth.chord import render_chord
+from chordp.synth.additive import additive_string
+from chordp.synth.chord import ChordConfig, render_chord
 from chordp.synth.strings import midi_to_hz
 from debugger.analysis import SPECTROGRAM_RANGE_DB, AbMetrics, ab_metrics, magnitude_db
 from debugger.composition.cqt import ORACLE_CQT, OUR_CQT
@@ -253,9 +254,100 @@ def cqt_kernels(seed: int) -> go.Figure:
     return fig
 
 
+def cqt_repeated_note(seed: int) -> go.Figure:
+    """A low E struck four times per second, as its lowest partial and its eighth see it."""
+    rng, hop = np.random.default_rng(seed), 128
+    y = np.concatenate(
+        [
+            additive_string(
+                midi_to_hz(40), 0.0, sr=SAMPLE_RATE, duration=0.25, rng=rng, decay_time=0.5
+            )
+            for _ in range(8)
+        ]
+    )
+    spec = np.abs(OUR_CQT(y, SAMPLE_RATE, CqtConfig(hop_length=hop)))
+    times = np.arange(spec.shape[1]) * hop / SAMPLE_RATE
+    fig = go.Figure()
+    for name, k, color in (
+        ("E2 bin (window 624 ms)", 12, "#636efa"),
+        ("E5 bin (window 78 ms)", 120, "#ef553b"),
+    ):
+        level = 20.0 * np.log10(spec[k] / spec[k].max())
+        fig.add_trace(go.Scatter(x=times, y=level, name=name, line={"color": color}))
+    for i in range(8):
+        fig.add_vline(x=0.25 * i, line_dash="dot", line_color="gray")
+    fig.update_xaxes(title_text="time (s)", range=[0, 2])
+    fig.update_yaxes(title_text="dB below the bin's own maximum", range=[-35, 2])
+    fig.update_layout(template="plotly_white", width=1000, height=420)
+    return fig
+
+
+def cqt_chord_shape(seed: int) -> go.Figure:
+    """The E-shape barre chord at frets 1 and 5, in the STFT and in the CQT."""
+    shape = (0, 2, 2, 1, 0, 0)
+    sr, cqt_config, stft_config = SAMPLE_RATE, CqtConfig(), StftConfig()
+    fig = make_subplots(
+        rows=2,
+        cols=1,
+        subplot_titles=("STFT: the peaks move apart", "CQT: every peak moves 12 bins"),
+        vertical_spacing=0.18,
+    )
+    for name, fret, color in (("F (fret 1)", 1, "#636efa"), ("A (fret 5)", 5, "#ef553b")):
+        positions = tuple((string, f + fret) for string, f in enumerate(shape))
+        y, _ = render_chord(ChordConfig(positions=positions, strum_ms=0.0), sr=sr, seed=seed)
+        stft_spec, cqt_spec = OUR_STFT(y, sr, stft_config), OUR_CQT(y, sr, cqt_config)
+        for row, spec in enumerate((stft_spec, cqt_spec), start=1):
+            fig.add_trace(
+                go.Scatter(
+                    y=_peak_db(spec[:, spec.shape[1] // 2]),
+                    name=name,
+                    line={"color": color, "width": 1.5},
+                    showlegend=row == 1,
+                ),
+                row=row,
+                col=1,
+            )
+    fig.update_xaxes(title_text="bin (10.8 Hz each)", range=[0, 90], row=1, col=1)
+    fig.update_xaxes(title_text="bin (a third of a semitone each)", range=[0, 150], row=2, col=1)
+    fig.update_yaxes(title_text="dB", range=[-50, 3])
+    fig.update_layout(template="plotly_white", width=1100, height=650)
+    return fig
+
+
+def cqt_ear_bandwidth(seed: int) -> go.Figure:
+    """Equivalent rectangular bandwidths: a 2048-sample STFT, the CQT and the ear.
+
+    The ear's is the fit of Glasberg and Moore (1990). The seed is unused.
+    """
+    del seed
+    f = np.geomspace(65.0, 10_000.0, 200)
+    lines = {
+        "ear (fit to listening tests)": (24.7 * (4.37 * f / 1000 + 1), "#ef553b"),
+        "STFT, 2048 samples": (np.full_like(f, 1.5 * SAMPLE_RATE / StftConfig().n_fft), "#00a37a"),
+        "CQT, 36 bins per octave": (1.5 * f / CqtConfig().q, "#636efa"),
+        "one semitone": (f * (2 ** (1 / 12) - 1), "gray"),
+    }
+    fig = go.Figure()
+    for name, (width, color) in lines.items():
+        dash = "dot" if name == "one semitone" else "solid"
+        fig.add_trace(go.Scatter(x=f, y=width, name=name, line={"color": color, "dash": dash}))
+    fig.update_xaxes(
+        type="log",
+        tickvals=[82.4, 164.8, 329.6, 659.3, 1318.5, 2637, 5274],
+        ticktext=["E2", "E3", "E4", "E5", "E6", "E7", "E8"],
+        title_text="center of the filter (log frequency)",
+    )
+    fig.update_yaxes(type="log", tickvals=[1, 3, 10, 30, 100, 300, 1000], title_text="width (Hz)")
+    fig.update_layout(template="plotly_white", width=1000, height=480)
+    return fig
+
+
 FIGURES: dict[str, FigureSpec] = {
     "cqt-kernels": FigureSpec(cqt_kernels, DOC),
     "cqt-vs-stft": FigureSpec(cqt_vs_stft, DOC),
     "cqt-ab": FigureSpec(cqt_ab, DOC),
     "cqt-waterfall": FigureSpec(cqt_waterfall, DOC),
+    "cqt-repeated-note": FigureSpec(cqt_repeated_note, DOC),
+    "cqt-chord-shape": FigureSpec(cqt_chord_shape, DOC),
+    "cqt-ear-bandwidth": FigureSpec(cqt_ear_bandwidth, DOC),
 }

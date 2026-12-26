@@ -145,11 +145,20 @@ The number of cycles of $f_k$ inside the window of **CQT** bin $k$, equal for ev
 _Avoid_: quality factor (that name is for resonators)
 
 **Spectral kernel**:
-The spectrum of one **CQT** bin's windowed **Phasor**. It is almost zero away from $f_k$, so the fast version multiplies the frame's **FFT** by the few values that are left.
-_Avoid_: filter, kernel (alone)
+The kernel of a **CQT** bin is its windowed **Phasor**, everything that multiplies the signal. The spectral kernel is its spectrum. It is almost zero away from $f_k$, so the fast version multiplies the frame's **FFT** by the few values that are left.
+_Avoid_: filter
 
 **Recursive downsampling**:
 librosa's way to compute a **CQT**: do the top octave, halve the **Sample rate**, and use the same short windows for the next octave down. We explain it and do not implement it.
+
+**Variable-Q transform**:
+A **CQT** whose windows are shortened in the bass, by adding a constant $\gamma$ to the width $f_k/Q$ of every bin. Its **Q** falls towards the low notes.
+
+**Wavelet**:
+One small wave that is stretched to get the probe of every frequency. The kernels of a **CQT** are such a family, with many cycles each.
+
+**Mel scale**:
+A frequency axis built from judgements of equal steps of pitch: nearly even in hertz for low notes, logarithmic for high ones.
 
 ## Strings and synthesis
 
