@@ -8,16 +8,20 @@ Each panel lives in `debugger.panels`, one module per stage; nothing here names 
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from itertools import islice
+from pathlib import Path
 from typing import Any
 
 from dash import Dash, Input, Output, State, ctx, dcc, html, no_update
 from dash.exceptions import PreventUpdate
+from flask import Flask, request
 
 from chordp.dsp.stft import RealArray
 from chordp.dsp.windows import WINDOW_NAMES
 from chordp.synth.strings import NUM_STRINGS
 from debugger.analysis import time_range_from_relayout, wav_data_uri
 from debugger.composition import Registry
+from debugger.feedback import INBOX
+from debugger.feedback_box import feedback_box, register_feedback
 from debugger.flags import (
     HIDDEN,
     SHOWN,
@@ -47,6 +51,10 @@ from debugger.settings import (
     to_stft_config,
 )
 from debugger.sync import time_range_patch
+
+DOCS_URL = "http://127.0.0.1:8000"  # where the docs site is served
+LOCAL_NAMES = ("127.0.0.1", "localhost")
+MAX_REQUEST_BYTES = 1 << 20  # the largest real request, a full note, is under 0.1 MiB
 
 STRING_NAMES = ("E2", "A2", "D3", "G3", "B3", "E4")  # lowest string first
 
@@ -193,7 +201,9 @@ def update_panel(
         return keep, f"Invalid settings: {exc}", _style(True)
 
 
-def build_layout(settings: Settings, panels: tuple[Panel, ...], registry: Registry) -> html.Div:
+def build_layout(
+    settings: Settings, panels: tuple[Panel, ...], registry: Registry, docs_url: str = DOCS_URL
+) -> html.Div:
     """The page for `settings`. Ids in `CONTROL_IDS` hold the controls."""
     chosen = flag_values(declared_flags(panels, registry), settings.flags)
     values: dict[str, Any] = dict(zip(CONTROL_IDS, values_from_settings(settings), strict=True))
@@ -243,6 +253,8 @@ def build_layout(settings: Settings, panels: tuple[Panel, ...], registry: Regist
             dcc.Store(id="time-range"),
             dcc.Store(id="written-query"),  # the last query the app put in the URL
             html.H2("ChordP debugger"),
+            html.A("Learning docs", id="docs-link", href=docs_url, target="_blank"),
+            feedback_box(panels),
             html.Div(controls, className="controls"),
             html.H3("Feature flags"),
             html.Div(
@@ -284,14 +296,48 @@ CSS = """
 """
 
 
-def build_app(registry: Registry, settings: Settings | None = None) -> Dash:
-    """The debugger app. `registry` holds the injected implementations of each stage."""
+def _only_this_machine(server: Flask) -> None:
+    """Refuse requests under another host name, and oversized ones.
+
+    Listening on 127.0.0.1 does not stop a web page whose domain name is rebound to 127.0.0.1:
+    the browser then treats the debugger as that page's own server. Such a request still carries
+    the page's name in `Host`.
+    """
+    # For a body that does not declare its length; `check` answers the others.
+    server.config["MAX_CONTENT_LENGTH"] = MAX_REQUEST_BYTES
+
+    @server.before_request
+    def check() -> tuple[str, int] | None:  # pyright: ignore[reportUnusedFunction]
+        # Return the refusal: with dev tools on, Dash turns a raised one (`abort`) into a 500.
+        port = request.environ["SERVER_PORT"]
+        allowed = [f"{name}:{port}" for name in LOCAL_NAMES]
+        if port == "80":  # browsers leave the default port out
+            allowed += LOCAL_NAMES
+        if request.host not in allowed:
+            return "Forbidden", 403
+        if (request.content_length or 0) > MAX_REQUEST_BYTES:
+            return "Request too large", 413
+        return None
+
+
+def build_app(
+    registry: Registry,
+    settings: Settings | None = None,
+    docs_url: str = DOCS_URL,
+    inbox: Path = INBOX,
+) -> Dash:
+    """The debugger app. `registry` holds the injected implementations of each stage.
+
+    `docs_url` is where the page links to the docs; feedback notes are appended to `inbox`.
+    """
     app = Dash(__name__, title="ChordP debugger")
     app.index_string = app.index_string.replace("{%css%}", "{%css%}<style>" + CSS + "</style>")
+    _only_this_machine(app.server)
     panels = collect_panels()
     flags = declared_flags(panels, registry)
     flag_ids = [f.component_id for f in flags]
-    app.layout = build_layout(settings or Settings(), panels, registry)
+    app.layout = build_layout(settings or Settings(), panels, registry, docs_url)
+    register_feedback(app, inbox, panels)
 
     @app.callback(
         *[Output(i, "value") for i in (*CONTROL_IDS, *flag_ids)],
