@@ -1,5 +1,6 @@
 """The callbacks as the browser calls them: requests to the Dash server."""
 
+from graphlib import TopologicalSorter
 from typing import Any
 
 import pytest
@@ -8,6 +9,7 @@ from dash import Dash
 from debugger.app import build_app
 from debugger.composition import load_registry
 from debugger.panels import Panel, collect_panels
+from debugger.settings import Settings, to_query
 
 
 def _call(app: Dash, output_id: str, overrides: dict[str, Any], trigger: str) -> dict[str, Any]:
@@ -68,19 +70,60 @@ def test_switching_a_panel_on_passes_the_shared_time_range() -> None:
     assert scene["xaxis"]["range"] == [0.5, 1.0]
 
 
-def test_the_app_ignores_its_own_write_to_the_url() -> None:
-    app = build_app(load_registry())
-    written = _call(app, "url", {}, "seed")["written-query"]["data"]
-    (key,) = (k for k in app.callback_map if "synth.value" in k and "@" not in k)
+def _load(app: Dash, query: str | None, changed: list[str] | None = None) -> Any:
+    """Run the URL callback as the browser does when it loads or navigates to `query`."""
+    (key,) = (k for k in app.callback_map if "url.search" in k)
+    spec = app.callback_map[key]
     body = {
         "output": key,
         "outputs": [
-            {"id": o.component_id, "property": o.component_property}
-            for o in app.callback_map[key]["output"]
+            {"id": o.component_id, "property": o.component_property} for o in spec["output"]
         ],
-        "inputs": [{"id": "url", "property": "search", "value": written}],
-        "state": [{"id": "written-query", "property": "data", "value": written}],
-        "changedPropIds": ["url.search"],
+        "inputs": [{**d, "value": query if d["id"] == "url" else None} for d in spec["inputs"]],
+        "state": [],
+        "changedPropIds": ["url.search"] if changed is None else changed,
     }
-    response = app.server.test_client().post("/_dash-update-component", json=body)
-    assert response.status_code == 204  # Dash's "no update"
+    return app.server.test_client().post("/_dash-update-component", json=body)
+
+
+def test_no_two_callbacks_form_a_cycle() -> None:
+    # Dash allows a cycle only inside one callback, where it treats a property that is both an
+    # input and an output as two. Across callbacks, debug mode reports "Circular Dependencies".
+    graph: dict[str, set[str]] = {}
+    for spec in build_app(load_registry()).callback_map.values():
+        inputs = {f"{d['id']}.{d['property']}" for d in spec["inputs"]}
+        outputs = spec["output"] if isinstance(spec["output"], list) else [spec["output"]]
+        for output in outputs:
+            name = f"{output.component_id}.{output.component_property}".split("@")[0]
+            if name not in inputs:
+                graph.setdefault(name, set()).update(inputs)
+    TopologicalSorter(graph).prepare()  # raises CycleError
+
+
+def test_a_shared_url_sets_the_controls_and_stays_as_it_is() -> None:
+    app = build_app(load_registry())
+    query = to_query(Settings(seed=7, flags=(("stft-clip", "librosa"),)))
+    response = _load(app, query).get_json()["response"]
+    assert response["seed"] == {"value": 7}
+    assert response["flag-stft-clip"] == {"value": "librosa"}
+    assert response["notice"] == {"children": ""}
+    assert "url" not in response
+
+
+def test_a_url_with_an_unknown_flag_value_is_rewritten_without_it() -> None:
+    response = _load(build_app(load_registry()), "?seed=3&stft-clip=nope").get_json()["response"]
+    assert "stft-clip" in response["notice"]["children"]
+    assert response["url"]["search"] == to_query(Settings(seed=3))
+
+
+def test_nothing_is_written_before_the_url_is_known() -> None:
+    assert _load(build_app(load_registry()), None, changed=[]).status_code == 204
+
+
+def test_a_changed_control_writes_the_url_and_no_control() -> None:
+    app = build_app(load_registry())
+    response = _call(app, "url", {"seed": 5}, "seed")
+    assert response == {
+        "url": {"search": to_query(Settings(seed=5))},
+        "error": {"children": ""},
+    }

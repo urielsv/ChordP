@@ -166,6 +166,27 @@ def controls_from_query(search: str | None, flags: tuple[AnyFlag, ...]) -> tuple
     )
 
 
+def url_from_controls(
+    controls: Sequence[object], current: str | None, flags: tuple[AnyFlag, ...]
+) -> tuple[object, str]:
+    """The query to put in the URL and the error line, from the values of every control.
+
+    `controls` are those of `CONTROL_IDS`, then those of `flags`. The query is `no_update` when
+    the URL already holds it, or when a setting is invalid and the URL keeps the last valid one.
+    """
+    try:
+        s = settings_from_values(*controls[: len(CONTROL_IDS)])
+        validate(s)
+        by_key = {
+            f.key: f.from_control(v)
+            for f, v in zip(flags, controls[len(CONTROL_IDS) :], strict=True)
+        }
+    except ValueError as exc:
+        return no_update, f"Invalid settings: {exc}"
+    query = to_query(replace(s, flags=non_default(flags, by_key)))
+    return no_update if query == current else query, ""
+
+
 def _style(shown: bool) -> dict[str, str]:
     return {} if shown else {"display": "none"}
 
@@ -251,7 +272,6 @@ def build_layout(
             dcc.Location(id="url", refresh=False),
             # Seam for the 3D views (#30, #31): the visible time range as [start_s, stop_s].
             dcc.Store(id="time-range"),
-            dcc.Store(id="written-query"),  # the last query the app put in the URL
             html.H2("ChordP debugger"),
             html.A("Learning docs", id="docs-link", href=docs_url, target="_blank"),
             feedback_box(panels),
@@ -340,19 +360,6 @@ def build_app(
     register_feedback(app, inbox, panels)
 
     @app.callback(
-        *[Output(i, "value") for i in (*CONTROL_IDS, *flag_ids)],
-        Output("notice", "children"),
-        Input("url", "search"),
-        State("written-query", "data"),
-    )
-    def from_url(search: str | None, written: str | None) -> tuple[object, ...]:  # pyright: ignore[reportUnusedFunction]
-        # The app's own write to the URL comes back here. Setting the controls again would render
-        # every panel a second time and drop what the first render took from the shared range.
-        if search == written:
-            raise PreventUpdate
-        return controls_from_query(search, flags)
-
-    @app.callback(
         Output("chord", "value", allow_duplicate=True),
         Input("preset", "value"),
         prevent_initial_call=True,
@@ -360,27 +367,28 @@ def build_app(
     def preset_to_chord(name: str | None) -> object:  # pyright: ignore[reportUnusedFunction]
         return format_positions(PRESETS[name]) if name in PRESETS else no_update
 
+    # One callback for both directions: two would form a cycle, which Dash rejects. Its own
+    # outputs do not trigger it again, so writing the URL or the controls does not come back.
     @app.callback(
         Output("url", "search"),
-        Output("written-query", "data"),
         Output("error", "children"),
+        Output("notice", "children"),
+        *[Output(i, "value") for i in (*CONTROL_IDS, *flag_ids)],
+        Input("url", "search"),
         *[Input(i, "value") for i in (*CONTROL_IDS, *flag_ids)],
-        State("url", "search"),
-        # The first render waits for `from_url`, so a shared URL is not overwritten by the
-        # defaults the layout starts with.
-        prevent_initial_call=True,
     )
-    def update_url(*args: object) -> tuple[object, object, str]:  # pyright: ignore[reportUnusedFunction]
-        *values, current = args
-        chosen = values[len(CONTROL_IDS) :]
-        try:
-            s = settings_from_values(*values[: len(CONTROL_IDS)])
-            validate(s)
-            by_key = {f.key: f.from_control(v) for f, v in zip(flags, chosen, strict=True)}
-        except ValueError as exc:
-            return no_update, no_update, f"Invalid settings: {exc}"
-        query = to_query(replace(s, flags=non_default(flags, by_key)))
-        return no_update if query == current else query, query, ""
+    def sync_url(search: str | None, *controls: object) -> tuple[object, ...]:  # pyright: ignore[reportUnusedFunction]
+        triggers = ctx.triggered_prop_ids.values()
+        if triggers and "url" not in triggers:  # the user changed a control
+            query, error = url_from_controls(controls, search, flags)
+            return query, error, no_update, *[no_update] * len(controls)
+        # The first call, or a URL loaded or navigated to. Until the browser has given the URL,
+        # nothing is written, so the defaults of the layout do not replace a shared one.
+        if search is None:
+            raise PreventUpdate
+        *loaded, notice = controls_from_query(search, flags)
+        query, error = url_from_controls(loaded, search, flags)  # drops what was rejected
+        return query, error, notice, *loaded
 
     @app.callback(
         Output("audio", "src"),
@@ -391,7 +399,7 @@ def build_app(
         try:
             return wav_data_uri(validate(settings_from_values(*values)), SAMPLE_RATE)
         except ValueError:
-            return no_update  # `update_url` reports it
+            return no_update  # `sync_url` reports it
 
     for panel in panels:
         _register_panel(app, panel, registry)
