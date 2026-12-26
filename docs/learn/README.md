@@ -34,7 +34,7 @@ Read it in order: each chapter uses only what the earlier ones taught. Have a te
 |---|---|---|
 | 08 | The constant-Q transform (*planned*, [#51](https://github.com/urielsv/ChordP/issues/51)) | Bins spaced like musical notes, a direct and a fast version |
 | 09 | Onset detection (*planned*, [#52](https://github.com/urielsv/ChordP/issues/52)) | Spectral flux, an adaptive threshold, one event per strum |
-| 10 | Median filters and HPSS (*planned*, [#53](https://github.com/urielsv/ChordP/issues/53)) | Splitting a clip into harmonic and percussive parts, the inverse STFT |
+| 10 | [Median filters and HPSS](10-median-filters-and-hpss/README.md) (*planned*, [#53](https://github.com/urielsv/ChordP/issues/53)) | Splitting a clip into harmonic and percussive parts, the inverse STFT |
 | 11 | The harmonic series and octave ambiguity (*planned*, [#54](https://github.com/urielsv/ChordP/issues/54)) | Finding several notes at once, and why octaves are hard |
 
 ## Appendix. The tools

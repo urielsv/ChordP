@@ -136,6 +136,33 @@ With `center=True`, `n_fft // 2` zeros are added on each side so that frame `m` 
 A longer **Frame** resolves frequencies more finely and times more coarsely, and the reverse. The product of the two resolutions cannot be made small by any choice of `n_fft`.
 _Avoid_: uncertainty principle (that name is for the continuous-time bound)
 
+**Inverse STFT**:
+The step from an **STFT** back to samples: an inverse **FFT** per frame, windowed again, overlap-added and divided by the sum of the squared windows. A sample no window reaches cannot be recovered.
+_Avoid_: resynthesis, reconstruction (alone)
+
+**Median filter**:
+Replaces each value with the middle one of its sorted neighbourhood, so short spikes vanish and steady stretches and steps stay.
+
+**Kernel**:
+The number of values a **Median filter** looks at: frames for the harmonic one, bins for the percussive one.
+_Avoid_: window (that is the **Analysis window**)
+
+**HPSS**:
+Harmonic/percussive separation: splitting an **STFT** into a **Harmonic part** and a **Percussive part** with two **Median filters** and two **Soft masks**.
+
+**Harmonic part**:
+What holds its frequency over time (a horizontal line in a spectrogram), such as a ringing string.
+
+**Percussive part**:
+What is short and spread over many frequencies (a vertical line), such as a pick attack or a click.
+
+**Soft mask**:
+A weight from 0 to 1 per STFT cell that says how much of it goes to a part.
+_Avoid_: filter (that is the **Median filter**)
+
+**Margin**:
+How many times stronger than the other a part must be to claim a cell. At 1 the two parts add up to the input; above 1 a residual is left out.
+
 ## Strings and synthesis
 
 **Partial**:
