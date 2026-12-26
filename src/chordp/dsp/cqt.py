@@ -115,7 +115,7 @@ def cqt_window_lengths(sr: int, config: CqtConfig) -> IntArray:
     return 2 * np.floor(exact / 2.0).astype(np.int64) + 1
 
 
-def _analysis_kernel(f: float, length: int, sr: int, window: WindowName) -> ComplexArray:
+def analysis_kernel(f: float, length: int, sr: int, window: WindowName) -> ComplexArray:
     """What multiplies the signal: a window that adds up to 1, times the phasor at -f.
 
     The phase is zero at the middle sample, the time of the frame.
@@ -141,7 +141,7 @@ def cqt_direct(y: RealArray, sr: int, config: CqtConfig, /) -> ComplexArray:
     hop = config.hop_length
     out = np.empty((len(freqs), 1 + len(x) // hop), dtype=np.complex128)
     for k, (f, length) in enumerate(zip(freqs, lengths, strict=True)):
-        kernel = _analysis_kernel(f, length, sr, config.window)
+        kernel = analysis_kernel(f, length, sr, config.window)
         # Zeros on both sides, so that padded[m * hop] is half a window before sample m * hop.
         padded = np.pad(x, (length // 2, length))
         for m in range(out.shape[1]):
@@ -169,7 +169,7 @@ class _SpectralKernel:
     mirror_values: ComplexArray
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=4)
 def _spectral_kernels(
     sr: int, config: CqtConfig, threshold: float
 ) -> tuple[int, tuple[_SpectralKernel, ...]]:
@@ -188,7 +188,7 @@ def _spectral_kernels(
     for f, length in zip(freqs, lengths, strict=True):
         g = np.zeros(n_fft, dtype=np.complex128)
         start = n_fft // 2 - length // 2  # the middle sample goes to the middle of the frame
-        g[start : start + length] = _analysis_kernel(f, length, sr, config.window)
+        g[start : start + length] = analysis_kernel(f, length, sr, config.window)
         # numpy's ifft is (1 / n_fft) sum_n g[n] e^{+i 2 pi j n / n_fft}, which is G[-j] / n_fft.
         spectrum = np.fft.ifft(g)
         magnitude = np.abs(spectrum)

@@ -28,6 +28,9 @@ def metrics_text(m: AbMetrics) -> str:
 def render_clip(settings: Settings, context: Context) -> tuple[Any, ...]:
     config = to_stft_config(settings)
     fig = clip_figure(clip(settings), SAMPLE_RATE, context.implementation("stft-clip"), config)
+    # Keeps the reader's zoom when a control changes the clip, so that the shared time range, which
+    # is taken from this graph, stays the one on screen.
+    fig.update_layout(uirevision="clip")
     if context.turned_on and context.time_range is not None:
         fig.update_xaxes(range=list(context.time_range))
     return (fig,)
@@ -48,7 +51,7 @@ def render_ab(settings: Settings, context: Context) -> tuple[Any, ...]:
 def render_waterfall(settings: Settings, context: Context) -> tuple[Any, ...]:
     stft_impl = context.implementation("stft-waterfall")
     fig = waterfall_figure(clip(settings), SAMPLE_RATE, stft_impl, to_stft_config(settings))
-    if context.turned_on and context.time_range is not None:
+    if context.time_range is not None:
         fig.update_layout(scene_xaxis={"range": list(context.time_range)})
     return (fig,)
 

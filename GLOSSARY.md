@@ -136,6 +136,21 @@ With `center=True`, `n_fft // 2` zeros are added on each side so that frame `m` 
 A longer **Frame** resolves frequencies more finely and times more coarsely, and the reverse. The product of the two resolutions cannot be made small by any choice of `n_fft`.
 _Avoid_: uncertainty principle (that name is for the continuous-time bound)
 
+**CQT**:
+The constant-Q transform: like the **STFT**, but bin $k$ stands for $f_k = f_{min}\,2^{k/b}$, with $b$ bins per octave, and has its own window length $N_k = Q f_s/f_k$. Each value is a weighted mean, so a sine of amplitude $A$ on a bin reads $A/2$.
+_Avoid_: constant-Q spectrogram (that is its magnitude)
+
+**Q**:
+The number of cycles of $f_k$ inside the window of **CQT** bin $k$, equal for every bin: $Q = 1/(2^{1/b}-1)$, or 51.4 at 36 bins per octave. It is also $f_k$ over the distance to the next bin.
+_Avoid_: quality factor (that name is for resonators)
+
+**Spectral kernel**:
+The spectrum of one **CQT** bin's windowed **Phasor**. It is almost zero away from $f_k$, so the fast version multiplies the frame's **FFT** by the few values that are left.
+_Avoid_: filter, kernel (alone)
+
+**Recursive downsampling**:
+librosa's way to compute a **CQT**: do the top octave, halve the **Sample rate**, and use the same short windows for the next octave down. We explain it and do not implement it.
+
 ## Strings and synthesis
 
 **Partial**:
@@ -221,13 +236,13 @@ A named choice of the **Debugger**: the implementation of a **Stage**, an option
 _Avoid_: toggle, experiment
 
 **A/B view**:
-The debugger panel that runs two **STFT** implementations, picked by **Feature flags**, on the same clip and shows both spectrograms, their difference in dB, and the max error, RMS error and correlation.
+A debugger panel that runs two implementations of a **Stage** (**STFT** or **CQT**), picked by **Feature flags**, on the same clip and shows both results, their difference in dB, and the max error, RMS error and correlation.
 
 **Composition root**:
 The one package (`debugger/composition/`) that names the implementations of each **Stage**, in one module per stage. The **Debugger** builds its pickers from this registry. Everything else receives implementations as arguments.
 
 **Waterfall**:
-The **STFT** magnitude in dB drawn as a 3D surface over time and frequency, so each **Partial** is a ridge. In the **Debugger** it follows the time range of the 2D views.
+The **STFT** or **CQT** magnitude in dB drawn as a 3D surface over time and frequency, so each **Partial** is a ridge. In the **Debugger** it follows the time range of the 2D views.
 _Avoid_: 3D spectrogram
 
 **Time-range sync**:

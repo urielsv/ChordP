@@ -87,7 +87,7 @@ def downsample_heatmap(
 
 @dataclass(frozen=True)
 class AbMetrics:
-    """How far `a` is from `b` (the reference). Errors are absolute, in STFT units."""
+    """How far `a` is from `b` (the reference). Errors are absolute, in the transform's units."""
 
     max_error: float
     rms_error: float
@@ -95,7 +95,7 @@ class AbMetrics:
 
 
 def ab_metrics(a: ComplexArray, b: ComplexArray) -> AbMetrics:
-    """Max error, RMS error and correlation of two STFTs of the same shape.
+    """Max error, RMS error and correlation of two transforms of the same shape.
 
     The errors use the complex difference |a - b|. The correlation compares magnitudes, so it
     ignores phase and is 1.0 for any pair where one is a positive multiple of the other.

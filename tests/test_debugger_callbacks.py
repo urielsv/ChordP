@@ -1,5 +1,6 @@
 """The callbacks as the browser calls them: requests to the Dash server."""
 
+import re
 from graphlib import TopologicalSorter
 from typing import Any
 
@@ -15,7 +16,7 @@ from debugger.settings import Settings, to_query
 def _call(app: Dash, output_id: str, overrides: dict[str, Any], trigger: str) -> dict[str, Any]:
     """Run the callback that writes `output_id`, with the layout's values plus `overrides`."""
     layout = {c.id: c for c in app.layout._traverse() if getattr(c, "id", None)}  # pyright: ignore
-    (key,) = (k for k in app.callback_map if f"{output_id}." in k and "@" not in k)
+    (key,) = (k for k in app.callback_map if re.search(rf"(^|\.){output_id}\.", k) and "@" not in k)
     spec = app.callback_map[key]
 
     def with_value(dep: dict[str, str]) -> dict[str, Any]:
@@ -68,6 +69,26 @@ def test_switching_a_panel_on_passes_the_shared_time_range() -> None:
     response = _call(app, "waterfall-graph", overrides, "flag-show-waterfall")
     scene = response["waterfall-graph"]["figure"]["layout"]["scene"]
     assert scene["xaxis"]["range"] == [0.5, 1.0]
+
+
+@pytest.mark.parametrize("graph", ["waterfall-graph", "cqt-waterfall-graph"])
+@pytest.mark.parametrize("trigger", ["seed", "flag-cqt-waterfall-bins"])
+def test_a_waterfall_rendered_again_stays_on_the_shared_time_range(
+    graph: str, trigger: str
+) -> None:
+    app = build_app(load_registry())
+    response = _call(app, graph, {"time-range": [0.5, 1.0]}, trigger)
+    assert response[graph]["figure"]["layout"]["scene"]["xaxis"]["range"] == [0.5, 1.0]
+
+
+def test_the_waveform_keeps_its_zoom_when_it_is_rendered_again() -> None:
+    """The shared time range is read from it, so the two cannot drift apart."""
+    app = build_app(load_registry())
+    layouts = [
+        _call(app, "clip-graph", {"seed": seed}, "seed")["clip-graph"]["figure"]["layout"]
+        for seed in (0, 1)
+    ]
+    assert layouts[0]["uirevision"] == layouts[1]["uirevision"] == "clip"
 
 
 def _load(app: Dash, query: str | None, changed: list[str] | None = None) -> Any:

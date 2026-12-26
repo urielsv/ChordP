@@ -319,6 +319,10 @@ def test_a_disabled_panel_is_hidden_and_does_no_work(
             {"stft-ab-a": "librosa", "stft-ab-b": "ours"},
             ["stft:librosa", "stft:ours"],
         ),
+        ("cqt", {}, ["cqt:kernel"]),
+        ("cqt", {"cqt-impl": "direct"}, ["cqt:direct"]),
+        ("cqt-ab", {}, ["cqt:kernel", "cqt:librosa"]),
+        ("cqt-waterfall", {"cqt-waterfall-impl": "librosa"}, ["cqt:librosa"]),
     ],
 )
 def test_each_view_runs_the_implementation_its_flag_names(
@@ -396,8 +400,8 @@ def test_a_stage_may_have_no_oracle() -> None:
 
 
 def test_a_slot_of_an_unknown_stage_says_what_to_add() -> None:
-    panel = _panel("x", slots=(Slot("x-impl", "X", "cqt"),))
-    with pytest.raises(ValueError, match=r"composition/cqt\.py"):
+    panel = _panel("x", slots=(Slot("x-impl", "X", "vocoder"),))
+    with pytest.raises(ValueError, match=r"composition/vocoder\.py"):
         declared_flags((panel,), REGISTRY)
 
 
