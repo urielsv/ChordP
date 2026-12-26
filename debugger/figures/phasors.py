@@ -76,12 +76,14 @@ def rotation_to_waves(seed: int) -> go.Figure:
             x=turns, y=y, name=name, line={"color": color, "width": 2.5, "simplify": False}
         )
         now = f(2 * np.pi * NOW)
+        # Side by side: on the same x, the taller bar would hide the other one.
+        x_now = NOW - 0.008 if name == "cosine" else NOW + 0.008
         height = go.Scatter(
-            x=[NOW, NOW],
+            x=[x_now, x_now],
             y=[0, now],
             name=f"{name} now",
             mode="lines+markers",
-            line={"color": color, "width": 6 if name == "sine" else 3},
+            line={"color": color, "width": 6},
             marker={"size": [0, 11]},
             showlegend=False,
         )

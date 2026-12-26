@@ -82,7 +82,7 @@ Now count semitones up from E2. The number of semitones in a ratio $r$ is the po
 | 6 | 494.4 | 31.02 | B4 |
 | 7 | 576.8 | 33.69 | D5 |
 
-The low E contains E in three octaves, and also two B's, a G# and something close to a D. That is most of an E7 chord, from a single string. It is also the main difficulty of this project: when a chord sounds, a B may be there because someone played it, or because it is inside an E. [Chapter 11](https://github.com/urielsv/ChordP/issues/54), still to be written, is about telling the two apart.
+The low E contains E in three octaves, and also two B's, a G# and something close to a D. Those are the four notes of an E7 chord, from a single string. It is also the main difficulty of this project: when a chord sounds, a B may be there because someone played it, or because it is inside an E. [Chapter 11](https://github.com/urielsv/ChordP/issues/54), still to be written, is about telling the two apart.
 
 The table shows something else. Except for the octaves, no number of semitones is whole. The fifth one is 0.14 of a semitone below the G# of the frets. The notes that a string contains and the notes that the frets play are almost the same, and not quite. One of the side trips follows that thread.
 
@@ -216,7 +216,7 @@ def string_note(f0, partials, seconds=2.0):
     return y * np.exp(-2 * t)
 ```
 
-The amplitudes $1/n$ and the decay $e^{-2t}$ are not measured from a guitar. They are a simple choice that sounds plucked. The project has a function that writes samples between −1 and 1 to a sound file, so three lines are enough to hear a note:
+`NAMES` is the list of the twelve names from C to B, and `SR` is 44 100. The amplitudes $1/n$ and the decay $e^{-2t}$ are not measured from a guitar. They are a simple choice that sounds plucked. The project has a function that writes samples between −1 and 1 to a sound file, so three lines are enough to hear a note:
 
 ```python
 from chordp.synth.wav import write_wav
@@ -285,7 +285,7 @@ So a choice is needed, and ours is to make 12 *equal* steps and spread the gap a
 
 With 12 notes the error is 2 cents. To do clearly better you would need 41 notes, or 53. So 12 is a very good number, though the fifth is only one of the reasons that one could give for it.
 
-The fifth is almost perfect, but the frets pay elsewhere. The ratio 5:4, between partials 5 and 4, is 386.3 cents, and the nearest fret is at 400. That is an error of 14 cents, easy to hear once you know it. The file `chord-pure-then-frets.wav` plays a chord with the ratios 4:5:6 and then the same chord as the frets play it. The first one is still. In the second one the sound wavers, and [chapter 02](../02-complex-numbers-and-phasors/README.md) explains the wavering.
+The fifth is almost perfect, but the frets pay elsewhere. The ratio 5:4, between partials 5 and 4, is 386.3 cents, and the nearest fret is at 400. That is an error of 14 cents. You can judge it by ear: the file `chord-pure-then-frets.wav` plays a chord with the ratios 4:5:6 and then the same chord as the frets play it. The first one is still. In the second one the sound wavers, and [chapter 02](../02-complex-numbers-and-phasors/README.md) explains the wavering.
 
 **This spoils a popular way to tune.** Many players match the fifth-fret harmonic of the low E with the seventh-fret harmonic of the A string, then go on in the same way with A and D, and D and G. The first pair is partial 4 of one string against partial 3 of the next:
 
@@ -397,7 +397,7 @@ The 440 Hz tone sounds louder, because the ear is less sensitive to low frequenc
 
 The sum repeats after a time that holds a whole number of periods of both. In 1/110 s there are 2 periods of the first and 3 of the second, and nothing shorter works. That is the period of A2, 110 Hz, an octave below the lowest note that is played.
 
-The two notes are partials 2 and 3 of an A2 whose fundamental is missing. The chord can suggest that lower note, and it is one reason why power chords sound heavier than their two notes. On a real guitar E4 is 329.6 Hz, so the pattern repeats only approximately.
+The two notes are partials 2 and 3 of an A2 whose fundamental is missing. The chord can suggest that lower note, which may be part of why a power chord sounds heavier than its two notes. On a real guitar E4 is 329.6 Hz, so the pattern repeats only approximately.
 
 </details>
 
@@ -424,14 +424,14 @@ It prints E4, E5, B5 and E6 for fret 7, and A4, A5 and E6 for fret 5. All of the
 
 </details>
 
-**8.** Go up four pure fifths (3/2 each) and come down two octaves. You land near the ratio 5/4. How many cents away? The frets play the same path with fifths of 700 cents. How is the difference shared between the fifths and the final note, and what would you give up to make the final note pure?
+**8.** The frets play the ratio 3/2 (a fifth) as 7 semitones, and the ratio 5/4 as 4. Multiply by 3/2 four times and come down two octaves. How many cents are you from 5/4? Then make the same trip on the frets. Where did the difference go, and what would you give up to have an exact 5/4?
 
 <details markdown="1">
 <summary>Solution to exercise 8</summary>
 
-$(3/2)^4/4 = 81/64$, against $5/4 = 80/64$. The ratio of the two is 81/80, or 21.5 cents. So even with perfect fifths, the note you reach is 21.5 cents too high.
+$(3/2)^4/4 = 81/64$, against $5/4 = 80/64$. The ratio of the two is 81/80, or 21.5 cents. So with exact fifths the note you reach is 21.5 cents too high.
 
-On the frets, four fifths and two octaves down are $4\times700 - 2400 = 400$ cents, 13.7 above the pure 386.3. Each fifth is 1.96 cents short, four of them make 7.8, and $21.5 - 7.8 = 13.7$. To remove those 13.7 cents, each of the four fifths would have to be 3.4 cents shorter still, so all the fifths would get worse to make this note good. No tuning with 12 fixed notes makes everything pure.
+On the frets, four fifths and two octaves down are $4\times700 - 2400 = 400$ cents, 13.7 above the exact 386.3. Each fifth is 1.96 cents short, four of them make 7.8, and $21.5 - 7.8 = 13.7$. To remove those 13.7 cents, each of the four fifths would have to be 3.4 cents shorter still, so all the fifths would get worse to make this note good. No tuning with 12 fixed notes makes every ratio exact.
 
 </details>
 
@@ -460,8 +460,6 @@ The export needs Chrome. If it is missing, run `uv run plotly_get_chrome` once.
 
 ## What goes wrong
 
-- **Measuring tuning in hertz.** "It is 2 Hz off" is a disaster on the low E and nothing special on the high one. Use cents.
-- **Adding decibels.** 60 dB and 60 dB are 63 dB. If a sum of levels gives a number that would hurt, go back to energies and add there.
 - **Mixing up 10 and 20.** A peak that is half as high in a plot of amplitudes is 6 dB lower, not 3. If the values you hold are amplitudes or samples, it is 20.
 - **A level without its reference.** "−20 dB" in a plot says nothing about how loud the guitar was. It is 20 dB under whatever was chosen as 0.
 - **Taking the logarithm of silence.** `np.log10(0)` gives `-inf` and a warning, and a plot with such values comes out empty or badly scaled. Programs limit the smallest value first.
@@ -495,5 +493,5 @@ Going deeper:
 
 Original source:
 
-- *Paper.* Fletcher and Munson, [Loudness, Its Definition, Measurement and Calculation](https://doi.org/10.1121/1.1915637), 1933 (paywalled). The first equal-loudness curves.
+- *Paper.* Fletcher and Munson, [Loudness, Its Definition, Measurement and Calculation](https://doi.org/10.1121/1.1915637), 1933 (paywalled). The classic measurement of equal-loudness curves.
 - *Note, 2 pages.* Martin, [Decibel: The Name for the Transmission Unit](https://www.worldradiohistory.com/Archive-Bell-System-Technical-Journal/20s/Bell-1929a.o.pdf), Bell System Technical Journal, January 1929, at the start of the file (40 MB). The decibel was made for telephone lines: each stretch of cable multiplies the power by a number below 1, and with logarithms the losses add up.

@@ -38,7 +38,7 @@ A signal made of many waves needs nothing new. The average of a sum is the sum o
 
 ### With an integral
 
-First the left and middle columns of the figure, as integrals over one second. The average over one second is the integral itself. The step that makes them easy is the identity that turns a product of cosines into a sum:
+First the left and middle columns of the figure, as integrals over one second. The average over one second is the integral itself. The step that makes them easy is the identity that turns a product of cosines into a sum (exercise 4 of chapter 02):
 
 $$\cos a \cos b = \tfrac12\cos(a-b) + \tfrac12\cos(a+b).$$
 
@@ -56,7 +56,7 @@ A wave of 0 Hz doesn't oscillate. It is a constant, and a constant is the only t
 
 ### With samples
 
-A computer has samples, not a function, so the integral becomes a sum: multiply sample by sample, add, and divide by the number of samples. You know this as the approximation of an integral by rectangles. Here it is better than an approximation: with 16 samples in the second, the two averages above come out as exactly 0.5 and 0. [The math](#why-the-other-waves-vanish) shows why.
+A computer has samples, not a function, so the integral becomes a sum: multiply sample by sample, add, and divide by the number of samples. It is no approximation here: over whole turns, samples average exactly like the integral, as in [chapter 02](../02-complex-numbers-and-phasors/README.md#the-average-of-a-turning-point). With 16 samples in the second, the two averages above come out as exactly 0.5 and 0.
 
 With 8 samples, the 5 Hz probe gives 0.5 instead of 0. That is chapter 03 again: at $f_s = 8$ Hz, the samples of a 5 Hz cosine are those of a 3 Hz one. The sum is exact only while signal and probe stay below the Nyquist frequency.
 
@@ -203,7 +203,7 @@ The [derivations](derivations.md#the-radix-2-split) page gets the split from the
 
 ## The code
 
-The functions are in [`examples/dft_fft.py`](examples/dft_fft.py). One bin is the definition, line by line. Python writes $i$ as `1j`, and an operation between arrays works element by element:
+The functions are in [`examples/dft_fft.py`](examples/dft_fft.py). One bin is the definition, line by line:
 
 ```python
 def dft_bin(x, k):

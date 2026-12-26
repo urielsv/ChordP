@@ -276,7 +276,7 @@ You can skip these three. Later chapters don't need them.
 
 ### Side trip: from beats to two notes, and tuning by ear
 
-The formula for the beats has no limits in it. Two tones of 440 and 550 Hz are also a wave that swells 110 times per second. Yet nobody hears that. In the file, the first two pairs are one tone that pulses. At 15 Hz the pulse is too fast to follow, and it becomes a rough, buzzing sound. At 110 Hz there are two clean notes. Somewhere in between, the ear stops adding the two arrows and starts to hear them apart.
+The formula for the beats has no limits in it. Two tones of 440 and 550 Hz are also a wave that swells 110 times per second. Yet that is not what you hear in the last pair. In the file, the first two pairs are one tone that pulses. At 15 Hz the pulse is too fast to follow, and it becomes a rough, buzzing sound. At 110 Hz there are two clean notes. Somewhere in between, the ear stops adding the two arrows and starts to hear them apart.
 
 Where exactly? There is no sharp line. A [page of the University of New South Wales](https://www.animations.physics.unsw.edu.au/jw/beats.htm) puts the end of the beats at 20 or 30 per second, and notes that beyond it some listeners hear two notes where others hear an unclear sound. It has more pairs to listen to. Plomp and Levelt [measured it in 1965](https://doi.org/10.1121/1.1909741) by asking people to judge how consonant, or smooth, pairs of pure tones were. The worst pairs were not the closest ones. They were those at about a quarter of what is called the *critical bandwidth*, the distance at which the ear treats two tones separately. That distance changes with the frequency, so the same interval can be smooth high on the neck and muddy on the low strings. These are averages over the opinions of people, about pure tones, so take the shape as solid and the numbers as approximate.
 
@@ -284,7 +284,7 @@ Where exactly? There is no sharp line. A [page of the University of New South Wa
 
 That is what tuning with harmonics does. In [chapter 01](../01-sound-pitch-and-decibels/README.md) we saw that partial 4 of the low E and partial 3 of the A string are 329.63 and 330.00 Hz on a guitar tuned to the frets. Now we know what that sounds like: a pulse every 2.7 seconds. A player who waits for the pulse to stop leaves the A string 2 cents flat. A player who knows about it leaves the slow pulse where it is.
 
-**The formula also works backwards.** Take one tone of 440 Hz and move its volume up and down 5 times per second, as the tremolo of an amplifier does. The volume is $1 + \frac12\cos(2\pi\,5t)$. Write the slow cosine as two phasors, multiply, and the angles add:
+**The formula also works backwards.** Take one tone of 440 Hz and move its volume up and down 5 times per second, as the tremolo of an amplifier does. The tone is multiplied by $1 + \frac12\cos(2\pi\,5t)$, its volume. Write the slow cosine as two phasors, multiply, and the angles add:
 
 $$\left(1 + \tfrac12\cos(2\pi\,5t)\right)\cos(2\pi\,440t) = \cos(2\pi\,440t) + \tfrac14\cos(2\pi\,445t) + \tfrac14\cos(2\pi\,435t).$$
 
@@ -319,7 +319,7 @@ The hum and the string are waves in the same wire, and you can't filter one out 
 
 The hum cancels and the string doubles, which is +6 dB. In practice the cancellation is not perfect. If the hum in one coil is 5% stronger than in the other, 0.05 is left, −26 dB with respect to a single coil. For arrows to cancel they must have opposite directions *and* the same length.
 
-There is a cost. The two coils are under different points of the string, so for the high partials they are not exactly in step, and part of the treble is lost in the sum. Chapter 07 is the place for what a pickup hears at each point of a string.
+There is a cost. The two coils are under different points of the string, so for the high partials they are not exactly in step, and some of the treble is lost in the sum. Chapter 07 is the place for what a pickup hears at each point of a string.
 
 ## Exercises
 
@@ -464,7 +464,7 @@ uv run pytest docs/learn/02-complex-numbers-and-phasors
 
 ## What goes wrong
 
-- **Adding amplitudes.** Two waves of amplitudes 3 and 4 give anything from 1 to 7. Add the arrows, then take the length. `abs(a) + abs(b)` is not `abs(a + b)`.
+- **Taking the length too early.** `abs(a) + abs(b)` is not `abs(a + b)`. Add the arrows first.
 - **Degrees in the code.** `np.cos(90)` is −0.448, the cosine of 90 radians. numpy works in radians, so write `np.radians(90)` or $2\pi$ times the number of turns.
 - **Losing the angle's quadrant.** The points $1 + i$ and $-1 - i$ have the same $b/a$, and `np.arctan(b / a)` gives 45° for both. `np.angle` looks at both signs and gives 45° and −135°.
 - **An angle that jumps.** `np.angle` answers between −180° and 180°. A phasor that turns steadily seems to jump from 180° to −180° once per turn. Nothing happened to it: the two are the same direction.
@@ -491,11 +491,11 @@ Start here:
 
 Going deeper:
 
-- *Video, 51 min.* 3Blue1Brown, [What is Euler's formula actually saying?](https://www.youtube.com/watch?v=ZxYOEwM6Wbk) (Lockdown live math, episode 4), 2020. The series laid out as arrows, as in our figure, and what an exponential means when its exponent is not a real number.
+- *Video, 51 min.* 3Blue1Brown, [What is Euler's formula actually saying?](https://www.youtube.com/watch?v=ZxYOEwM6Wbk) (Lockdown live math, episode 4), 2020. A lesson on what an exponential means when its exponent is not a real number.
 - *Notebook.* Müller, FMP Notebooks, [Exponential Function](https://www.audiolabs-erlangen.de/resources/MIR/FMP/C2/C2_ExponentialFunction.html). From the power series to Euler's formula, with figures in Python.
 - *Book, free online.* Smith, *Mathematics of the Discrete Fourier Transform*, 2nd edition, 2007, [Proof of Euler's Identity](https://ccrma.stanford.edu/~jos/mdft/Proof_Euler_s_Identity.html). Builds it from zero, starting from what an exponent is. It writes $j$ for $i$.
 
 Original source:
 
-- *Book, in Latin.* Euler, [*Introductio in analysin infinitorum*, volume 1](https://scholarlycommons.pacific.edu/euler-works/101/), 1748. The book in which Euler connects the exponential with the sine and the cosine.
+- *Book, in Latin.* Euler, [*Introductio in analysin infinitorum*, volume 1](https://scholarlycommons.pacific.edu/euler-works/101/), 1748. Euler's textbook on functions and infinite series, with a chapter on the exponential.
 - *Patent.* Lover, [Magnetic pickup for stringed musical instrument](https://patents.google.com/patent/US2896491A/en), filed in 1955 and granted in 1959. Figures 5 and 6 show how the two coils are connected.
