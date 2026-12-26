@@ -6,9 +6,10 @@ import itertools
 import numpy as np
 import pytest
 
+from bench.clips import bench_clips
 from bench.estimators import harmonic_summation_log, harmonic_summation_stft
-from bench.run import Estimator
-from bench.score import score_strum
+from bench.run import Estimator, evaluate
+from bench.score import Score, score_strum
 from chordp.dsp.stft import RealArray
 from chordp.pitch.notes import NoteConfig, NoteEstimator, frame_rms, harmonic_summation
 from chordp.synth.chord import ChordConfig, render_chord
@@ -81,7 +82,9 @@ def test_silence_has_no_notes(name: str) -> None:
 
 def test_the_partials_of_a_note_span_at_most_twice_the_tolerance() -> None:
     """A candidate between two partials reaches both while they are within 35 cents of it."""
-    freqs = np.arange(1, 40_000) * 0.05  # fine bins: the peaks land where we put them
+    freqs = (
+        np.arange(1, 40_000, dtype=np.float64) * 0.05
+    )  # fine bins: the peaks land where we put them
     config = NoteConfig(tolerance_cents=35.0)
     for cents, matched in ((60.0, True), (80.0, False)):
         partials = {200.0: 1.0, 400.0 * 2 ** (cents / 1200): 0.01}
@@ -173,3 +176,11 @@ def test_an_open_fifth_from_audio_through_both_transforms(estimator: Estimator) 
     y, truth = render_chord(config, sr=SR, seed=3)
     score = score_strum(truth, estimator(y, sr=SR))
     assert (score.matched, score.octave, score.extra) == (2, 0, 0)
+
+
+def test_a_floor_for_the_bench_on_the_additive_synth() -> None:
+    """Measured on seed 0: recall 92.6 %, precision 100 %. A floor, not a target."""
+    clips = [c for c in bench_clips(0) if c.synth == "additive"]
+    total = sum((r.score for r in evaluate(harmonic_summation_stft, clips)), Score())
+    assert total.recall > 0.88
+    assert total.precision > 0.97

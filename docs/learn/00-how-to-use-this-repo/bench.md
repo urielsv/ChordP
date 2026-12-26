@@ -14,7 +14,12 @@ The argument is `module:function`. The function takes the audio of one strum and
 def estimator(segment: Signal, *, sr: int) -> Sequence[float]: ...
 ```
 
-The options are `--tolerance-cents` (default 50) and `--seed` (default 0), which picks the clips. `bench.estimators` holds two trivial estimators: `silent` reports nothing, and `loudest_peak` reports the frequency of the largest FFT bin.
+The options are `--tolerance-cents` (default 50) and `--seed` (default 0), which picks the clips. `bench.estimators` holds two trivial estimators: `silent` reports nothing, and `loudest_peak` reports the frequency of the largest FFT bin. It also holds the note stage behind two transforms: `harmonic_summation_stft`, and `harmonic_summation_log` on logarithmic bins.
+
+Two more options change what is measured:
+
+- `--by-size` groups the strums by number of different pitches, and keeps those with an octave among them apart.
+- `--clips random` replaces the fixed chords with random voicings that the seed picks. Every chord of the fixed set holds an octave, and its voicings are the same for every seed. To tune an estimator, use random voicings with some seeds, and report others.
 
 The bench hands the estimator each strum already cut at its true onset and end, so the table measures note estimation alone. Onset detection will be scored apart ([#52](https://github.com/urielsv/ChordP/issues/52)).
 
@@ -23,7 +28,7 @@ The bench hands the estimator each strum already cut at its true onset and end, 
 This is `loudest_peak` with seed 0:
 
 ```text
-seed 0, tolerance 50 cents
+bench clips, seed 0, tolerance 50 cents
 category      synth           strums pitches matched missed octave extra recall precision
 open chords   additive             8      41       8     33      0     0  19.5%    100.0%
 open chords   karplus-strong       8      41       5     36      3     0  12.2%     62.5%

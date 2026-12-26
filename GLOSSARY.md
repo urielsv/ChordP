@@ -136,6 +136,30 @@ With `center=True`, `n_fft // 2` zeros are added on each side so that frame `m` 
 A longer **Frame** resolves frequencies more finely and times more coarsely, and the reverse. The product of the two resolutions cannot be made small by any choice of `n_fft`.
 _Avoid_: uncertainty principle (that name is for the continuous-time bound)
 
+## Notes from a spectrum
+
+**Spectral peak**:
+A local maximum of a magnitude spectrum, with its frequency refined by a parabola through the log magnitudes of three bins. In code, `SpectralPeaks`.
+
+**Harmonic summation**:
+Scoring a **Candidate** $f_0$ by adding the **Spectral peaks** near $f_0, 2f_0, 3f_0, \dots$, each with a weight.
+
+**Candidate**:
+A frequency that could be the $f_0$ of a note. The grid of candidates spans the range of the guitar in steps of 10 cents.
+
+**Salience**:
+The score of a **Candidate** in **Harmonic summation**. It has no unit, and only its relative size matters.
+_Avoid_: strength, likelihood
+
+**Cancellation**:
+Removing from the spectrum a share of the **Partials** of a note just found, before looking for the next one.
+
+**Partial tolerance**:
+How far, in **Cents**, a **Spectral peak** may be from $n f_0$ and still count as partial $n$ of a **Candidate**. Not the matching tolerance of the **Evaluation bench**.
+
+**Polyphony**:
+How many **Notes** sound at once. The note stage estimates it: it stops at the first note that does not raise its score.
+
 ## Strings and synthesis
 
 **Partial**:

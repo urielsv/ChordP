@@ -127,14 +127,15 @@ def frame_rms(magnitudes: RealArray) -> RealArray:
     """One spectrum for a segment: the root mean square of each bin (row) over its frames."""
     if magnitudes.ndim != 2 or magnitudes.shape[1] == 0:
         raise ValueError(f"need bins x frames with some frames, got shape {magnitudes.shape}")
-    return np.asarray(np.sqrt(np.mean(magnitudes**2, axis=1)), dtype=np.float64)
+    return np.sqrt(np.mean(magnitudes**2, axis=1, dtype=np.float64))
 
 
 def candidate_frequencies(config: NoteConfig) -> RealArray:
     """The f0 grid: from `f_min` to `f_max`, `candidate_step_cents` apart."""
     span = 1200.0 * math.log2(config.f_max / config.f_min)
     steps = np.arange(int(span / config.candidate_step_cents) + 1)
-    return config.f_min * 2.0 ** (steps * config.candidate_step_cents / 1200.0)
+    grid = config.f_min * np.exp2(steps * config.candidate_step_cents / 1200.0)
+    return np.asarray(grid, dtype=np.float64)
 
 
 def partial_weights(f0: RealArray, config: NoteConfig) -> RealArray:
