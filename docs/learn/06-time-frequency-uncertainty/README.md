@@ -183,8 +183,16 @@ Machine epsilon for float64 is $2.2 \times 10^{-16}$, so the largest difference 
 
 ## Further reading
 
-- Gabor, "Theory of communication", J. IEE, 1946. The minimum time-bandwidth product.
-- Müller, *Fundamentals of Music Processing*, ch. 2 (Fourier analysis) and ch. 8 (STFT).
-- Smith, J. O., *Spectral Audio Signal Processing*, "Short-Time Fourier Transform" and "Constant overlap-add" (ccrma.stanford.edu/~jos/sasp/).
-- Allen and Rabiner, "A unified approach to short-time Fourier analysis and synthesis", Proc. IEEE, 1977.
-- librosa documentation for `librosa.stft`, for the conventions we match.
+Start here:
+
+- Müller, FMP Notebooks, [Discrete Short-Time Fourier Transform (STFT)](https://www.audiolabs-erlangen.de/resources/MIR/FMP/C2/C2_STFT-Basic.html). Frames, hop and spectrograms in Python. The free companion of section 2.5 of Müller, [*Fundamentals of Music Processing*](https://doi.org/10.1007/978-3-030-69808-9), 2nd edition, 2021 (paywalled).
+- librosa documentation, [`librosa.stft`](https://librosa.org/doc/latest/api/generated/librosa.stft.html). The conventions we match.
+
+Going deeper:
+
+- Smith, J. O., *Spectral Audio Signal Processing*, [The Short-Time Fourier Transform](https://ccrma.stanford.edu/~jos/sasp/Short_Time_Fourier_Transform.html) and [Constant-Overlap-Add (COLA) Cases](https://ccrma.stanford.edu/~jos/sasp/Constant_Overlap_Add_COLA_Cases.html). When shifted windows add up to a constant, and why.
+
+Original source:
+
+- Gabor, [Theory of communication. Part 1: The analysis of information](https://doi.org/10.1049/ji-3-2.1946.0074), J. IEE, 1946 (paywalled). The minimum time-bandwidth product.
+- Allen and Rabiner, [A unified approach to short-time Fourier analysis and synthesis](https://doi.org/10.1109/PROC.1977.10770), Proc. IEEE, 1977 (paywalled; [free copy from Allen](https://jontalle.web.engr.illinois.edu/Public/Allen-pdf/AllenRabinerProc77.pdf)). Two ways to turn an STFT back into audio.

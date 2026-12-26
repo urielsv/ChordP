@@ -121,7 +121,15 @@ Not done in this feat: librosa is not yet in the dev group on this branch. When 
 
 ## Further reading
 
-- Harris, "On the Use of Windows for Harmonic Analysis with the Discrete Fourier Transform", Proc. IEEE, 1978.
-- Smith, J. O., *Spectral Audio Signal Processing*, "Overlap-add... Window functions" (ccrma.stanford.edu/~jos/sasp/).
-- Müller, *Fundamentals of Music Processing*, ch. 2 and 8 (STFT and window choice).
-- Oppenheim and Schafer, *Discrete-Time Signal Processing*, ch. 10 (Fourier analysis of signals using the DFT).
+Start here:
+
+- Müller, FMP Notebooks, [STFT: Influence of Window Function](https://www.audiolabs-erlangen.de/resources/MIR/FMP/C2/C2_STFT-Window.html). The effect of the window's shape and length on real sounds. The free companion of section 2.5 of Müller, [*Fundamentals of Music Processing*](https://doi.org/10.1007/978-3-030-69808-9), 2nd edition, 2021 (paywalled).
+
+Going deeper:
+
+- Smith, J. O., *Spectral Audio Signal Processing*, [Spectrum Analysis Windows](https://ccrma.stanford.edu/~jos/sasp/Spectrum_Analysis_Windows.html). Derives the spectrum of each window here and of many more.
+- Oppenheim and Schafer, [*Discrete-Time Signal Processing*](https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/), 3rd edition (free from MIT OpenCourseWare), ch. 10. Fourier analysis of signals using the DFT.
+
+Original source:
+
+- Harris, [On the use of windows for harmonic analysis with the discrete Fourier transform](https://doi.org/10.1109/PROC.1978.10837), Proc. IEEE, 1978 (paywalled; [free scan at MIT](https://web.mit.edu/xiphmont/Public/windows.pdf)). The table of windows that everyone quotes.

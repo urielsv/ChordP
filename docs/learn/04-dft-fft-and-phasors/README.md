@@ -169,10 +169,18 @@ The code is `helix` in `debugger/analysis.py` (the math, the line keeps at least
 
 ## Further reading
 
-- Müller, *Fundamentals of Music Processing*, ch. 2 (Fourier analysis of signals) and the section on the FFT.
-- Smith, J. O., *Mathematics of the Discrete Fourier Transform* (ccrma.stanford.edu/~jos/mdft/), chapters on the DFT and on phasors.
-- Cooley and Tukey, "An Algorithm for the Machine Calculation of Complex Fourier Series", 1965.
+Start here:
+
+- Müller, FMP Notebooks, [Discrete Fourier Transform (DFT)](https://www.audiolabs-erlangen.de/resources/MIR/FMP/C2/C2_DFT-FFT.html). The matrix, the FFT and their running times in Python. The free companion of section 2.4 of Müller, [*Fundamentals of Music Processing*](https://doi.org/10.1007/978-3-030-69808-9), 2nd edition, 2021 (paywalled).
+
+Going deeper:
+
+- Smith, J. O., *Mathematics of the Discrete Fourier Transform*, [The DFT Derived](https://ccrma.stanford.edu/~jos/mdft/DFT_Derived.html). Builds the DFT from orthogonal sinusoids, one small step at a time. His [Phasor](https://ccrma.stanford.edu/~jos/mdft/Phasor.html) is only the fixed complex amplitude, while in this book a phasor is the turning point.
+- Oppenheim and Schafer, [*Discrete-Time Signal Processing*](https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/), 3rd edition (free from MIT OpenCourseWare), ch. 8 (the DFT) and ch. 9 (FFT algorithms).
 - Lengths that are not powers of two:
-  - **Mixed-radix** FFT: factor $N = N_1 N_2 \cdots$ and split by each factor, not only by 2. This is the same idea as radix-2, and it is what `numpy.fft` does for lengths such as 12 or 1000.
-  - **Bluestein's algorithm** (chirp-z): rewrites a DFT of any length, including primes, as a convolution that is computed with power-of-two FFTs. It keeps $O(N\log N)$ for every $N$.
-- Oppenheim and Schafer, *Discrete-Time Signal Processing*, ch. 8 and 9 (DFT and FFT algorithms).
+  - **[Mixed-radix](https://ccrma.stanford.edu/~jos/mdft/Mixed_Radix_Cooley_Tukey_FFT.html)** FFT: factor $N = N_1 N_2 \cdots$ and split by each factor, not only by 2. This is the same idea as radix-2, and it is what `numpy.fft` does for lengths such as 12 or 1000.
+  - **[Bluestein's algorithm](https://ccrma.stanford.edu/~jos/mdft/Bluestein_s_FFT_Algorithm.html)** (chirp-z): rewrites a DFT of any length, including primes, as a convolution that is computed with power-of-two FFTs. It keeps $O(N\log N)$ for every $N$.
+
+Original source:
+
+- Cooley and Tukey, [An algorithm for the machine calculation of complex Fourier series](https://doi.org/10.1090/S0025-5718-1965-0178586-1), Mathematics of Computation, 1965. Five pages that made the FFT known.

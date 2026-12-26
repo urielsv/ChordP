@@ -159,9 +159,18 @@ Not applicable: librosa has no string synth, and no STFT exists yet (#27), so fr
 
 ## Further reading
 
-- Karplus and Strong, "Digital synthesis of plucked-string and drum timbres", Computer Music Journal, 1983.
-- Jaffe and Smith, "Extensions of the Karplus-Strong plucked-string algorithm", Computer Music Journal, 1983.
-- Smith, J. O., *Physical Audio Signal Processing* (ccrma.stanford.edu/~jos/pasp/), chapters on digital waveguides, allpass and Thiran fractional delay, and dispersion.
-- Fletcher, "Normal vibration frequencies of a stiff piano string", JASA, 1964.
-- Fletcher and Rossing, *The Physics of Musical Instruments*, ch. 2 and 9.
-- Välimäki et al., "Splitting the unit delay", IEEE Signal Processing Magazine, 1996.
+Start here:
+
+- Smith, J. O., *Physical Audio Signal Processing*, [The Karplus-Strong Algorithm](https://ccrma.stanford.edu/~jos/pasp/Karplus_Strong_Algorithm.html). One page with the block diagram.
+
+Going deeper:
+
+- The same book on [digital waveguides](https://ccrma.stanford.edu/~jos/pasp/Digital_Waveguide_Models.html), [first-order allpass interpolation](https://ccrma.stanford.edu/~jos/pasp/First_Order_Allpass_Interpolation.html), [Thiran allpass interpolators](https://ccrma.stanford.edu/~jos/pasp/Thiran_Allpass_Interpolators.html) and [dispersion filter design](https://ccrma.stanford.edu/~jos/pasp/Dispersion_Filter_Design.html).
+- Fletcher and Rossing, [*The Physics of Musical Instruments*](https://doi.org/10.1007/978-0-387-21603-4), 2nd edition, 1998 (paywalled), ch. 2 (strings and bars) and ch. 9 (guitars and lutes).
+- Laakso, Välimäki, Karjalainen and Laine, [Splitting the unit delay](https://doi.org/10.1109/79.482137), IEEE Signal Processing Magazine, 1996 (paywalled). A survey of fractional delay filters.
+
+Original source:
+
+- Karplus and Strong, [Digital Synthesis of Plucked-String and Drum Timbres](https://doi.org/10.2307/3680062), Computer Music Journal, 1983 (paywalled; [free copy from Karplus](https://users.soe.ucsc.edu/~karplus/papers/digitar.pdf)).
+- Jaffe and Smith, [Extensions of the Karplus-Strong Plucked-String Algorithm](https://doi.org/10.2307/3680063), Computer Music Journal, 1983 (paywalled; [free copy at UC San Diego](http://musicweb.ucsd.edu/~trsmyth/papers/KSExtensions.pdf)). Tuning, dispersion and dynamics, as used here.
+- Fletcher, [Normal Vibration Frequencies of a Stiff Piano String](https://doi.org/10.1121/1.1918933), JASA, 1964 (paywalled). The formula for $f_n$ with $B$.

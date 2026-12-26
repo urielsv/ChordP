@@ -96,7 +96,15 @@ write_wav("alias.wav", sine(5000.0, sr=sr, duration=1.0, amplitude=0.5), sr=sr) 
 
 ## Further reading
 
-- Müller, *Fundamentals of Music Processing*, ch. 2 (Fourier analysis of signals, sampling).
-- Smith, J. O., *Mathematics of the Discrete Fourier Transform*, "Aliasing of sampled signals" (ccrma.stanford.edu/~jos/mdft/).
-- Oppenheim and Schafer, *Discrete-Time Signal Processing*, ch. 4 (sampling of continuous-time signals).
-- Shannon, "Communication in the Presence of Noise", 1949.
+Start here:
+
+- Müller, FMP Notebooks, [Digital Signals: Sampling](https://www.audiolabs-erlangen.de/resources/MIR/FMP/C2/C2S2_DigitalSignalSampling.html). The same ideas as this chapter with other examples and runnable Python. The free companion of section 2.2.2 of Müller, [*Fundamentals of Music Processing*](https://doi.org/10.1007/978-3-030-69808-9), 2nd edition, 2021 (paywalled).
+
+Going deeper:
+
+- Smith, J. O., *Mathematics of the Discrete Fourier Transform*, [Aliasing of Sampled Signals](https://ccrma.stanford.edu/~jos/mdft/Aliasing_Sampled_Signals.html). Derives the full spectrum of a sampled signal, not only of one tone.
+- Oppenheim and Schafer, [*Discrete-Time Signal Processing*](https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/), 3rd edition (free from MIT OpenCourseWare), ch. 4. Sampling, reconstruction and changing the sample rate, in full.
+
+Original source:
+
+- Shannon, [Communication in the Presence of Noise](https://doi.org/10.1109/JRPROC.1949.232969), Proc. IRE, 1949 (paywalled; [free scan at MIT](https://fab.cba.mit.edu/classes/S62.12/docs/Shannon_noise.pdf)). Theorem 1 is the sampling theorem.
