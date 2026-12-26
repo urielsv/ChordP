@@ -27,6 +27,15 @@ One (string, fret) pair on the fretboard; fret 0 is the open string.
 A set of **Positions** that produces a **Voicing**. A **Voicing** usually has several candidate **Fingerings**, ranked by probability.
 _Avoid_: shape, grip, tab
 
+**Octave**:
+A frequency ratio of 2. Two **Notes** an octave apart have the same **Pitch class**.
+
+**Semitone**:
+The ratio $2^{1/12}$, a twelfth of an **Octave** and one fret of the guitar.
+
+**MIDI number**:
+The number of a **Note**, one per **Semitone**, with A4 = 69 (440 Hz).
+
 ## Tuning
 
 **Cents**:
@@ -45,6 +54,29 @@ The extra deviation at a given **Position** ($\eta(s,k)$), caused by bridge comp
 How far a string's partials sit above integer multiples of $f_0$, measured by the coefficient $B$ in $f_n = n f_0\sqrt{1+Bn^2}$.
 
 ## Signals
+
+**Pressure**:
+What a sound is in this project: the air pressure above or below its resting value, as a function of time.
+
+**Frequency**:
+How many times per second a wave repeats, in hertz (Hz). Its inverse is the **period**.
+_Avoid_: pitch (what the ear hears)
+
+**Amplitude**:
+The largest distance of a wave from its resting value: the $A$ of $A\cos(2\pi ft + \varphi)$.
+_Avoid_: volume, loudness (what the ear hears)
+
+**RMS**:
+Root mean square: the square root of the average of the squared values. $A/\sqrt2$ for a wave of **Amplitude** $A$.
+
+**Intensity**:
+The power that a sound carries through each square metre. It is proportional to the square of the **Pressure**.
+
+**Level (in decibels)**:
+$10\log_{10}$ of a ratio of energies, or $20\log_{10}$ of a ratio of **Amplitudes**. It means nothing without its reference.
+
+**Beats**:
+The regular swelling of two tones of nearly equal **Frequency**, as many times per second as their difference in hertz.
 
 **Sample rate**:
 The number of samples per second, `sr` in code and $f_s$ in math. Every function in the **Core** takes it explicitly.
@@ -141,6 +173,12 @@ _Avoid_: uncertainty principle (that name is for the continuous-time bound)
 **Partial**:
 One sinusoidal component of a string's sound, at the frequency $f_n = n f_0\sqrt{1+Bn^2}$ for $n = 1, 2, \dots$ The $n=1$ partial is the fundamental. A **Partial** is not a harmonic unless $B = 0$.
 _Avoid_: overtone (it counts from the second partial)
+
+**Standing wave**:
+Two equal waves that cross on a string in opposite directions. Each point moves in time with the others, and the ones that never move are its **nodes**. Each **Partial** is one.
+
+**Timbre**:
+The character of a sound, apart from its pitch and **Level**. The amplitudes of its **Partials** give most of it.
 
 **Karplus-Strong**:
 A plucked-string model: a delay line with a loss filter in a feedback loop, started with a burst of noise. The extended version (Jaffe and Smith) adds a **Fractional delay** and a **Dispersion allpass**.

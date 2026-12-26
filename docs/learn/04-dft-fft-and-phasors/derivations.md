@@ -2,14 +2,6 @@
 
 Subpage of [04. The DFT, the FFT and phasors](README.md). The chapter gives each of these results with a reason or a picture. Here they are again as algebra. You can skip the page and lose nothing that later chapters need.
 
-## Euler's formula with Taylor series
-
-The series of the exponential is $e^x = 1 + x + \frac{x^2}{2!} + \frac{x^3}{3!} + \cdots$. Put $x = i\theta$. The powers of $i$ repeat every four, $1, i, -1, -i$, so the terms without $i$ and the terms with $i$ separate:
-
-$$e^{i\theta} = \left(1 - \frac{\theta^2}{2!} + \frac{\theta^4}{4!} - \cdots\right) + i\left(\theta - \frac{\theta^3}{3!} + \frac{\theta^5}{5!} - \cdots\right).$$
-
-The two parentheses are the series of $\cos\theta$ and $\sin\theta$. Differentiate the series of $e^{i\theta}$ term by term and you also recover the rule that defined it in the chapter, $z' = i\,z$.
-
 ## Orthogonality of the phasors
 
 A phasor that makes $d$ turns in $N$ samples, with $d$ a whole number, sums to

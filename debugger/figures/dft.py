@@ -7,10 +7,9 @@ from plotly.subplots import make_subplots
 from chordp.dsp.stft import RealArray
 from chordp.synth.signals import sine
 from debugger.analysis import helix
-from debugger.figures.common import FigureSpec
+from debugger.figures.common import AQUA, BLUE, ORANGE, PINK, FigureSpec, complex_plane
 
 DOC = "04-dft-fft-and-phasors"
-BLUE, ORANGE, AQUA, PINK, GRAY = "#257de0", "#f47230", "#00b894", "#ee7fac", "#8a8a8a"
 
 
 # --- The product of two waves ---
@@ -82,87 +81,6 @@ def wave_product(seed: int) -> go.Figure:
     return fig
 
 
-def _plane(fig: go.Figure, limit: float, cols: int) -> None:
-    """The same square scale on the complex plane of every column."""
-    ticks = {"range": [-limit, limit], "dtick": 1 if limit > 2 else 0.5}
-    fig.update_xaxes(title_text="real", **ticks)
-    for col in range(1, cols + 1):
-        fig.update_yaxes(scaleanchor=f"x{col}" if col > 1 else "x", **ticks, row=1, col=col)
-    fig.update_yaxes(title_text="imaginary", row=1, col=1)
-
-
-# --- A cosine as two phasors ---
-TWO_PHASORS_TURNS = 0.15  # how far the two phasors have turned
-
-
-def two_phasors(seed: int) -> go.Figure:
-    """Two half-length phasors that turn in opposite directions, and their sum on the real axis.
-
-    Deterministic; the seed is unused.
-    """
-    del seed
-    circle = np.exp(2j * np.pi * np.linspace(0, 1, 181))
-    forwards = np.exp(2j * np.pi * TWO_PHASORS_TURNS) / 2
-    backwards = np.conj(forwards)
-    total = forwards + backwards
-    fig = make_subplots(rows=1, cols=1)
-    marks = {"symbol": "arrow", "angleref": "previous", "size": 16}
-    paths = (
-        ("circle of radius 1/2", circle / 2, "lines", {"color": "lightgray"}, None),
-        (
-            "copies that close the parallelogram",
-            np.array([forwards, total, backwards]),
-            "lines",
-            {"color": GRAY, "width": 1, "dash": "dot"},
-            None,
-        ),
-        (
-            "turning forwards",
-            np.array([0, forwards]),
-            "lines+markers",
-            {"color": BLUE, "width": 3},
-            marks,
-        ),
-        (
-            "turning backwards",
-            np.array([0, backwards]),
-            "lines+markers",
-            {"color": ORANGE, "width": 3},
-            marks,
-        ),
-        ("sum", np.array([0, total]), "lines+markers", {"color": "crimson", "width": 4}, marks),
-    )
-    for name, z, mode, line, marker in paths:
-        fig.add_trace(
-            go.Scatter(x=np.real(z), y=np.imag(z), mode=mode, name=name, line=line, marker=marker)
-        )
-    _plane(fig, 1.1, cols=1)
-    labels = (
-        (forwards, "turning forwards"),
-        (backwards, "turning backwards"),
-        (total, "their sum"),
-    )
-    for z, text in labels:
-        fig.add_annotation(
-            x=z.real,
-            y=z.imag,
-            text=text,
-            showarrow=False,
-            xanchor="left",
-            yanchor="middle",
-            xshift=10,
-            font={"size": 15},
-        )
-    fig.update_layout(
-        showlegend=False,
-        template="plotly_white",
-        width=560,
-        height=520,
-        margin={"l": 40, "r": 20, "t": 20, "b": 40},
-    )
-    return fig
-
-
 # --- The DFT of the example by hand ---
 BY_HAND = (3.0, 3.0, -1.0, -1.0)
 
@@ -216,7 +134,7 @@ def dft_by_hand(seed: int) -> go.Figure:
             row=1,
             col=col,
         )
-    _plane(fig, 3.9, cols=size)
+    complex_plane(fig, 3.9, cols=size)
     fig.update_layout(
         template="plotly_white",
         width=1300,
@@ -420,7 +338,6 @@ def phasor_helix(seed: int) -> go.Figure:
 
 FIGURES: dict[str, FigureSpec] = {
     "wave-product": FigureSpec(wave_product, DOC),
-    "two-phasors": FigureSpec(two_phasors, DOC),
     "dft-by-hand": FigureSpec(dft_by_hand, DOC),
     "phasor-sum": FigureSpec(phasor_sum, DOC),
     "phasor-helix": FigureSpec(phasor_helix, DOC),

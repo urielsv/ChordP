@@ -5,7 +5,7 @@ import plotly.graph_objects as go
 import pytest
 
 from debugger.figures import FIGURES
-from debugger.figures.dft import dft_by_hand, phasor_sum, two_phasors, wave_product
+from debugger.figures.dft import dft_by_hand, phasor_sum, wave_product
 from debugger.figures.sampling import aliasing_fold
 
 
@@ -50,17 +50,6 @@ def test_wave_product_averages_a_half_only_for_the_same_frequency_and_phase() ->
     means = [float(np.mean(np.asarray(t.y))) for t in products]
     # The same wave, another frequency, and the same frequency a quarter turn late.
     np.testing.assert_allclose(means, [0.5, 0.0, 0.0], atol=1e-12)
-
-
-def test_two_phasors_add_up_to_a_point_on_the_real_axis() -> None:
-    fig = two_phasors(seed=0)
-    ends = {
-        t.name: complex(np.asarray(t.x)[-1], np.asarray(t.y)[-1])
-        for t in fig.data
-        if isinstance(t, go.Scatter)
-    }
-    assert ends["turning forwards"] + ends["turning backwards"] == pytest.approx(ends["sum"])
-    assert ends["sum"].imag == pytest.approx(0.0)
 
 
 def test_dft_by_hand_shows_the_center_of_each_bin() -> None:

@@ -7,6 +7,10 @@ site_description = "Learning docs for a guitar voicing detector built from scrat
 nav = [
   { "Cover" = "README.md" },
   { "Contents" = "learn/README.md" },
+  { "I. Foundations" = [
+    { "01. Sound, pitch and decibels" = "learn/01-sound-pitch-and-decibels/README.md" },
+    { "02. Complex numbers and phasors" = "learn/02-complex-numbers-and-phasors/README.md" },
+  ] },
   { "II. From sound to spectrum" = [
     { "03. Sampling and aliasing" = "learn/03-sampling-and-aliasing/README.md" },
     { "04. The DFT, the FFT and phasors" = "learn/04-dft-fft-and-phasors/README.md" },
