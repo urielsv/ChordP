@@ -11,7 +11,7 @@ from debugger.panels.common import Context, Panel, clip
 from debugger.settings import SAMPLE_RATE, Settings
 
 HELIX_GRAPH_ID = "helix-graph"
-HELIX_DEFAULT_FREQ = 110.0  # Hz. A2, the lowest note of the default chord.
+HELIX_DEFAULT_FREQ = 110.0  # Hz. A2, which the default chord does not contain.
 HELIX_STEP = 0.5  # Hz
 
 

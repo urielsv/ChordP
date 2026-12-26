@@ -6,6 +6,13 @@ Both use numpy's convention, $X[k] = \\sum_n x[n]\\, e^{-2\\pi i k n / N}$, with
 import numpy as np
 
 
+def dft_bin(x: np.ndarray, k: int) -> complex:
+    """One output of the DFT: the samples times a phasor that makes k turns backwards, summed."""
+    n = np.arange(len(x))
+    phasor = np.exp(-2j * np.pi * k * n / len(x))
+    return complex(np.sum(x * phasor))
+
+
 def dft_matrix(n: int) -> np.ndarray:
     """The $N \\times N$ matrix whose row $k$ is the phasor $e^{-2\\pi i k m / N}$."""
     idx = np.arange(n)
@@ -32,7 +39,7 @@ def fft_radix2(x: np.ndarray) -> np.ndarray:
     even = fft_radix2(x[0::2])  # DFT of length N/2 of the even samples
     odd = fft_radix2(x[1::2])  # DFT of length N/2 of the odd samples
     twiddle = np.exp(-2j * np.pi * np.arange(n // 2) / n) * odd  # N/2 multiplications
-    return np.concatenate([even + twiddle, even - twiddle])  # butterflies: N additions
+    return np.concatenate([even + twiddle, even - twiddle])  # N additions
 
 
 def multiplications_naive(n: int) -> int:

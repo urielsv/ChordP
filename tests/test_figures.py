@@ -5,7 +5,7 @@ import plotly.graph_objects as go
 import pytest
 
 from debugger.figures import FIGURES
-from debugger.figures.dft import phasor_sum
+from debugger.figures.dft import dft_by_hand, phasor_sum, two_phasors, wave_product
 from debugger.figures.sampling import aliasing_fold
 
 
@@ -42,6 +42,32 @@ def test_phasor_sum_center_of_mass_leaves_the_origin_only_on_a_match() -> None:
 def test_phasor_sum_is_deterministic_per_seed() -> None:
     assert phasor_sum(seed=3).to_dict() == phasor_sum(seed=3).to_dict()
     assert phasor_sum(seed=3).to_dict() != phasor_sum(seed=4).to_dict()
+
+
+def test_wave_product_averages_a_half_only_for_the_same_frequency_and_phase() -> None:
+    fig = wave_product(seed=0)
+    products = [t for t in fig.data if isinstance(t, go.Scatter) and t.name == "product"]
+    means = [float(np.mean(np.asarray(t.y))) for t in products]
+    # The same wave, another frequency, and the same frequency a quarter turn late.
+    np.testing.assert_allclose(means, [0.5, 0.0, 0.0], atol=1e-12)
+
+
+def test_two_phasors_add_up_to_a_point_on_the_real_axis() -> None:
+    fig = two_phasors(seed=0)
+    ends = {
+        t.name: complex(np.asarray(t.x)[-1], np.asarray(t.y)[-1])
+        for t in fig.data
+        if isinstance(t, go.Scatter)
+    }
+    assert ends["turning forwards"] + ends["turning backwards"] == pytest.approx(ends["sum"])
+    assert ends["sum"].imag == pytest.approx(0.0)
+
+
+def test_dft_by_hand_shows_the_center_of_each_bin() -> None:
+    traces = dft_by_hand(seed=0).to_dict()["data"]
+    centers = [t for t in traces if t["name"] == "center of mass"]
+    values = [complex(t["x"][0], t["y"][0]) for t in centers]
+    np.testing.assert_allclose(values, [1, 1 - 1j, 0, 1 + 1j], atol=1e-12)
 
 
 @pytest.mark.parametrize("name", list(FIGURES))

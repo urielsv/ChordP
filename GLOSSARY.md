@@ -64,12 +64,24 @@ The effect of two or more frequencies producing identical samples, so that the h
 A point turning on the unit circle, $e^{i\theta}$. A real cosine is the sum of two phasors turning in opposite directions.
 _Avoid_: complex exponential (in prose), rotating vector
 
+**Phase (of a wave)**:
+Where in its turn a wave is at the first sample: the $\varphi$ of $A\cos(2\pi ft + \varphi)$, and the angle of its **Bin**. Not the **Phase** of the roadmap.
+
+**Probe**:
+A wave of known frequency that multiplies the signal before averaging, to measure how much of that frequency it holds. In a **DFT**, a **Phasor** that turns backwards.
+
+**Orthogonal**:
+Said of two lists of numbers whose products, one of them conjugated if they are complex, add up to zero. Two **Probes** with different whole numbers of turns are orthogonal, so each measures its own frequency only.
+
 **DFT**:
-The discrete Fourier transform, $X[k] = \sum_n x[n]\,e^{-i2\pi kn/N}$: the correlation of $N$ samples with $N$ **Phasors**. $X[k]/N$ is the center of mass of the signal times the $k$-th phasor.
+The discrete Fourier transform, $X[k] = \sum_n x[n]\,e^{-i2\pi kn/N}$: the sums of the products of $N$ samples with $N$ **Probes**. $X[k]/N$ is the center of mass of the signal times the $k$-th phasor.
 
 **Bin**:
 One output index $k$ of a **DFT**, standing for the frequency $k f_s/N$. Bins above $N/2$ stand for negative frequencies.
 _Avoid_: frequency (alone)
+
+**Inverse DFT**:
+The way back from **Bins** to samples, $x[n] = \frac1N\sum_k X[k]\,e^{+i2\pi kn/N}$.
 
 **FFT**:
 Any algorithm that computes the **DFT** in $O(N\log N)$. The **Core** calls `numpy.fft`; chapter 04 has a learning radix-2 version.

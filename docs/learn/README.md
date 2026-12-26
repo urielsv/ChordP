@@ -4,7 +4,7 @@ This book goes from "what is a sound wave" to a working detector of guitar notes
 
 Read it in order: each chapter uses only what the earlier ones taught. Have a terminal open, because every chapter has something to run.
 
-*Planned* chapters are not written yet. The chapters in Parts II and III exist as reference notes, and they are being rewritten to teach from zero ([#59](https://github.com/urielsv/ChordP/issues/59), [#61](https://github.com/urielsv/ChordP/issues/61)).
+*Planned* chapters are not written yet. Chapter 04 is the first one written to teach from zero. The other chapters in Parts II and III exist as reference notes, and they are being rewritten the same way ([#61](https://github.com/urielsv/ChordP/issues/61)).
 
 ## Start here
 
@@ -24,7 +24,7 @@ Read it in order: each chapter uses only what the earlier ones taught. Have a te
 | # | Chapter | What it covers |
 |---|---|---|
 | 03 | [Sampling and aliasing](03-sampling-and-aliasing/README.md) | Sample rate, Nyquist, test signals, WAV output |
-| 04 | [The DFT, the FFT and phasors](04-dft-fft-and-phasors/README.md) | Phasors, the DFT as correlation, radix-2 FFT and its cost |
+| 04 | [The DFT, the FFT and phasors](04-dft-fft-and-phasors/README.md) | Finding a wave by multiplying and averaging, a DFT by hand, phasors, the radix-2 FFT and its cost |
 | 05 | [Windows and spectral leakage](05-windows-and-spectral-leakage/README.md) | Hann, Hamming, Blackman, main lobe against side lobe, periodic against symmetric |
 | 06 | [Time-frequency uncertainty](06-time-frequency-uncertainty/README.md) | The STFT, frames, hop and overlap, `center`, the `n_fft` trade-off, A/B against librosa |
 

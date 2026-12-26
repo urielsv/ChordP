@@ -121,7 +121,7 @@ From phase 2 on, progress is a number: how many notes an estimator finds on a se
 
 The learning docs are a book. Read the chapters in the order of the [table of contents](../README.md): each one uses what the previous ones explained. The terms are in [`GLOSSARY.md`](../../glossary.md).
 
-Each chapter is a folder, `docs/learn/NN-slug/`, and its `README.md` is the main page. Longer deep dives go in subpages next to it, runnable and tested code in `examples/`, and interactive marimo notebooks in `notebooks/`. Figures live in `docs/figures/NN-slug/`. The [writing guide](../../writing-guide.md) says how a chapter is built. The chapters from 03 to 07 were written before it and are being rewritten.
+Each chapter is a folder, `docs/learn/NN-slug/`, and its `README.md` is the main page. Longer deep dives go in subpages next to it, runnable and tested code in `examples/`, and interactive marimo notebooks in `notebooks/`. Figures live in `docs/figures/NN-slug/`. The [writing guide](../../writing-guide.md) says how a chapter is built. Chapters 03, 05, 06 and 07 were written before it and are being rewritten.
 
 To read them as a local website with rendered math, search and live reload, run `uv run zensical serve` and open <http://localhost:8000>. The Markdown stays readable on GitHub without it.
 
