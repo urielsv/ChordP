@@ -16,6 +16,9 @@ nav = [
   { "III. The guitar" = [
     { "07. String physics and Karplus-Strong" = "learn/07-string-physics-and-karplus-strong/README.md" },
   ] },
+  { "IV. From spectrum to notes" = [
+    { "10. Median filters and HPSS" = "learn/10-median-filters-and-hpss/README.md" },
+  ] },
   { "Glossary" = "glossary.md" },
 ]
 extra_javascript = [

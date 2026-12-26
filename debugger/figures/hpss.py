@@ -5,7 +5,9 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 from chordp.dsp.hpss import HpssConfig, HpssParts
+from chordp.dsp.median import median_filter
 from chordp.dsp.stft import ComplexArray, RealArray, StftConfig
+from chordp.dsp.windows import get_window
 from chordp.synth.chord import ChordConfig, render_chord
 from debugger.analysis import SPECTROGRAM_RANGE_DB, magnitude_db
 from debugger.composition.hpss import OUR_HPSS
@@ -35,6 +37,21 @@ def chord_and_clicks(seed: int) -> tuple[RealArray, RealArray]:
         start = round(t * SAMPLE_RATE)
         clicks[start : start + length] += 0.5 * rng.standard_normal(length) * decay
     return tones, clicks
+
+
+BEND_START = 0.9  # s
+BEND_LEN = 0.2  # s. A whole step in 0.2 s is 10 semitones per second.
+BEND_NOTE_HZ = 196.0  # G3, the open third string
+BEND_PARTIALS = 20
+
+
+def bent_note() -> RealArray:
+    """2 s of one note that is bent up a whole step at 0.9 s. Partial n has amplitude 1/n."""
+    t = np.arange(2 * SAMPLE_RATE) / SAMPLE_RATE
+    semitones = 2.0 * np.clip((t - BEND_START) / BEND_LEN, 0.0, 1.0)
+    phase = 2 * np.pi * np.cumsum(BEND_NOTE_HZ * 2.0 ** (semitones / 12.0)) / SAMPLE_RATE
+    y = sum(np.sin(n * phase) / n for n in range(1, BEND_PARTIALS + 1))
+    return 0.3 * np.asarray(y, dtype=np.float64)
 
 
 def spectrogram_rows(
@@ -138,7 +155,81 @@ def hpss_kernel_sizes(seed: int) -> go.Figure:
     return fig
 
 
+def median_vs_mean(seed: int) -> go.Figure:
+    """Chapter 10: one bin over time, a steady partial with three clicks, under both filters.
+
+    The seed picks the small ripple of the partial.
+    """
+    size = 9
+    rng = np.random.default_rng(seed)
+    x = 4.0 + 0.3 * rng.standard_normal(80)
+    x[[15, 40, 41]] = 20.0
+    x[60:] += 6.0  # a second note starts
+    windows = np.lib.stride_tricks.sliding_window_view(np.pad(x, size // 2, mode="symmetric"), size)
+    rows = (
+        ("the bin", x),
+        (f"mean of {size}", windows.mean(axis=1)),
+        (f"median of {size}", median_filter(x, size, axis=0)),
+    )
+    fig = go.Figure([go.Scatter(y=y, name=name, mode="lines") for name, y in rows])
+    fig.update_layout(
+        template="plotly_white",
+        width=1100,
+        height=400,
+        xaxis_title="frame",
+        yaxis_title="magnitude",
+        margin={"t": 30},
+    )
+    return fig
+
+
+WINDOW_POWER_HOPS = (512, 1024, 1792, 2000)
+
+
+def window_power(seed: int) -> go.Figure:
+    """Chapter 10: the sum of squared Hann windows of 2048 samples, at four hops.
+
+    Deterministic; the seed is unused.
+    """
+    del seed
+    n_fft = 2048
+    squared = get_window("hann", n_fft) ** 2
+    fig = go.Figure()
+    for hop in WINDOW_POWER_HOPS:
+        total = np.zeros(4 * n_fft + n_fft)
+        for start in range(0, 4 * n_fft, hop):
+            total[start : start + n_fft] += squared
+        shown = slice(n_fft, 3 * n_fft)  # away from the first and last frames
+        fig.add_trace(
+            go.Scatter(x=np.arange(2 * n_fft), y=total[shown], name=f"hop {hop}", mode="lines")
+        )
+    fig.update_yaxes(title_text="sum of squared windows (log scale)", type="log")
+    fig.update_xaxes(title_text="sample")
+    fig.update_layout(template="plotly_white", width=1100, height=450, margin={"t": 30})
+    return fig
+
+
+def hpss_bend(seed: int) -> go.Figure:
+    """Chapter 10: a note bent a whole step, and its two parts. The seed is unused."""
+    del seed
+    config = StftConfig()
+    spec = OUR_STFT(bent_note(), SAMPLE_RATE, config)
+    parts = OUR_HPSS(spec, SAMPLE_RATE, HpssConfig())
+    rows = [
+        ("G3 bent up a whole step at 0.9 s", spec),
+        ("harmonic part", parts.harmonic),
+        ("percussive part", parts.percussive),
+    ]
+    fig = spectrogram_rows(rows, SAMPLE_RATE, config, float(np.abs(spec).max()) or 1.0)
+    fig.update_yaxes(range=[0, 4500])
+    fig.update_layout(width=1100)
+    return fig
+
+
 FIGURES: dict[str, FigureSpec] = {
+    "hpss-median-vs-mean": FigureSpec(median_vs_mean, DOC),
+    "hpss-window-power": FigureSpec(window_power, DOC),
+    "hpss-bend": FigureSpec(hpss_bend, DOC),
     "hpss-parts": FigureSpec(hpss_parts, DOC),
     "hpss-kernel-sizes": FigureSpec(hpss_kernel_sizes, DOC),
 }

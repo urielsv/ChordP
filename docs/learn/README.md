@@ -4,7 +4,7 @@ This book goes from "what is a sound wave" to a working detector of guitar notes
 
 Read it in order: each chapter uses only what the earlier ones taught. Have a terminal open, because every chapter has something to run.
 
-*Planned* chapters are not written yet. Chapter 04 is the first one written to teach from zero. The other chapters in Parts II and III exist as reference notes, and they are being rewritten the same way ([#61](https://github.com/urielsv/ChordP/issues/61)).
+*Planned* chapters are not written yet. Chapters 04 and 10 are written to teach from zero. The chapters in Parts II and III other than 04 exist as reference notes, and they are being rewritten the same way ([#61](https://github.com/urielsv/ChordP/issues/61)).
 
 ## Part I. Foundations
 
@@ -34,7 +34,7 @@ Read it in order: each chapter uses only what the earlier ones taught. Have a te
 |---|---|---|
 | 08 | The constant-Q transform (*planned*, [#51](https://github.com/urielsv/ChordP/issues/51)) | Bins spaced like musical notes, a direct and a fast version |
 | 09 | Onset detection (*planned*, [#52](https://github.com/urielsv/ChordP/issues/52)) | Spectral flux, an adaptive threshold, one event per strum |
-| 10 | [Median filters and HPSS](10-median-filters-and-hpss/README.md) (*planned*, [#53](https://github.com/urielsv/ChordP/issues/53)) | Splitting a clip into harmonic and percussive parts, the inverse STFT |
+| 10 | [Median filters and HPSS](10-median-filters-and-hpss/README.md) | Harmonic and percussive parts by median filters and soft masks, the inverse STFT and when it fails |
 | 11 | The harmonic series and octave ambiguity (*planned*, [#54](https://github.com/urielsv/ChordP/issues/54)) | Finding several notes at once, and why octaves are hard |
 
 ## Appendix. The tools

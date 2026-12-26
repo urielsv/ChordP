@@ -163,6 +163,15 @@ _Avoid_: filter (that is the **Median filter**)
 **Margin**:
 How many times stronger than the other a part must be to claim a cell. At 1 the two parts add up to the input; above 1 a residual is left out.
 
+**Residual**:
+What neither part of an **HPSS** claims when the **Margin** is above 1.
+
+**Noise gain**:
+The worst factor by which the **Inverse STFT** scales errors that differ between frames: $1/\sqrt{\sum w^2}$ at the sample least covered by the windows.
+
+**SDR**:
+Signal-to-distortion ratio: the energy of the true signal over that of the estimate's error, in dB.
+
 ## Strings and synthesis
 
 **Partial**:
