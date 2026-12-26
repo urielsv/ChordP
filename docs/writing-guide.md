@@ -1,0 +1,220 @@
+# Writing guide for the book
+
+`docs/learn/` is a book. The owner reads it from chapter 00 to the last one to learn the subject, so a chapter is finished when a reader who only knows the earlier chapters can follow it and solve its exercises. Accuracy is needed for that, and it is not enough.
+
+Read this guide before you write or review a chapter. Chapter 00 is a tour of the tools, so only the voice and the reference rules apply to it.
+
+## The reader
+
+| The reader | So you |
+|---|---|
+| Knows Calculus 1 and 2 | Use derivatives, integrals, series and Taylor expansions freely. Give a one-line reminder of the less common ones. Prefer a calculus route when it is the clearest: an integral as the limit of a sum, a derivative to find a peak. |
+| Knows basic Python | Explain numpy idioms the first time (`x[::2]`, broadcasting), not `for` or functions. |
+| Has an everyday idea of sound and waves | Start from that picture and go on to the real physics. |
+| Knows nothing about transforms beyond a few videos | Teach from zero: every transform, complex exponentials, linear algebra beyond a dot product, probability and statistics, signal-processing vocabulary and music theory. |
+
+**The one rule behind the others: nothing is used before it is taught.** Each word, symbol and step comes from the table above, from an earlier chapter, or from an earlier line of the same chapter. If a chapter needs an idea whose chapter is still planned, teach the idea briefly on the spot, and replace that part with a link once the chapter exists.
+
+## The chapter
+
+Keep these headings, in this order. They let the reader know where they are in every chapter, and let a reviewer see what is missing.
+
+```markdown
+# NN. Title
+
+An opening question that the reader can hear, see or try in a minute, and why it matters.
+
+## Before you start
+What you need: links to the chapters that taught it.
+After this chapter you can: 3 to 5 things, each one checkable ("compute a DFT of 4 samples by hand").
+
+## The idea
+Words and at least one picture. No formulas.
+
+## An example by hand
+The smallest case that shows the idea, with real numbers and every step written out.
+
+## The math
+The same example again, now with symbols, then the general case.
+
+## The code
+The function in pieces, each next to the formula it computes.
+
+## Try it
+A notebook, a debugger view or a sound. First the reader writes down a prediction, then runs it,
+then compares.
+
+## Exercises
+4 to 8, from easy to hard, with hidden solutions.
+
+## In this project
+Design choices with their alternatives, the comparison with librosa, tolerances, where the code is.
+
+## What goes wrong
+The mistakes a beginner makes, with what each one looks like.
+
+## Summary
+3 to 6 sentences or bullets, then one sentence that leads to the next chapter.
+
+## Where to go next
+References, by level.
+```
+
+A few of these need more detail:
+
+- **An example by hand.** The reader can redo it with paper and a calculator. Use few samples and easy numbers: 4 samples, 8 Hz, 0.8 of a turn.
+- **The math.** Say what a symbol means in words, with its unit, before the first formula that uses it. Name what changed from each line to the next ("split the sum into even and odd $n$"). Words such as *clearly*, *simply* or *it follows that* mark a missing step: write the step.
+- **Deep dives.** A proof or detour that the rest of the chapter does not need goes in a block that can be skipped. State its result outside the block. A long one goes on a subpage.
+- **Exercises.** Start with one that repeats the example with other numbers. End with one that needs a new thought. Include at least one to solve in Python. The chapter alone is enough to solve all of them. A solution shows the steps and says how to check the result.
+- **In this project.** Our reasons, measurements and limits are worth keeping in full, but only a reader who already understands the topic can use them. That is why they come after the exercises.
+
+Hidden solutions and deep dives use this block. It needs `markdown="1"` (without it the docs site shows raw text), and the blank lines around the content (without them GitHub does):
+
+```markdown
+<details markdown="1">
+<summary>Solution to exercise 1</summary>
+
+The tone advances $0.7$ of a turn between two samples.
+
+</details>
+```
+
+For a deep dive the summary is `Deep dive: why the sum is zero (you can skip this)`.
+
+## The voice
+
+Write as a patient friend who knows the subject: warm, plain and exact.
+
+- **Address the reader as "you".** Use the present tense and the active voice.
+- **Give each paragraph one idea,** and start it with that idea.
+- **Go from the concrete to the general.** A number, a sound or a picture comes before the definition it leads to.
+- **Define a term once, in bold, in the sentence that first uses it.** Then use that same word every time, as [`GLOSSARY.md`](glossary.md) has it, and add it there if it is new.
+- **Explain what a result means** in the sentence after it. A formula or a figure does not explain itself.
+- **Use one analogy per idea,** and say where it stops being true.
+- **Ask questions rarely.** The opening question and the exercises are enough. Elsewhere, make the statement.
+- **Leave out praise and suspense** ("powerful", "magic", "surprisingly"). If something is surprising, the numbers show it.
+- **Say what is hard.** "This step takes most people two readings" helps. "This is easy" does not.
+
+### Before and after
+
+From the math of [chapter 03](learn/03-sampling-and-aliasing/README.md), on why two tones can have the same samples.
+
+**Before.** It is correct, and it serves someone who already knows the result:
+
+> A continuous tone, sampled at $t_n = n / f_s$ with sample rate $f_s$:
+>
+> $$x[n] = A \sin(2\pi f \, n / f_s + \varphi)$$
+>
+> Add an integer $k$ to the frequency in multiples of $f_s$:
+>
+> $$\sin\!\big(2\pi (f + k f_s)\, n / f_s + \varphi\big) = \sin\!\big(2\pi f n / f_s + 2\pi k n + \varphi\big) = x[n]$$
+>
+> because $2\pi k n$ is a multiple of $2\pi$ for integer $n$. So $f$, $f \pm f_s$, $f \pm 2 f_s$, ... give identical samples.
+
+**After.** The first four paragraphs belong to "An example by hand", the rest to "The math":
+
+> Take a tone of 8 Hz and measure it 10 times per second. The tone makes 8 turns in one second, so between one sample and the next it makes $8/10 = 0.8$ of a turn.
+>
+> A sine only depends on where in the turn you are, not on how many turns came before. Going 0.8 of a turn forwards ends at the same place as going 0.2 of a turn backwards. At 10 samples per second, 0.2 of a turn per sample is 2 turns per second. So a tone that turns backwards at 2 Hz, which we write as $-2$ Hz, should give the same samples. Check the first four:
+>
+> | Sample number | 0 | 1 | 2 | 3 |
+> |---|---|---|---|---|
+> | Turns made at 8 Hz | 0 | 0.8 | 1.6 | 2.4 |
+> | Place in the turn | 0 | 0.8 | 0.6 | 0.4 |
+> | Turns made at $-2$ Hz | 0 | $-0.2$ | $-0.4$ | $-0.6$ |
+> | Place in the turn | 0 | 0.8 | 0.6 | 0.4 |
+> | Sine of that place | 0 | $-0.951$ | $-0.588$ | 0.588 |
+>
+> For the place in the turn, drop the whole turns: 1.6 turns is one full turn and 0.6 of the next, and $-0.2$ is 0.8 of the turn that started at $-1$.
+>
+> Both tones are at the same place at every sample, so the samples are equal. With only the samples in hand, nobody can tell which tone was played.
+>
+> Now the same thing for any tone. Call its frequency $f$, in turns per second (Hz), and call the sample rate $f_s$, in samples per second. Between two samples the tone makes $f/f_s$ of a turn, which was $8/10$ above. After $n$ samples it has made $n f/f_s$ turns. One turn is $2\pi$ radians, so sample number $n$, written $x[n]$, is
+>
+> $$x[n] = \sin\!\left(2\pi\, n \frac{f}{f_s}\right).$$
+>
+> Raise the frequency by exactly one sample rate, from $f$ to $f + f_s$. The new fraction is $(f + f_s)/f_s = f/f_s + 1$, one more turn per sample. Put it in the formula and multiply out:
+>
+> $$\sin\!\left(2\pi\, n \left(\frac{f}{f_s} + 1\right)\right) = \sin\!\left(2\pi\, n \frac{f}{f_s} + 2\pi n\right) = \sin\!\left(2\pi\, n \frac{f}{f_s}\right) = x[n].$$
+>
+> The term $2\pi n$ disappears because $n$ is a whole number, so it stands for $n$ complete turns, and the sine is back where it was. The same step works again for another $f_s$, up or down. So $f$, $f \pm f_s$, $f \pm 2f_s$ and so on all give the same samples. In the example, $8 - 10 = -2$: the two tones of the table.
+>
+> We left out the amplitude and the starting phase to keep the lines short. The amplitude multiplies every line and the phase is added inside every sine, so neither changes the reasoning.
+
+What changed:
+
+- The numbers come first, and the reader has seen the result before the algebra proves it.
+- Each symbol has a meaning, a unit and the value it had in the example.
+- The step that the short version leaves to the reader, $(f + f_s)/f_s = f/f_s + 1$, is written out.
+- It ends by returning to the example, and says what was left out.
+
+It is much longer. That is the right price in the teaching part of a chapter.
+
+## Figures, code and numbers
+
+- **Every figure has a job.** The text before it says what to look for, and the text after it says what it shows. Its alt text describes it for someone who cannot see it.
+- **Every figure can be made again** with a seeded `uv run python -m debugger.export <name>`, written in the chapter.
+- **Every number is computed.** Tests in `examples/` assert the results of the example by hand and of the exercises.
+- **Show at most about 15 lines of code at a time,** with names that match the symbols of the math. Link to the file for the rest.
+
+## References
+
+Videos, papers, book chapters and interactive pages. Put one in the text where it helps most, and collect them all under "Where to go next", grouped by level: **start here**, **going deeper**, **original source**. Include at least one video.
+
+Each one says what kind it is, who made it, what it adds to this chapter, and the length if it is a video:
+
+- *Video, 20 min.* 3Blue1Brown, [But what is the Fourier Transform? A visual introduction](https://www.youtube.com/watch?v=spUNpyF58BY). Winds a signal around a circle and follows its center of mass, in motion.
+- *Notebook.* Müller, FMP Notebooks, [Digital Signals: Sampling](https://www.audiolabs-erlangen.de/resources/MIR/FMP/C2/C2S2_DigitalSignalSampling.html). The same ideas with other examples, in Python.
+- *Paper.* Shannon, [Communication in the Presence of Noise](https://doi.org/10.1109/JRPROC.1949.232969), 1949 (paywalled; [free scan at MIT](https://fab.cba.mit.edu/classes/S62.12/docs/Shannon_noise.pdf)). Theorem 1 is the sampling theorem.
+
+Rules:
+
+- **Open every link before you add it,** and copy the title, the author and the year from the page. References written from memory have been wrong here: a wrong first author, and a chapter that covers another topic.
+- **Point to the exact place:** the section, the page or the minute. A link to a whole book does not help.
+- **Prefer free sources.** Mark the others *paywalled*, and add a free copy if the author, the publisher or a university hosts one.
+- **For a paper, link to the DOI** (`https://doi.org/...`). It outlives the publisher's pages.
+- **Say when a source uses another convention,** such as a different sign, scale or meaning of a word.
+
+Then run the checker on what you changed. It asks every site and prints the real titles, so compare them with your text:
+
+```bash
+uv run python scripts/check_links.py docs/learn/NN-slug
+```
+
+`dead` means find another source. `blocked` means open it in a browser yourself. `unreachable` means try again later. For a PDF, open it to check the title.
+
+## Before you open the PR
+
+- [ ] The headings are the ones above, in that order.
+- [ ] Every item of "After this chapter you can" is practised by an exercise.
+- [ ] Every new term and symbol is explained before its first use, and the terms are in `GLOSSARY.md`.
+- [ ] The example by hand and the exercises have tests, and every command in the chapter runs.
+- [ ] Nothing correct was lost from the older version: design choices, measurements and limits.
+- [ ] `scripts/check_links.py` reports nothing dead or unreachable, and the titles match.
+- [ ] The index in `docs/learn/README.md` links the chapter, and the last sentence of the previous chapter's summary leads to it.
+- [ ] You looked at the chapter on the docs site (`uv run zensical serve`), with the solutions open.
+- [ ] A cold reader passed it.
+
+## The cold reader
+
+A cold reader reviews the chapter as the reader in the table above. They are not its writer, and if they are an agent they run on another model, in a new session. They get this guide, the earlier chapters and this chapter, and nothing else: no code, no issue, no explanation from the writer.
+
+A cold reader usually knows the subject already, so gaps are easy to fill without noticing. The method guards against that:
+
+- [ ] **Read in order,** once, without looking ahead.
+- [ ] **For every term, symbol and step, find where it was taught:** the table, an earlier chapter or an earlier line. If you cannot point to it, mark it, even if you know what it means.
+- [ ] **Redo the example by hand** on paper, and compare every number.
+- [ ] **Write down your prediction** in "Try it" before you run it.
+- [ ] **Solve every exercise before opening its solution,** using only what the book has taught. Note the ones that needed something else.
+- [ ] **Answer "After this chapter you can"** item by item, without looking back.
+- [ ] **Follow each reference** and check that it is what the text says.
+
+Report each place where you got lost:
+
+| Where | Quote | What was missing | Lost or slowed |
+|---|---|---|---|
+| The math, 2nd paragraph | "by orthogonality" | The word was never explained | Lost |
+
+*Lost* means that you could not go on without knowledge from outside the book. *Slowed* means that you had to read it again. Then list each exercise as solved, solved with outside knowledge, or not solved.
+
+The chapter passes when nothing is marked *lost* and every exercise is solved with the book alone. The writer fixes the *slowed* places or says why they stay. After the fixes, the cold reader checks the marked places again.

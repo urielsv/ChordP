@@ -18,7 +18,8 @@ uv run pytest
 ## Docs
 
 - [`docs/BRIEF.md`](docs/BRIEF.md): project brief and initial decisions.
-- [`docs/learn/`](docs/learn/): learning docs, one folder per feature.
+- [`docs/learn/`](docs/learn/): the book: learn DSP from zero, up to a working detector.
+- [`docs/writing-guide.md`](docs/writing-guide.md): how its chapters are written and reviewed.
 - [`AGENTS.md`](AGENTS.md): rules for coding agents.
 
 ## License

@@ -127,7 +127,7 @@ Answers already decided:
 
 ## 5. Learning documentation (mandatory per feat)
 
-- Location: one folder per doc, `docs/learn/NN-slug/` (NN is sequential). Its `README.md` is the main page and follows the template below. An index in `docs/learn/README.md` gives the recommended reading order.
+- Location: one folder per doc, `docs/learn/NN-slug/` (NN is the chapter number). Its `README.md` is the main page. The index in `docs/learn/README.md` is the table of contents, by part.
 - Folder layout:
   - `README.md`: the main page.
   - Optional subpages (`<subpage>.md`) next to it, for deep dives that would make the main page too long.
@@ -139,29 +139,7 @@ Answers already decided:
 - Diagrams: the **diagram-design** skill (HTML+SVG in `docs/diagrams/`, linked from the doc). When possible, **prefer the real figures from the debugger** (`docs/figures/`).
 - Every figure is generated with a reproducible command and a fixed seed, for example `uv run python -m debugger.export <figure>`. The doc includes that command.
 
-Template for the main page (`README.md`):
-
-```markdown
-# NN. Title
-
-## What problem it solves in the project
-## Intuition (no formulas)
-## Math
-   Definitions, derivation of the essentials, assumptions.
-## Physics / electronics / computing
-   Whatever applies: strings, ADC and sampling, aliasing, float32 precision,
-   complexity (why the FFT is O(N log N)), latency, memory.
-## How it translates to code
-   Links to file:line. Mapping of math symbol → variable.
-## Reproducible experiment
-   Command, figure, and what to observe in it.
-## A/B against librosa (if applicable)
-   Measured differences and their cause.
-## Common mistakes and limits
-## Further reading
-   Papers and books (for example Müller, "Fundamentals of Music Processing";
-   Klapuri 2006; Fitzgerald 2010; Brown 1991 for the CQT).
-```
+The template of a chapter, its voice, the rules for references and the review by a cold reader are in the [writing guide](writing-guide.md), which replaces the template that used to be here ([#58](https://github.com/urielsv/ChordP/issues/58)). The docs are a book: a chapter teaches from zero, and uses only what earlier chapters taught.
 
 When you add a new term, update the glossary (the `domain-modeling` skill manages it).
 

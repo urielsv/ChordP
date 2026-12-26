@@ -154,7 +154,10 @@ _Avoid_: reference implementation, baseline
 A test comparing a **Core** result with the **Oracle**'s within a documented tolerance.
 
 **Learning doc**:
-A doc in `docs/learn/` that explains the problem, math, physics and code behind one feat, with a reproducible figure.
+A chapter of the book in `docs/learn/`. It teaches the idea, math, physics and code behind one feat from zero, using only what earlier chapters taught. Cited by number: "chapter 04".
+
+**Cold reader**:
+Whoever reviews a **Learning doc** knowing only the earlier chapters, marks each place they got lost and solves the exercises. See the [writing guide](writing-guide.md).
 
 **Synthetic bench**:
 Seeded synthetic guitar audio (Karplus-Strong) with exact ground truth, used to test and measure the pipeline.

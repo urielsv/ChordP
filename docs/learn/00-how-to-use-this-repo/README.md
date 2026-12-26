@@ -119,7 +119,9 @@ From phase 2 on, progress is a number: how many notes an estimator finds on a se
 
 ## How to read the learning docs
 
-Each doc is a folder, `docs/learn/NN-slug/`, and its `README.md` is the main page. The main page follows the same template: the problem it solves in the project, intuition without formulas, the math, the physics or computing behind it, how it translates to code (with links to file and line), a reproducible experiment, the comparison with librosa, common mistakes and further reading. Longer deep dives go in subpages next to the `README.md`. Runnable, tested code goes in the folder's `examples/`, and interactive marimo notebooks go in `notebooks/`. Figures live in `docs/figures/NN-slug/`. Read the docs in the order of the [index](../README.md): each one uses what the previous ones explained. The terms are in [`GLOSSARY.md`](../../glossary.md).
+The learning docs are a book. Read the chapters in the order of the [table of contents](../README.md): each one uses what the previous ones explained. The terms are in [`GLOSSARY.md`](../../glossary.md).
+
+Each chapter is a folder, `docs/learn/NN-slug/`, and its `README.md` is the main page. Longer deep dives go in subpages next to it, runnable and tested code in `examples/`, and interactive marimo notebooks in `notebooks/`. Figures live in `docs/figures/NN-slug/`. The [writing guide](../../writing-guide.md) says how a chapter is built. The chapters from 03 to 07 were written before it and are being rewritten.
 
 To read them as a local website with rendered math, search and live reload, run `uv run zensical serve` and open <http://localhost:8000>. The Markdown stays readable on GitHub without it.
 
@@ -189,4 +191,4 @@ What to observe:
 - [hypothesis documentation](https://hypothesis.readthedocs.io/): strategies, *shrinking* and profiles.
 - [import-linter](https://import-linter.readthedocs.io/): contract types.
 - [Conventional Commits](https://www.conventionalcommits.org/).
-- MacIver, D. R. et al. (2019). "Hypothesis: A new approach to property-based testing". *Journal of Open Source Software*, 4(43), 1891.
+- MacIver, Hatfield-Dodds et al., [Hypothesis: A new approach to property-based testing](https://doi.org/10.21105/joss.01891), Journal of Open Source Software, 2019 (free).

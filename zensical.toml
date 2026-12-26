@@ -21,6 +21,8 @@ extra_css = ["https://unpkg.com/katex@0/dist/katex.min.css"]
 features = ["navigation.indexes"]
 
 [project.markdown_extensions]
+# Renders the Markdown inside `<details markdown="1">` (hidden solutions and deep dives).
+md_in_html = {}
 # Generic mode keeps `$...$` and `$$...$$` as plain text for KaTeX to render in the browser.
 pymdownx.arithmatex.generic = true
 # docs/glossary.md includes ../GLOSSARY.md, which has to stay at the repo root.
