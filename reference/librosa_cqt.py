@@ -11,8 +11,7 @@ from reference.librosa_stft import LIBROSA_WINDOW
 def librosa_cqt(y: RealArray, sr: int, config: CqtConfig, /) -> ComplexArray:
     """`librosa.cqt` with our config mapped onto its arguments, on our scale, in complex128.
 
-    What is matched, so that the A/B test measures librosa's recursive downsampling and nothing
-    else:
+    What is matched, so that librosa's recursive downsampling is the main difference left:
 
     - **Q.** librosa's is (r + 1) / (r - 1) with r = 2^(2/b), 1 % above Brown's 1 / (2^(1/b) - 1)
       at 36 bins per octave. `filter_scale` is the ratio of the two.
@@ -20,6 +19,10 @@ def librosa_cqt(y: RealArray, sr: int, config: CqtConfig, /) -> ComplexArray:
     - **Sparsity.** librosa drops the 1 % of each kernel's magnitude in its smallest values. 0
       keeps them all.
     - **Frames.** Halving an odd length can add a frame at the end, which is cut.
+
+    What is not: librosa keeps only the non-negative frequencies of each kernel, which shows in the
+    last bins below Nyquist, and its window starts one sample later than ours, which shows with
+    the windows that do not start at zero (Hamming and rectangular).
 
     librosa raises a ValueError for bins whose band crosses the Nyquist frequency.
     """
