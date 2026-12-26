@@ -137,7 +137,7 @@ A longer **Frame** resolves frequencies more finely and times more coarsely, and
 _Avoid_: uncertainty principle (that name is for the continuous-time bound)
 
 **CQT**:
-The constant-Q transform: like the **STFT**, but bin $k$ stands for $f_k = f_{min}\,2^{k/b}$, with $b$ bins per octave, and has its own window length $N_k = Q f_s/f_k$. Each value is a weighted mean, so a sine of amplitude $A$ on a bin reads $A/2$.
+The constant-Q transform: like the **STFT**, but bin $k$ stands for $f_k = f_{min}\,2^{k/b}$, with $b$ bins per octave, and has its own window length $N_k = Q f_s/f_k$. Each value is a weighted mean, so a sine of amplitude $A$ on a bin reads $A/2$ (with a Hann or Blackman window; the rectangular one is up to 10 % off next to the **Nyquist frequency**).
 _Avoid_: constant-Q spectrogram (that is its magnitude)
 
 **Q**:

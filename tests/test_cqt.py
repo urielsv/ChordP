@@ -14,12 +14,15 @@ from chordp.dsp.cqt import (
     cqt_kernel,
     cqt_window_lengths,
 )
-from chordp.dsp.windows import WINDOW_NAMES, WindowName
+from chordp.dsp.windows import WINDOW_NAMES, WindowName, get_window
 from chordp.synth.signals import sine, sum_of_sines
 from chordp.synth.strings import midi_to_hz
 from reference.librosa_cqt import librosa_cqt
 
 SR = 22_050
+
+# librosa's recursion reaches rates at which a short test clip is shorter than one FFT. It pads.
+pytestmark = pytest.mark.filterwarnings("ignore:n_fft=.* is too large:UserWarning")
 
 # Every implementation of the Cqt Protocol. Adding one here adds its contract tests.
 IMPLEMENTATIONS: dict[str, Cqt] = {
@@ -42,13 +45,13 @@ KERNEL_RTOL: dict[WindowName, float] = {
     "blackman": 3e-3,
 }
 # Against librosa with an even hop: it halves the sample rate on the way down the octaves, so its
-# windows are rounded and centered on the grid of the lower rate. Measured: 1.1e-2 (Hann), 1.2e-2
-# (Blackman). Its window also starts one sample later than ours. That sample is zero for Hann and
-# Blackman, and is not for Hamming (1.9e-2) and rectangular (0.18).
+# windows are rounded and centered on the grid of the lower rate. Measured on the signal of the
+# test: 5.9e-3 to 6.3e-3 for the windows that are small at their ends, 3.7e-2 for rectangular,
+# which also differs without downsampling (see `_like_librosa`).
 AB_RTOL: dict[WindowName, float] = {
-    "rectangular": 0.3,
+    "rectangular": 0.08,
     "hann": 2e-2,
-    "hamming": 3e-2,
+    "hamming": 2e-2,
     "blackman": 2e-2,
 }
 # With an odd hop librosa cannot halve it, so it never downsamples. Measured on noise, away from
@@ -167,18 +170,30 @@ def test_invalid_input_raises(name: str) -> None:
 # --- Normalization ---
 
 
+# How far from A / 2 a sine on a bin may read, far from Nyquist and at the last default bin. There
+# the side lobes of the two windows that jump at their ends still catch the mirror image.
+HALF_RTOL: dict[WindowName, tuple[float, float]] = {
+    "rectangular": (2e-2, 0.12),
+    "hann": (3e-3, 3e-3),
+    "hamming": (3e-3, 1e-2),
+    "blackman": (3e-3, 3e-3),
+}
+
+
 @pytest.mark.parametrize("name", IMPLEMENTATIONS)
-@pytest.mark.parametrize("bin_", [0, 12, 99, 200])
-def test_a_sine_on_a_bin_reads_half_its_amplitude(name: str, bin_: int) -> None:
+@pytest.mark.parametrize("window", WINDOW_NAMES)
+def test_a_sine_on_a_bin_reads_half_its_amplitude(name: str, window: WindowName) -> None:
     """The bin is a weighted mean, so its value does not depend on the window's length.
 
     The other half of the amplitude is at the negative frequency, as in the DFT.
     """
-    config = CqtConfig(window="hann")
-    f = cqt_frequencies(SR, config)[bin_]
-    out = IMPLEMENTATIONS[name](sine(f, sr=SR, duration=2.0, amplitude=0.8), SR, config)
-    middle = out.shape[1] // 2
-    assert abs(out[bin_, middle]) == pytest.approx(0.4, rel=2e-3)
+    config = CqtConfig(window=window, hop_length=SR)  # the middle frame of three is enough
+    freqs = cqt_frequencies(SR, config)
+    far, last = HALF_RTOL[window]
+    for bin_, rtol in {0: far, 12: far, 99: far, 200: far, len(freqs) - 1: last}.items():
+        y = sine(freqs[bin_], sr=SR, duration=2.0, amplitude=0.8)
+        out = IMPLEMENTATIONS[name](y, SR, config)
+        assert abs(out[bin_, 1]) == pytest.approx(0.4, rel=rtol), bin_
 
 
 def test_librosas_own_scale_is_ours_times_the_root_of_the_window_length() -> None:
@@ -260,6 +275,38 @@ def test_ab_without_downsampling_is_far_closer() -> None:
     assert _error(cqt_direct(y, SR, even), librosa_cqt(y, SR, even)) > 1e-3
 
 
+def _like_librosa(y: np.ndarray, config: CqtConfig) -> np.ndarray:
+    """The definition with librosa's two other habits, for a hop that it cannot halve.
+
+    The first sample of the window is moved to its other end, and the kernel keeps only its
+    non-negative frequencies, on the FFT size that librosa picks for each octave (from the top).
+    """
+    freqs, lengths = cqt_frequencies(SR, config), cqt_window_lengths(SR, config)
+    hop, b = config.hop_length, config.bins_per_octave
+    out = np.empty((len(freqs), 1 + len(y) // hop), dtype=np.complex128)
+    for top in range(len(freqs), 0, -b):
+        octave = range(max(0, top - b), top)
+        exact = config.q * SR / freqs[octave[0]]  # its longest window
+        n_fft = 2 ** int(np.ceil(np.log2(exact)))
+        frames = np.lib.stride_tricks.sliding_window_view(np.pad(y, (n_fft // 2, n_fft)), n_fft)
+        spectra = np.fft.rfft(frames[::hop][: out.shape[1]], axis=1)
+        for k in octave:
+            n = np.arange(lengths[k]) - lengths[k] // 2 + 1
+            w = np.roll(get_window(config.window, int(lengths[k])), -1)
+            g = np.zeros(n_fft, dtype=np.complex128)
+            g[n + n_fft // 2] = w / w.sum() * np.exp(-2j * np.pi * freqs[k] * n / SR)
+            out[k] = spectra @ np.fft.ifft(g)[: n_fft // 2 + 1]
+    return out
+
+
+@pytest.mark.parametrize("window", WINDOW_NAMES)
+def test_two_habits_of_librosa_explain_the_rest_of_the_difference(window: WindowName) -> None:
+    """Without downsampling, imitating both brings every window to the rounding of complex64."""
+    y = np.random.default_rng(1).standard_normal(22_050)
+    config = CqtConfig(window=window, hop_length=2205)
+    assert _error(_like_librosa(y, config), librosa_cqt(y, SR, config)) < 1e-6
+
+
 def test_librosa_refuses_the_bins_whose_band_crosses_nyquist() -> None:
     with pytest.raises(ValueError, match="Nyquist"):
         librosa_cqt(_signal(0), SR, CqtConfig(n_bins=267))
@@ -269,18 +316,21 @@ def test_librosa_refuses_the_bins_whose_band_crosses_nyquist() -> None:
 
 
 @given(
-    bin_=st.integers(0, 260),
+    bins_per_octave=st.sampled_from([12, 24, 36, 48]),
+    position=st.floats(0, 1),
     offset=st.floats(-0.4, 0.4),
     phase=st.floats(0, 2 * np.pi),
     name=st.sampled_from(sorted(OURS)),
 )
 def test_a_pure_tone_peaks_in_the_expected_bin(
-    bin_: int, offset: float, phase: float, name: str
+    bins_per_octave: int, position: float, offset: float, phase: float, name: str
 ) -> None:
-    freq = C2_HZ * 2 ** ((bin_ + offset) / 36)
-    y = sum_of_sines([freq], [1.0], sr=SR, duration=0.9, phases=[phase])
-    # One frame, in the middle: the longest window (0.79 s) is then inside the clip.
-    config = CqtConfig(hop_length=len(y) // 2)
+    last = len(cqt_frequencies(SR, CqtConfig(bins_per_octave=bins_per_octave))) - 1
+    bin_ = round(position * last)
+    freq = C2_HZ * 2 ** ((bin_ + offset) / bins_per_octave)
+    y = sum_of_sines([freq], [1.0], sr=SR, duration=1.1, phases=[phase])
+    # One frame, in the middle: the longest window (1.05 s) is then inside the clip.
+    config = CqtConfig(bins_per_octave=bins_per_octave, hop_length=len(y) // 2)
     out = np.abs(OURS[name](y, SR, config))[:, 1]
     assert np.argmax(out) == bin_
 

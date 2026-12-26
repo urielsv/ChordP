@@ -20,9 +20,13 @@ def librosa_cqt(y: RealArray, sr: int, config: CqtConfig, /) -> ComplexArray:
       keeps them all.
     - **Frames.** Halving an odd length can add a frame at the end, which is cut.
 
-    What is not: librosa keeps only the non-negative frequencies of each kernel, which shows in the
-    last bins below Nyquist, and its window starts one sample later than ours, which shows with
-    the windows that do not start at zero (Hamming and rectangular).
+    What is not, and `tests/test_cqt.py` shows that these two explain the rest exactly:
+
+    - librosa keeps only the non-negative frequencies of each kernel. With Hann and Blackman this
+      shows in the last bins below Nyquist. The side lobes of Hamming and rectangular reach the
+      negative frequencies from every bin.
+    - Its window has the first sample moved to the other end. That sample is 0 for Hann and
+      Blackman, and not for Hamming and rectangular.
 
     librosa raises a ValueError for bins whose band crosses the Nyquist frequency.
     """

@@ -72,6 +72,10 @@ PANELS = (
         order=500,
         body=lambda: [
             html.H3("CQT (outside the dotted lines, windows hang over the edge of the clip)"),
+            html.P(
+                "The top bin is the last one whose main lobe ends below the Nyquist frequency "
+                "(10.6 kHz with Hann). A wider main lobe or fewer bins per octave end it sooner."
+            ),
             _graph(CQT_GRAPH_ID),
         ],
         outputs=((CQT_GRAPH_ID, "figure"),),

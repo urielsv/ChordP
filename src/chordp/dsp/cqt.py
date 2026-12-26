@@ -12,7 +12,9 @@ short one:
 `H` is the hop. Conventions:
 
 - **Normalization.** Each bin is a weighted mean (Brown's 1 / N_k, with the gain of the window
-  divided out). A sine of amplitude A on bin k reads A / 2 there, whatever N_k is.
+  divided out). A sine of amplitude A on bin k reads A / 2 there, whatever N_k is. That holds to
+  0.3 % for Hann and Blackman in every default bin. With the rectangular window the side lobes
+  catch the mirror image close to Nyquist, and the last bins are up to 10 % off (Hamming: 1 %).
   librosa's default is this value times sqrt(Q sr / f_k).
 - **Edges of the clip.** Frame m is centered on sample m H and the signal is zero outside the
   clip. Within half a window of an edge a steady tone therefore reads low, down to half at frame 0.
@@ -109,7 +111,8 @@ def cqt_frequencies(sr: int, config: CqtConfig) -> RealArray:
 def cqt_window_lengths(sr: int, config: CqtConfig) -> IntArray:
     """N_k = Q sr / f_k for every bin, rounded to the nearest odd number of samples.
 
-    Odd, so that the window has a middle sample to put on the frame's time.
+    Odd, so that there is a middle sample to put on the frame's time, where the phasor has angle 0.
+    The window is periodic, so its peak falls half a sample after it, as in librosa.
     """
     exact = config.q * sr / cqt_frequencies(sr, config)
     return 2 * np.floor(exact / 2.0).astype(np.int64) + 1
@@ -169,7 +172,9 @@ class _SpectralKernel:
     mirror_values: ComplexArray
 
 
-@lru_cache(maxsize=4)
+# Two entries: the config in use and the previous one. With the slow side lobes of the rectangular
+# window almost nothing is dropped, and one entry takes about 100 MB (Hann: 4 MB).
+@lru_cache(maxsize=2)
 def _spectral_kernels(
     sr: int, config: CqtConfig, threshold: float
 ) -> tuple[int, tuple[_SpectralKernel, ...]]:
