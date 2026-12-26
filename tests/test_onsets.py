@@ -213,11 +213,31 @@ def test_a_flux_value_gets_the_time_of_the_first_sample_its_frame_adds() -> None
     # With center=True frame m spans samples m*hop - n_fft/2 to m*hop + n_fft/2. Frame m - 1
     # ends at (m - 1)*hop + n_fft/2, so the samples new to frame m start there.
     config = StftConfig(n_fft=2048, hop_length=512)
-    np.testing.assert_allclose(flux_times(4, SR, config, lag=1), np.array([1, 2, 3, 4]) * 512 / SR)
-    np.testing.assert_allclose(flux_times(3, SR, config, lag=2), (np.arange(3) * 512) / SR)
+    np.testing.assert_allclose(flux_times(4, SR, config, lag=1), np.array([0, 2, 3, 4]) * 512 / SR)
     # Without centering, frame m starts at m*hop: frame m - 1 ends at (m - 1)*hop + n_fft.
     uncentered = StftConfig(n_fft=1000, hop_length=100, center=False)
-    np.testing.assert_allclose(flux_times(2, SR, uncentered, lag=1), np.array([900, 1000]) / SR)
+    np.testing.assert_allclose(flux_times(2, SR, uncentered, lag=1), np.array([0, 1000]) / SR)
+
+
+def test_the_frames_compared_with_silence_get_time_zero() -> None:
+    """They are compared with the silence before the clip, which holds no samples, so anything
+    in them can be new: the earliest it can have started is the first sample of the clip."""
+    config = StftConfig(n_fft=2048, hop_length=512)
+    np.testing.assert_allclose(
+        flux_times(5, SR, config, lag=3), np.array([0, 0, 0, 4, 5]) * 512 / SR
+    )
+
+
+def test_with_a_longer_lag_the_time_is_still_the_first_sample_new_since_the_previous_frame() -> (
+    None
+):
+    """A rise shows from the first frame that holds the onset, and the picker takes that one, so
+    the time does not move back by the lag."""
+    config = StftConfig(n_fft=2048, hop_length=512)
+    for lag in (2, 4):
+        np.testing.assert_allclose(
+            flux_times(8, SR, config, lag=lag)[lag:], flux_times(8, SR, config, lag=1)[lag:]
+        )
 
 
 @pytest.mark.parametrize(("n_fft", "lag"), [(2048, 1), (2048, 2), (1024, 1)])
@@ -225,7 +245,7 @@ def test_librosa_gives_a_flux_value_the_time_of_the_last_sample_its_frame_adds(
     n_fft: int, lag: int
 ) -> None:
     """librosa's `center=True` shifts the curve by n_fft // (2 hop) frames and calls frame k
-    k*hop/sr: `lag` hops after our time, the end of the block of new samples."""
+    k*hop/sr: the right edge of the frame, one hop after our time whatever the lag."""
     hop = n_fft // 4
     y, _ = render_chord(ChordConfig(((1, 0), (2, 2))), sr=SR, seed=1)
     config = StftConfig(n_fft=n_fft, hop_length=hop)
@@ -240,7 +260,8 @@ def test_librosa_gives_a_flux_value_the_time_of_the_last_sample_its_frame_adds(
     np.testing.assert_allclose(shifted[lag + shift :], ours[lag : len(ours) - shift], atol=1e-9)
     times = flux_times(len(ours), SR, config, lag=lag)
     theirs = librosa.frames_to_time(np.arange(len(ours)) + shift, sr=SR, hop_length=hop)
-    np.testing.assert_allclose(theirs - times, lag * hop / SR)
+    # Past the frames compared with silence, whose time is 0 for us.
+    np.testing.assert_allclose((theirs - times)[lag:], hop / SR)
 
 
 def _detect(y: np.ndarray, stft_config: StftConfig = StftConfig(), **kwargs: object):  # noqa: B008
@@ -274,7 +295,8 @@ def _burst(onset_s: float, freq: float, duration_s: float = 1.5) -> np.ndarray:
 def test_a_tone_from_silence_is_found_within_one_hop_of_its_start(
     onset_s: float, freq: float, n_fft: int
 ) -> None:
-    """The stated time is right to a hop at hop = n_fft / 4, so it adds no constant bias."""
+    """The stated time is right to a hop at hop = n_fft / 4. It is not unbiased: see chapter 09
+    for the mean error of tones, clicks and strums."""
     config = StftConfig(n_fft=n_fft)
     found = _detect(_burst(onset_s, freq), config).times
     assert len(found) == 1
@@ -289,15 +311,16 @@ def test_silence_gives_no_onset() -> None:
 @given(
     freq=st.floats(60.0, 4000.0),
     amplitude=st.floats(1e-3, 1.0),
-    noise=st.sampled_from([0.0, 1e-3]),
-    n_fft=st.sampled_from([512, 2048]),
+    noise=st.sampled_from([0.0, 1e-3, 1e-2]),
+    n_fft=st.sampled_from([512, 2048, 4096]),
+    phase=st.floats(0.0, 2 * np.pi),
     seed=st.integers(0, 2**32 - 1),
 )
 def test_a_steady_tone_gives_no_onset_after_the_start(
-    freq: float, amplitude: float, noise: float, n_fft: int, seed: int
+    freq: float, amplitude: float, noise: float, n_fft: int, phase: float, seed: int
 ) -> None:
     """The tone sounds to the last sample, so the clip ends with a cut, which is no onset."""
-    y = amplitude * sine(freq, sr=SR, duration=2.0)
+    y = amplitude * sine(freq, sr=SR, duration=2.0, phase=phase)
     y = y + noise * amplitude * np.random.default_rng(seed).standard_normal(len(y))
     found = _detect(y, StftConfig(n_fft=n_fft)).times
     assert np.all(found <= StftConfig(n_fft=n_fft).hop / SR)
@@ -323,3 +346,24 @@ def test_one_onset_per_strum_of_a_progression() -> None:
     found = _detect(y).times
     assert len(found) == len(truth)
     np.testing.assert_allclose(found, [s.onset_s for s in truth], atol=0.05)
+
+
+@pytest.mark.parametrize("lag", [1, 2, 3, 4])
+@pytest.mark.parametrize("n_fft", [1024, 2048, 4096])
+def test_a_strum_at_the_start_of_the_clip_is_found_at_time_zero(lag: int, n_fft: int) -> None:
+    y, _ = render_chord(ChordConfig(((1, 3), (2, 2), (3, 0), (4, 1), (5, 0))), sr=SR, seed=0)
+    found = _detect(y, StftConfig(n_fft=n_fft), strength_config=OnsetStrengthConfig(lag=lag)).times
+    assert found[0] == 0.0
+    assert np.all(found >= 0.0)
+
+
+@settings(max_examples=30, deadline=None)
+@given(onset_s=st.floats(0.2, 0.8), freq=st.floats(80.0, 2000.0), lag=st.integers(2, 4))
+def test_a_longer_lag_finds_a_tone_within_one_hop_too(
+    onset_s: float, freq: float, lag: int
+) -> None:
+    config = StftConfig()
+    found = _detect(
+        _burst(onset_s, freq), config, strength_config=OnsetStrengthConfig(lag=lag)
+    ).times
+    assert abs(found[0] - round(onset_s * SR) / SR) <= config.hop / SR

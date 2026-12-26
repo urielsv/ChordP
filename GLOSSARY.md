@@ -155,7 +155,7 @@ _Avoid_: peak picking (alone)
 The local mean of the **Onset strength**, scaled to [0, 1], plus a constant `delta`. A peak must rise above it to count, so a loud passage needs a bigger peak than a quiet one.
 
 **Frame time**:
-The time given to a value computed from a **Frame**. For the **Spectral flux** it is the first sample that frame `m` holds and frame `m - lag` does not; librosa gives the last one, `lag` **Hops** later.
+The time given to a value computed from a **Frame**. For the **Spectral flux** it is the first sample that frame `m` holds and frame `m - 1` does not, and 0 for the frames compared with the silence before the clip. librosa gives the last such sample, one **Hop** later.
 
 ## Strings and synthesis
 

@@ -190,16 +190,18 @@ def onset_detection(seed: int) -> go.Figure:
 
 MERGING_N_FFTS = (512, 1024, 2048, 4096)
 MERGING_STRUM_MS = 60.0
+MERGING_HOP = 256  # the same in every row, so that only the frame length changes
 E_MAJOR = ((0, 0), (1, 2), (2, 2), (3, 1), (4, 0), (5, 0))
 
 
 def strum_merging(seed: int) -> go.Figure:
     """One slow strum of six strings, 60 ms apart, seen through four frame lengths.
 
-    With short frames each string is a peak of its own. As the frame grows, the rise each
-    string causes spreads over more frames, and the rises of neighbouring strings join into
-    one bump. The gap is twice the picker's 30 ms windows, so the picker does not merge them;
-    only the frame does. The seed picks the synth noise.
+    The hop is 256 in every row, and the gap is twice the picker's 30 ms windows, so only the
+    frame length changes between rows. As it grows, the rise of each string spreads over more
+    frames and the dip between two strings fills in: the peaks of the later strings shrink
+    until the threshold drops some of them (n_fft 2048), and then join into one flat bump
+    (4096). The seed picks the synth noise.
     """
     y, notes = render_chord(
         ChordConfig(E_MAJOR, strum_ms=MERGING_STRUM_MS, duration=1.0), sr=SR, seed=seed
@@ -207,19 +209,34 @@ def strum_merging(seed: int) -> go.Figure:
     titles = []
     detections = []
     for n_fft in MERGING_N_FFTS:
-        detection = _detect(y, StftConfig(n_fft=n_fft))
+        detection = _detect(y, StftConfig(n_fft=n_fft, hop_length=MERGING_HOP))
         detections.append(detection)
         n = len(detection.times)
         titles.append(
-            f"n_fft = {n_fft} ({1000 * n_fft / SR:.0f} ms frames): {n} onset{'' if n == 1 else 's'}"
+            f"n_fft = {n_fft} ({1000 * n_fft / SR:.0f} ms frames, hop {MERGING_HOP}): "
+            f"{n} onset{'' if n == 1 else 's'}"
         )
     fig = make_subplots(rows=len(MERGING_N_FFTS), cols=1, shared_xaxes=True, subplot_titles=titles)
     for row, detection in enumerate(detections, start=1):
         shown = normalize(detection.envelope[: detection.usable])
         times = detection.envelope_times[: detection.usable]
+        picking = OnsetPickingConfig()
+        threshold = adaptive_threshold(shown, picking.windows(SR / MERGING_HOP), picking.delta)
         fig.add_trace(
             go.Scatter(
                 x=times, y=shown, mode="lines+markers", name="onset strength", showlegend=row == 1
+            ),
+            row=row,
+            col=1,
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=times,
+                y=threshold,
+                mode="lines",
+                name="threshold",
+                line={"dash": "dot", "color": "#00a087"},
+                showlegend=row == 1,
             ),
             row=row,
             col=1,

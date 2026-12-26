@@ -14,12 +14,13 @@ an onset if it is the largest value in a short window, sits `delta` above the lo
 adaptive threshold), and comes more than `wait` after the previous onset. The rule is the greedy
 peak picker of Böck, Krebs and Schedl (2012), the one librosa uses.
 
-The time of a flux value. Frame m compares itself with frame m - lag, so a rise can only come
-from samples that frame m holds and frame m - lag does not: those after the end of frame m - lag.
-`flux_times` gives each value the time of the first of those samples. librosa gives the last
-one instead, `lag` hops later. The center of frame m is n_fft / 2 - lag * hop before our time:
-giving a value that time puts every onset 23 ms earlier at n_fft = 2048 and hop = 512. On the
-bench the mean error would go from -1.7 ms to -24.9 ms, half of the ±50 ms tolerance.
+The time of a flux value (`flux_times`). A rise first shows in the frame that first holds the
+new sound, and the samples that frame adds over the frame before start at the end of that
+frame. Each value gets the time of the first of those samples, whatever the lag; the frames
+compared with the silence before the clip get 0. librosa gives the last of those samples,
+one hop later. The center of frame m is n_fft / 2 - hop before our time: giving a value that
+time moves every onset 23 ms earlier at n_fft = 2048 and hop = 512, and the bench's mean
+error from -4.9 ms to -28.1 ms, more than half of the ±50 ms tolerance.
 
 The core never picks an implementation (ADR 0002): `detect_onsets` takes the STFT, the strength
 and the picking stages as arguments.
@@ -191,18 +192,25 @@ def pick_onsets(envelope: RealArray, frame_rate: float, config: OnsetPickingConf
 
 
 def flux_times(n_frames: int, sr: int, stft_config: StftConfig, *, lag: int) -> RealArray:
-    """The time, in seconds, of each flux value: the first sample frame m holds and m - lag not.
+    """The time, in seconds, of each flux value: the earliest a change it sees can have started.
 
-    Frame m starts at m*hop - pad (pad = n_fft // 2 with `center`, else 0), so frame m - lag
-    ends at (m - lag)*hop - pad + n_fft. A sound that starts inside that block of new samples
-    is at most `lag` hops after this time. The Hann window is near zero at its edges, so when
-    the sound starts late in a block the flux often peaks one frame later instead: then it is
-    up to a hop before this time. With hop = n_fft / 4, a tone from silence is found between
-    0.84 hops early and 0.41 hops late (tests/test_onsets.py).
+    Frame m starts at m*hop - pad (pad = n_fft // 2 with `center`, else 0), so frame m - 1 ends
+    at (m - 1)*hop - pad + n_fft. A rise first shows in the frame that first holds the new sound,
+    and the samples that frame adds over the one before start there. That holds for any `lag`:
+    a longer lag keeps the rise for more frames, but the picker takes the first of them.
+
+    The first `lag` frames are compared with the silence before the clip, which holds no
+    samples, so for them the earliest time is the first sample of the clip: 0.
+
+    This is a convention, chosen by measuring: the Hann window is near zero at its edges, so the
+    flux often peaks one frame after the onset entered. With hop = n_fft / 4, a tone from
+    silence is found within one hop of its start (tests/test_onsets.py).
     """
     pad = stft_config.n_fft // 2 if stft_config.center else 0
     m = np.arange(n_frames)
-    return ((m - lag) * stft_config.hop - pad + stft_config.n_fft) / sr
+    times = ((m - 1) * stft_config.hop - pad + stft_config.n_fft) / sr
+    times[: min(lag, n_frames)] = 0.0
+    return times
 
 
 def usable_frames(n_samples: int, stft_config: StftConfig) -> int:
@@ -210,7 +218,9 @@ def usable_frames(n_samples: int, stft_config: StftConfig) -> int:
 
     With `center` the last frames run into the zeros after the clip. If the clip still sounds
     there, the cut is a click that spreads over every bin and the flux rises: the end of a clip
-    looks like an onset, but nothing starts there. The picker only gets the frames before.
+    looks like an onset. The picker only gets the frames before, so a real strum in the last
+    n_fft / 2 samples is often lost too: at the defaults, a strum 10 ms before the end is found
+    in 25 % of tries, at 20 ms in 75 %, from 30 ms always (chapter 09).
     """
     pad = stft_config.n_fft // 2 if stft_config.center else 0
     last = (n_samples + pad - stft_config.n_fft) // stft_config.hop
