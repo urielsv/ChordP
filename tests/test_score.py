@@ -2,7 +2,7 @@
 
 import pytest
 
-from bench.score import Score, score_strum
+from bench.score import Score, compare_strum, score_strum
 from chordp.synth.chord import ChordConfig, NoteTruth, plan_notes
 
 # E2 B2 E3 G#3 B3 E4, with equal-temperament frequencies from a published note table.
@@ -124,3 +124,9 @@ def test_both_edges_of_the_tolerance_are_inclusive(error: float) -> None:
     assert score_strum((e2,), [cents(e2.f0_hz, error)]).matched == 1
     for octaves in (-1200.0, 1200.0):
         assert score_strum((e2,), [cents(e2.f0_hz, octaves + error)]).octave == 1
+
+
+@pytest.mark.parametrize("error", [-30.0, 12.0])
+def test_the_cents_of_a_match_are_positive_when_the_estimate_is_sharp(error: float) -> None:
+    (match,) = compare_strum(notes((0, 0)), [cents(82.407, error)]).pitches
+    assert match.cents == pytest.approx(error, abs=0.1)
