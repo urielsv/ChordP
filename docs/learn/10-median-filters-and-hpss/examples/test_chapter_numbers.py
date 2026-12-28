@@ -11,14 +11,15 @@ from experiments import (
     vibrato_share,
 )
 from kernel_sweep import many_clips, scores
-from separation import energy_share, separate
+from separation import SR, energy_share, separate
 from two_parts import main, strum
 
 from chordp.dsp.hpss import HpssConfig, hpss
 from chordp.dsp.istft import noise_gain
 from chordp.dsp.median import median_filter
-from chordp.dsp.stft import StftConfig
+from chordp.dsp.stft import StftConfig, stft
 from chordp.dsp.windows import get_window
+from debugger.figures.hpss import chord_and_clicks
 
 TONE_AND_CLICK = np.array(
     [
@@ -83,6 +84,28 @@ def test_exercise_1_and_2() -> None:
     assert (harmonic, percussive, 12 - harmonic - percussive) == pytest.approx(
         (8.31, 0.32, 3.37), abs=0.005
     )
+
+
+def test_exercise_3d() -> None:
+    squared_window = get_window("hann", 4) ** 2
+    window = get_window("hann", 4)
+    frames = {0: np.array([0.0, 2, 6, 4]), 2: np.array([0.0, 2, 10, 6])}
+    added, power = np.zeros(6), np.zeros(6)
+    for start, frame in frames.items():
+        added[start : start + 4] += window * frame
+        power[start : start + 4] += squared_window
+    np.testing.assert_allclose(added[1:] / power[1:], [4, 6, 6, 10, 12])
+
+
+def test_what_the_percussive_panel_holds_besides_the_bursts() -> None:
+    tones, clicks = chord_and_clicks(0)
+    spec = stft(tones + clicks, SR, StftConfig())
+    percussive = np.abs(hpss(spec, SR, HpssConfig()).percussive) ** 2
+    frame_times = np.arange(spec.shape[1]) * 512 / SR
+    between = (frame_times > 0.35) & (frame_times < 0.55)  # no burst there
+    low = np.arange(spec.shape[0]) * SR / 2048 < 700
+    assert percussive[low][:, between].sum() / percussive[:, between].sum() > 0.98
+    assert percussive[low][:, between].sum() / np.sum(np.abs(spec[low][:, between]) ** 2) < 0.01
 
 
 def test_the_strum_and_its_parts(tmp_path: pytest.TempPathFactory) -> None:
