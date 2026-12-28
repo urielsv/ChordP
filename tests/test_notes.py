@@ -37,8 +37,9 @@ def _lines(freqs: RealArray, partials: dict[float, float]) -> RealArray:
     return out
 
 
-def _string(f0: float, count: int = 10, b: float = 0.0) -> dict[float, float]:
-    return {n * f0 * float(np.sqrt(1 + b * n * n)): 1.0 / n for n in range(1, count + 1)}
+def _string(f0: float, count: int = 10, b: float = 0.0, slope: float = 1.0) -> dict[float, float]:
+    """Partial n has 1 / n**slope of the height of the first."""
+    return {n * f0 * float(np.sqrt(1 + b * n * n)): n**-slope for n in range(1, count + 1)}
 
 
 @pytest.mark.parametrize("name", IMPLEMENTATIONS)
@@ -68,6 +69,51 @@ def test_partials_above_the_last_scored_one_are_not_a_second_note(
     assert abs(cents_between(out.frequencies[0], f0)) < 15.0
 
 
+DRAWN_PITCHES = (40, 42, 45, 47, 50, 52, 55, 57, 59, 62, 64, 69)
+
+
+def _drawn_strings(kind: str) -> list[dict[float, float]]:
+    """Single strings, at 12 pitches and several stiffnesses, up to 6 kHz unless said."""
+    rng = np.random.default_rng(300)
+    strings: list[dict[float, float]] = []
+    for midi in DRAWN_PITCHES:
+        f0 = midi_to_hz(midi)
+        top = int(6000 / f0)
+        if kind == "1/n":
+            for b in (0.0, 2e-5, 1e-4, 3e-4):
+                strings += [_string(f0, min(count, top), b) for count in (20, 30, top)]
+        elif kind == "slopes":
+            for b in (0.0, 2e-5):
+                strings += [_string(f0, top, b, slope) for slope in (0.7, 0.85, 1.15, 1.3)]
+        else:
+            for b in (0.0, 2e-5, 1e-4, 4e-4):
+                for _ in range(3):
+                    kept = {f: a for f, a in _string(f0, top, b).items() if f <= 6000}
+                    strings.append({f: a * np.exp(rng.normal(0, 0.3)) for f, a in kept.items()})
+    return strings
+
+
+@pytest.mark.parametrize(
+    ("kind", "total", "wrong"),
+    [
+        ("1/n", 144, {0.66: 10, 0.67: 0, 0.70: 0}),
+        ("slopes", 96, {0.67: 18, 0.70: 0}),
+        ("random amplitudes", 144, {0.67: 45, 0.70: 14}),
+    ],
+)
+def test_how_many_drawn_strings_are_more_than_one_note(
+    kind: str, total: int, wrong: dict[float, int]
+) -> None:
+    """The robustness that gamma buys. NoteConfig and chapter 11 quote these counts."""
+    freqs = _bins("linear")
+    spectra = [_lines(freqs, partials) for partials in _drawn_strings(kind)]
+    assert len(spectra) == total
+    for gamma, expected in wrong.items():
+        config = NoteConfig(polyphony_exponent=gamma)
+        notes = [len(harmonic_summation(s, freqs, config).frequencies) for s in spectra]
+        assert sum(n != 1 for n in notes) == expected
+
+
 @pytest.mark.parametrize("name", IMPLEMENTATIONS)
 def test_the_octave_of_a_note_is_still_found_when_it_was_played(name: str) -> None:
     freqs = _bins("linear")
@@ -75,6 +121,28 @@ def test_the_octave_of_a_note_is_still_found_when_it_was_played(name: str) -> No
     spectrum = _lines(freqs, {f: a + high.get(f, 0.0) for f, a in low.items()})
     out = IMPLEMENTATIONS[name](spectrum, freqs, NoteConfig())
     assert sorted(round(f / 110.0) for f in out.frequencies) == [1, 2]
+
+
+def test_the_margin_of_gamma_on_ideal_strings_is_small() -> None:
+    """A string stays one note while 2**gamma - 1 is over the ratio of its first two saliences."""
+    freqs = _bins("linear")
+    config = NoteConfig(polyphony_exponent=1.0)
+    needed = 0.0
+    for partials in _drawn_strings("1/n"):
+        first, second = harmonic_summation(_lines(freqs, partials), freqs, config).iterations[:2]
+        needed = max(needed, float(np.log2(1 + second.peak_salience / first.peak_salience)))
+    assert NoteConfig().polyphony_exponent - needed == pytest.approx(0.007, abs=0.001)
+
+
+def test_the_limits_of_the_noise_gate() -> None:
+    """Known: noise much shorter than the frame can pass, and so does a sparse spectrum."""
+    rng = np.random.default_rng(301)
+    short = [harmonic_summation_stft(rng.standard_normal(SR // 20), sr=SR) for _ in range(60)]
+    assert sum(len(notes) > 0 for notes in short) > 20
+    freqs = _bins("linear")
+    sine = harmonic_summation(_lines(freqs, {440.0: 1.0}), freqs, NoteConfig())
+    assert np.median(sine.iterations[0].salience) == 0.0
+    assert len(sine.frequencies) == 1
 
 
 @pytest.mark.parametrize("estimator", [harmonic_summation_stft])

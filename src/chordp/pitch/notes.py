@@ -25,10 +25,12 @@ Differences from the paper:
   again, on frames four times longer (the bench's 372 ms).
 - A partial may be 35 cents away from n f0, at every n. The paper allows about one bin.
 - The f0 of a note is the weighted mean of f_n / n over its partials, not the best candidate.
-- Partials above the last scored one are cancelled by what their neighbours predict. The paper does
-  not say how many partials it scores or what happens above them.
+- Partials above the last scored one are cancelled by what their neighbours predict, a simplified
+  form of Klapuri (2003): two neighbours instead of an octave-wide triangular window, and only
+  above partial 20 instead of on every partial. The 2006 paper does not say how many partials it
+  scores or what happens above them.
 - A candidate within 50 cents of a found note is skipped, so two unisons are one note.
-- gamma is 0.67 and not 0.70, because of that extra cancellation.
+- gamma is 0.67 and not 0.70: with that extra cancellation, 0.70 loses the top strings of chords.
 - There are at most 6 notes, and none if the best candidate does not stand out from the median one.
 - The frames of a strum are joined first, by their mean power. The paper reads one frame.
 
@@ -52,8 +54,12 @@ class NoteConfig:
     """Settings of the note stage.
 
     `alpha_hz`, `beta_hz` and `cancellation` are the paper's values, fitted on 93 ms frames.
-    `polyphony_exponent` is 0.70 there, found empirically. We cancel more, so it is lower here: the
-    lowest value at which every clean string of a drawn set is one note.
+    `polyphony_exponent` is 0.70 there, found empirically. We use 0.67, for the recall of chords: on
+    development chord shapes 0.70 finds 78 % of the notes of additive 6-pitch chords, and 0.67 finds
+    84 %. The price is that 0.67 is on the edge. It is 0.007 above what clean strings with 1/n
+    partials need to be one note, and less ideal strings cross it: 18 of 96 drawn strings with
+    slopes n^-0.7 to n^-1.3 and 45 of 144 with +-30 % random amplitudes give two notes, against 0
+    and 14 at 0.70. It must be measured again on real guitar recordings.
 
     `tolerance_cents` is how far a partial may be from n times the candidate f0. It has to cover
     inharmonicity and detuned octaves, and stay under half a semitone. The candidate moves to where
@@ -61,8 +67,10 @@ class NoteConfig:
 
     `min_prominence` tells a note from noise at any level. In 60 draws each, white and pink noise of
     0.1 to 5 s and single clicks stayed under 1.57. The development voicings stay above 1.85, and
-    with white noise as strong as the strum 71 of 72 stay above 1.6. Noise with a steep slope, such
-    as brown noise, passes: its few loud low peaks do look like a note.
+    with white noise as strong as the strum 71 of 72 stay above 1.6. Three things pass anyway.
+    Noise with a steep slope, such as brown noise: its few loud low peaks do look like a note. Noise
+    shorter than 0.1 s: 36 of 60 draws of 50 ms give notes. And any spectrum whose median salience
+    is 0, because it has few peaks: that is right for a sine, but nothing was tested.
     """
 
     f_min: float = 78.0  # Hz. Almost a semitone under the low E, for a flat string
@@ -245,9 +253,11 @@ def _unscored_partials(
     A candidate at 2 f0 would count partials 22, 24... 40 of this note with its own harmonics 11
     to 20. The weight g is so small up there that a share d g would leave them almost whole, and
     the octave of any string rich in partials would look played. So the partials next to each one
-    say how strong it should be (the spectral smoothness of Klapuri, 2003): their mean is
-    cancelled, and what stands out above it stays, because an octave that was played raises the
-    even partials and not the odd ones.
+    say how strong it should be: their mean is cancelled, and what stands out above it stays,
+    because an octave that was played raises the even partials and not the odd ones.
+
+    This is a simplified form of the spectral smoothness of Klapuri (2003), which averages over an
+    octave-wide triangular window and applies it to every partial of the note.
     """
     number = np.round(peak_hz / f0_hz)
     in_range = (number > config.harmonics) & (peak_hz <= config.max_partial_hz)
