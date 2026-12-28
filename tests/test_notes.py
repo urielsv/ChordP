@@ -123,6 +123,18 @@ def test_the_octave_of_a_note_is_still_found_when_it_was_played(name: str) -> No
     assert sorted(round(f / 110.0) for f in out.frequencies) == [1, 2]
 
 
+def test_a_string_with_the_randomness_of_a_noise_pluck_often_splits() -> None:
+    """The partials of white noise have Rayleigh magnitudes: they vary by 52 % of their mean."""
+    rng = np.random.default_rng(300)
+    freqs = _bins("linear")
+    split = 0
+    for _ in range(200):
+        partials = {f: a * rng.rayleigh() for f, a in _string(110.0, 20).items()}
+        notes = harmonic_summation(_lines(freqs, partials), freqs, NoteConfig()).frequencies
+        split += len(notes) != 1
+    assert split == 74  # chapter 11 quotes this count
+
+
 def test_the_margin_of_gamma_on_ideal_strings_is_small() -> None:
     """A string stays one note while 2**gamma - 1 is over the ratio of its first two saliences."""
     freqs = _bins("linear")
