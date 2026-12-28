@@ -88,7 +88,7 @@ uv run python -m bench.onsets bench.detectors:spectral_flux_onsets
 
 An onset detector takes the audio of a whole clip and returns onset times in seconds. Each clip's true onsets are its strum times, which are the onsets of their first notes. A detected onset matches a true one within ±50 ms (`--window-ms`), one to one, with `mir_eval.util.match_events` as in `mir_eval.onset`. The table gives recall, precision and F-measure, and the timing error of the matched onsets (detected minus true): its mean, median and largest absolute value, in ms. A mean far from zero is a constant bias, usually a wrong time for a frame.
 
-Our detector scores 100 % recall and 100 % precision here, with a mean timing error of −4.9 ms (seed 0, and the same on every seed). That score says the detector works on these clips, not that onsets are solved. The clips are easy: no noise, every strum as loud as the others, strums 1 s apart and strings 10 to 30 ms apart. [Chapter 09](../09-onset-detection/README.md#what-goes-wrong) measures what happens away from that, with clips built by [`experiments.py`](../09-onset-detection/examples/experiments.py), 48 strums per row:
+Our detector scores 100 % recall and 100 % precision here, with a mean timing error of −4.9 ms (seed 0, and the same on every seed). That score says the detector works on these clips, not that onsets are solved. The clips are easy: no noise, every strum as loud as the others, strums 1 s apart and strings 10 to 30 ms apart. [Chapter 09](../09-onset-detection/README.md#in-this-project) measures what happens away from that, with clips built by [`experiments.py`](../09-onset-detection/examples/experiments.py), 48 strums per row:
 
 | Condition | Recall | Precision |
 |---|---|---|

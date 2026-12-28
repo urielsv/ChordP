@@ -353,8 +353,16 @@ def test_one_onset_per_strum_of_a_progression() -> None:
 def test_a_strum_at_the_start_of_the_clip_is_found_at_time_zero(lag: int, n_fft: int) -> None:
     y, _ = render_chord(ChordConfig(((1, 3), (2, 2), (3, 0), (4, 1), (5, 0))), sr=SR, seed=0)
     found = _detect(y, StftConfig(n_fft=n_fft), strength_config=OnsetStrengthConfig(lag=lag)).times
-    assert found[0] == 0.0
-    assert np.all(found >= 0.0)
+    assert list(found) == [0.0]  # one strum, one onset: the frames compared with silence share 0
+
+
+def test_two_picks_at_the_same_time_are_one_onset() -> None:
+    """With a long lag the picker can take two of the frames compared with silence, which share
+    time 0; they are one onset, the earliest frame."""
+    y, _ = render_chord(ChordConfig(((1, 3), (2, 2), (3, 0), (4, 1), (5, 0))), sr=SR, seed=0)
+    detection = _detect(y, strength_config=OnsetStrengthConfig(lag=4))
+    assert list(detection.times) == [0.0]
+    assert list(detection.frames) == [0]
 
 
 @settings(max_examples=30, deadline=None)

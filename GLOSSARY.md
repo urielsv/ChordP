@@ -164,6 +164,9 @@ The local mean of the **Onset strength**, scaled to [0, 1], plus a constant `del
 **Frame time**:
 The time given to a value computed from a **Frame**. For the **Spectral flux** it is the first sample that frame `m` holds and frame `m - 1` does not, and 0 for the frames compared with the silence before the clip. librosa gives the last such sample, one **Hop** later.
 
+**White noise**:
+A signal whose samples are independent random numbers from the same bell curve: a hiss with the same strength at every frequency, on average.
+
 **Tempo**:
 The number of beats per minute (BPM). Strums 0.5 s apart are 120 BPM.
 

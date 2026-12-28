@@ -19,11 +19,11 @@ from chordp.dsp.onsets import (
 from chordp.dsp.stft import RealArray, StftConfig
 from chordp.synth.chord import ChordConfig, render_chord
 from chordp.synth.progression import ProgressionConfig, Strum, render_progression
-from debugger.analysis import downsample_waveform
+from debugger.analysis import SPECTROGRAM_RANGE_DB, downsample_waveform, magnitude_db
 from debugger.composition.onset_picking import OUR_ONSET_PICKING
 from debugger.composition.onset_strength import OUR_ONSET_STRENGTH
 from debugger.composition.stft import OUR_STFT
-from debugger.figures.common import FigureSpec
+from debugger.figures.common import FigureSpec, heatmap, stft_axes
 
 DOC = "09-onset-detection"
 SR = 22_050
@@ -152,10 +152,12 @@ PROGRESSION = (
     ((2, 0), (3, 2), (4, 3), (5, 1)),  # Dm
 )
 STRUM_S = 0.75
+SPECTROGRAM_MAX_HZ = 3000.0
 
 
 def onset_detection(seed: int) -> go.Figure:
-    """Four strums, their onset strength, the threshold and the onsets found.
+    """Four strums: the waveform, the spectrogram, the onset strength, the threshold and the
+    onsets found. The spectrogram hangs on the same time axis, on a third y-axis domain.
 
     The seed picks each strum's speed (10 to 30 ms between strings) and the synth noise.
     """
@@ -184,7 +186,29 @@ def onset_detection(seed: int) -> go.Figure:
         strum_onsets=[s.onset_s for s in truth],
         note_onsets=[n.onset_s for s in truth for n in s.notes],
     )
-    fig.update_layout(title="Spectral flux of four strums, n_fft = 2048, hop = 512")
+    spec = OUR_STFT(y, SR, config)
+    db = magnitude_db(spec, ref=float(np.abs(spec).max()))
+    times, freqs = stft_axes(spec, SR, config)
+    band = freqs <= SPECTROGRAM_MAX_HZ
+    spectrogram = heatmap(
+        db[band],
+        times,
+        freqs[band],
+        zmin=-SPECTROGRAM_RANGE_DB,
+        zmax=0.0,
+        colorbar={"title": "dB", "len": 0.3, "y": 0.55},
+        name="spectrogram",
+    )
+    spectrogram.yaxis = "y3"
+    spectrogram.showscale = False
+    fig.add_trace(spectrogram)
+    fig.update_layout(
+        title="Spectral flux of four strums, n_fft = 2048, hop = 512",
+        height=760,
+        yaxis={"domain": [0.0, 0.36]},
+        yaxis3={"domain": [0.42, 0.74], "title": "frequency (Hz)"},
+        yaxis2={"domain": [0.8, 1.0]},
+    )
     return fig
 
 
@@ -266,6 +290,53 @@ def strum_merging(seed: int) -> go.Figure:
     return fig
 
 
+RISE_N_FFTS = (512, 2048, 4096)
+RISE_START_S = 0.5
+
+
+def one_string_rise(y: RealArray, n_fft: int) -> tuple[RealArray, RealArray]:
+    """The flux of `y` and its times at hop 256, for the string-rise figure and its test."""
+    config = StftConfig(n_fft=n_fft, hop_length=MERGING_HOP)
+    flux = OUR_ONSET_STRENGTH(np.abs(OUR_STFT(y, SR, config)), OnsetStrengthConfig())
+    return flux, flux_times(len(flux), SR, config, lag=1)
+
+
+def string_rise_clip(seed: int) -> RealArray:
+    """An open low E that rings, and an open B string that starts at 0.5 s."""
+    low, _ = render_chord(ChordConfig(((0, 0),), duration=1.0), sr=SR, seed=seed)
+    high, _ = render_chord(ChordConfig(((4, 0),), duration=0.5), sr=SR, seed=seed + 1)
+    start = round(RISE_START_S * SR)
+    y = low.copy()
+    y[start:] += high[: len(y) - start]
+    return y
+
+
+def string_rise(seed: int) -> go.Figure:
+    """One string that enters while another rings, seen through three frame lengths.
+
+    The flux is in dB and not scaled, hop 256 in each. A longer window takes in the new string
+    over more frames, because its tapered edge passes over the start more slowly, so the rise
+    is spread over more frames and each gets less of it. The seed picks the synth noise.
+    """
+    y = string_rise_clip(seed)
+    fig = go.Figure()
+    for n_fft in RISE_N_FFTS:
+        flux, times = one_string_rise(y, n_fft)
+        peak = flux[times > 0.3].max()
+        name = f"n_fft = {n_fft} ({1000 * n_fft / SR:.0f} ms), peak {peak:.1f} dB"
+        fig.add_trace(go.Scatter(x=times, y=flux, mode="lines+markers", name=name))
+    fig.add_vline(x=RISE_START_S, line={"color": TRUTH_COLOR, "dash": "dash"})
+    fig.update_xaxes(
+        range=[RISE_START_S - 0.12, RISE_START_S + 0.12],
+        title_text="time (s); dashed: the B string starts",
+    )
+    fig.update_yaxes(title_text="flux (dB)")
+    fig.update_layout(
+        template="plotly_white", height=420, margin={"t": 40}, legend={"x": 0.6, "y": 0.95}
+    )
+    return fig
+
+
 FRAME_TIME_N_FFT = 2048
 FRAME_TIME_HOP = 512
 
@@ -274,8 +345,9 @@ def flux_frame_time(seed: int) -> go.Figure:
     """The same flux values at three times per frame: its center, ours and librosa's.
 
     A tone starts from silence. The frame center is n_fft / 2 - hop before our time (the first
-    sample a frame adds), and librosa's time (the last one) is a hop after ours. The seed picks
-    the start and the pitch of the tone.
+    sample a frame adds), and librosa's time (the last one) is a hop after ours. The cross is
+    the frame the picker takes, which is not always the peak: it only has to beat the frame
+    before it and pass the threshold. The seed picks the start and the pitch of the tone.
     """
     rng = np.random.default_rng(seed)
     onset_s = float(rng.uniform(0.3, 0.4))
@@ -295,9 +367,10 @@ def flux_frame_time(seed: int) -> go.Figure:
         ("librosa: last sample frame m adds", ours + config.hop / SR),
     )
     # The tone is cut at the end of the clip, and that click is no onset (see `usable_frames`).
-    peak = int(np.argmax(flux[: usable_frames(len(y), config)]))
+    usable = usable_frames(len(y), config)
+    picked = int(OUR_ONSET_PICKING(flux[:usable], SR / config.hop, OnsetPickingConfig())[0])
     titles = [
-        f"{name}; peak {1000 * (times[peak] - start / SR):+.0f} ms from the start"
+        f"{name}; picked {1000 * (times[picked] - start / SR):+.0f} ms from the start"
         for name, times in conventions
     ]
     fig = make_subplots(rows=3, cols=1, shared_xaxes=True, subplot_titles=titles)
@@ -308,6 +381,18 @@ def flux_frame_time(seed: int) -> go.Figure:
                 y=flux,
                 mode="markers+lines",
                 name=name,
+                showlegend=False,
+            ),
+            row=row,
+            col=1,
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=[times[picked]],
+                y=[flux[picked]],
+                mode="markers",
+                name="picked",
+                marker={"color": DETECTED_COLOR, "size": 12, "symbol": "x"},
                 showlegend=False,
             ),
             row=row,
@@ -330,4 +415,5 @@ FIGURES = {
     "onset-detection": FigureSpec(onset_detection, DOC),
     "strum-merging": FigureSpec(strum_merging, DOC),
     "flux-frame-time": FigureSpec(flux_frame_time, DOC),
+    "string-rise": FigureSpec(string_rise, DOC),
 }

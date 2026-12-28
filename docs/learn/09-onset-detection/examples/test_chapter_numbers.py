@@ -6,7 +6,9 @@ from experiments import (
     E_MAJOR,
     SR,
     detect,
+    first_frame_share,
     near_the_end,
+    soft_strum_peaks,
     soft_strums,
     string_gap,
     strum_gap,
@@ -127,9 +129,51 @@ def test_the_default_windows_in_frames() -> None:
     assert (w.pre_max, w.post_max, w.pre_avg, w.post_avg, w.wait) == (1, 0, 4, 4, 1)
 
 
-@pytest.mark.parametrize(("kind", "mean"), [("click", -0.47), ("tone", -0.24), ("strum", -0.15)])
-def test_the_mean_error_from_silence(kind: str, mean: float) -> None:
+@pytest.mark.parametrize(
+    ("kind", "mean", "first"),
+    [("click", -0.47, 0.98), ("tone", -0.24, 0.76), ("strum", -0.15, 0.665)],
+)
+def test_the_mean_error_from_silence(kind: str, mean: float, first: float) -> None:
     assert timing(kind) == pytest.approx(mean, abs=0.005)
+    assert first_frame_share(kind) == pytest.approx(first)
+
+
+SOFT_TABLE = {
+    0: (17.5, 13.2, 24.0, 30.8),
+    10: (11.4, 9.5, 15.2, 31.5),
+    20: (6.9, 4.8, 9.1, 31.5),
+    30: (2.8, 2.0, 3.9, 31.5),
+    40: (1.1, 0.8, 1.4, 31.5),
+}
+
+
+@pytest.mark.parametrize("db", SOFT_TABLE)
+def test_the_soft_strum_table(db: int) -> None:
+    soft, _, first = soft_strum_peaks(db)
+    assert len(soft) == 24
+    got = (np.median(soft), min(soft), max(soft), np.median(first))
+    np.testing.assert_allclose(got, SOFT_TABLE[db], atol=0.05)
+
+
+def test_the_picked_frame_is_the_first_of_the_rise() -> None:
+    from debugger.figures.onsets import flux_frame_time
+
+    titles = [a["text"] for a in flux_frame_time(0).to_dict()["layout"]["annotations"]]
+    assert [t.split("picked ")[1].split(" ms")[0] for t in titles] == ["-39", "-15", "+8"]
+
+
+def test_one_string_rises_lower_and_wider_with_longer_frames() -> None:
+    from debugger.figures.onsets import one_string_rise, string_rise_clip
+
+    y = string_rise_clip(0)
+    peaks, widths = [], []
+    for n_fft in (512, 2048, 4096):
+        flux, times = one_string_rise(y, n_fft)
+        near = flux[(times > 0.35) & (times < 0.75)]
+        peaks.append(near.max())
+        widths.append(int(np.sum(near > 0.25 * near.max())))
+    np.testing.assert_allclose(peaks, [40.1, 12.5, 7.9], atol=0.05)
+    assert widths == [1, 3, 5]
 
 
 @pytest.mark.parametrize(("ms", "found"), [(10, 0.25), (20, 0.75), (30, 1.0)])
@@ -242,6 +286,13 @@ def test_exercise_5(hop: int, wait: int, gap_ms: float) -> None:
     assert 1000 * (wait + 1) * hop / SR == pytest.approx(gap_ms, abs=0.05)
 
 
+def test_exercise_6() -> None:
+    magnitude = np.array([[1.0, 1.0], [2e-4, 6e-4], [2e-4, 5e-3]])
+    for range_db, rises in ((80.0, [0, 9.54, 27.96]), (60.0, [0, 0, 13.98])):
+        db, _ = log_magnitude(magnitude, range_db)
+        np.testing.assert_allclose(np.maximum(np.diff(db, axis=1), 0).ravel(), rises, atol=0.005)
+
+
 def test_exercise_7() -> None:
     found = detect(strums([0.4 * i for i in range(12)], seed=3))
     gaps = np.diff(found)
@@ -313,8 +364,8 @@ BENCH_SETTINGS = [
     (StftConfig(n_fft=4096), 1, 0, -6.2),
     (StftConfig(n_fft=4096, hop_length=256), 1, 0, 5.4),
     (StftConfig(), 2, 0, -3.9),
-    (StftConfig(), 3, 45, -3.3),
-    (StftConfig(), 4, 49, -1.3),
+    (StftConfig(), 3, 42, -3.3),
+    (StftConfig(), 4, 47, -1.3),
 ]
 
 

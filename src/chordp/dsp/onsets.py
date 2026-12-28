@@ -202,9 +202,11 @@ def flux_times(n_frames: int, sr: int, stft_config: StftConfig, *, lag: int) -> 
     The first `lag` frames are compared with the silence before the clip, which holds no
     samples, so for them the earliest time is the first sample of the clip: 0.
 
-    This is a convention, chosen by measuring: the Hann window is near zero at its edges, so the
-    flux often peaks one frame after the onset entered. With hop = n_fft / 4, a tone from
-    silence is found within one hop of its start (tests/test_onsets.py).
+    This is a convention, chosen by measuring. The picker takes the first frame that beats the
+    one before it and passes the threshold, which is usually the first frame holding the sound.
+    The Hann window is near zero at its edges, so when the sound starts late in that frame's
+    block the frame can be too weak to pass, and the next one is taken. With hop = n_fft / 4,
+    a tone from silence is found within one hop of its start (tests/test_onsets.py).
     """
     pad = stft_config.n_fft // 2 if stft_config.center else 0
     m = np.arange(n_frames)
@@ -257,4 +259,8 @@ def detect_onsets(
     usable = min(usable_frames(len(y), stft_config), len(envelope))
     frames = picking(envelope[:usable], sr / stft_config.hop, picking_config)
     times = flux_times(len(envelope), sr, stft_config, lag=strength_config.lag)
+    # The first `lag` frames all have time 0, so with a long lag the picker can take two of
+    # them for one sound that starts with the clip. Picks at the same time are one onset.
+    _, first = np.unique(times[frames], return_index=True)
+    frames = frames[np.sort(first)]
     return OnsetDetection(times[frames], frames, envelope, times, usable)

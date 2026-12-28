@@ -134,6 +134,25 @@ def soft_strums(db: float, seed: int = 0) -> Result:
     return run(clips)
 
 
+def soft_strum_peaks(db: float, seed: int = 0) -> tuple[list[float], list[float], list[float]]:
+    """The flux peak (dB) of each strum in the clips of `soft_strums`: the soft ones, the loud
+    ones after the first, and the first strum of each clip, which starts from silence."""
+    rng = np.random.default_rng(seed)
+    soft: list[float] = []
+    loud: list[float] = []
+    first: list[float] = []
+    for c in range(N_CLIPS):
+        times = grid_times(STRUMS, 1.0, rng)
+        gains = [0.0 if i % 2 == 0 else -db for i in range(STRUMS)]
+        y = strums(times, seed=seed + c, gains_db=gains)
+        d = detect_onsets(y, SR, stft=stft, strength=spectral_flux, picking=pick_onsets)
+        t, curve = d.envelope_times[: d.usable], d.envelope[: d.usable]
+        for i, start in enumerate(times):
+            peak = float(curve[(t >= start - 0.03) & (t <= start + 0.08)].max())
+            (first if i == 0 else loud if i % 2 == 0 else soft).append(peak)
+    return soft, loud, first
+
+
 def with_noise(snr_db: float, seed: int = 0, first: float = 0.0) -> Result:
     """White noise at `snr_db` below the power of the strums, over the whole clip."""
     rng = np.random.default_rng(seed)
@@ -167,11 +186,10 @@ def strum_gap(gap_s: float, seed: int = 0, strum_ms: float = 20.0) -> Result:
     return run(clips)
 
 
-def timing(kind: str, n: int = 200, seed: int = 0, config: StftConfig | None = None) -> float:
-    """Mean error, in hops, of a sound that starts from silence at a random time."""
-    config = config or StftConfig()
+def _from_silence(kind: str, n: int, seed: int) -> list[tuple[np.ndarray, int]]:
+    """`n` clips of one second where a click, a tone or a strum starts from silence."""
     rng = np.random.default_rng(seed)
-    errors = []
+    clips = []
     for i in range(n):
         start = round(rng.uniform(0.3, 0.6) * SR)
         y = np.zeros(SR)
@@ -183,9 +201,30 @@ def timing(kind: str, n: int = 200, seed: int = 0, config: StftConfig | None = N
             y[start:] = np.sin(2 * np.pi * freq * k / SR) * np.exp(-3.0 * k / SR)
         else:
             y[start:] = strums([0.0], seed=seed * 1000 + i, tail_s=(SR - start) / SR)[: SR - start]
-        found = detect(y, config)
-        errors.append((found[0] - start / SR) * SR / config.hop)
+        clips.append((y, start))
+    return clips
+
+
+def timing(kind: str, n: int = 200, seed: int = 0, config: StftConfig | None = None) -> float:
+    """Mean error, in hops, of a sound that starts from silence at a random time."""
+    config = config or StftConfig()
+    errors = [
+        (detect(y, config)[0] - start / SR) * SR / config.hop
+        for y, start in _from_silence(kind, n, seed)
+    ]
     return float(np.mean(errors))
+
+
+def first_frame_share(kind: str, n: int = 200, seed: int = 0) -> float:
+    """How often the picker takes the first frame that holds the start of the sound (defaults)."""
+    taken = 0
+    for y, start in _from_silence(kind, n, seed):
+        frame = int(
+            detect_onsets(y, SR, stft=stft, strength=spectral_flux, picking=pick_onsets).frames[0]
+        )
+        first = next(m for m in range(len(y)) if m * HOP + 1024 > start)  # n_fft / 2 = 1024
+        taken += frame == first
+    return taken / n
 
 
 def near_the_end(distance_ms: float, n: int = 20, seed: int = 0) -> float:
