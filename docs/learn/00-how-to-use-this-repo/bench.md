@@ -16,7 +16,7 @@ def estimator(segment: Signal, *, sr: int) -> Sequence[float]: ...
 
 The options are `--tolerance-cents` (default 50) and `--seed` (default 0), which picks the clips. `bench.estimators` holds two trivial estimators: `silent` reports nothing, and `loudest_peak` reports the frequency of the largest FFT bin.
 
-The bench hands the estimator each strum already cut at its true onset and end, so the table measures note estimation alone. Onset detection will be scored apart ([#52](https://github.com/urielsv/ChordP/issues/52)).
+The bench hands the estimator each strum already cut at its true onset and end, so the table measures note estimation alone. Onset detection is scored apart, below.
 
 ## The output
 
@@ -80,9 +80,33 @@ The matching is the largest one-to-one pairing of estimates and true pitches, co
 
 The seed picks the strum speeds, the detunes and the synth noise. The same seed gives the same clips bit for bit. The next strum stops the strings of the previous one, and every strum that another follows ends in a 5 ms fade.
 
+## Onsets
+
+```bash
+uv run python -m bench.onsets bench.detectors:spectral_flux_onsets
+```
+
+An onset detector takes the audio of a whole clip and returns onset times in seconds. Each clip's true onsets are its strum times, which are the onsets of their first notes. A detected onset matches a true one within ±50 ms (`--window-ms`), one to one, with `mir_eval.util.match_events` as in `mir_eval.onset`. The table gives recall, precision and F-measure, and the timing error of the matched onsets (detected minus true): its mean, median and largest absolute value, in ms. A mean far from zero is a constant bias, usually a wrong time for a frame.
+
+Our detector scores 100 % recall and 100 % precision here, with a mean timing error of −4.9 ms (seed 0, and the same on every seed). That score says the detector works on these clips, not that onsets are solved. The clips are easy: no noise, every strum as loud as the others, strums 1 s apart and strings 10 to 30 ms apart. [Chapter 09](../09-onset-detection/README.md#in-this-project) measures what happens away from that, with clips built by [`experiments.py`](../09-onset-detection/examples/experiments.py), 48 strums per row:
+
+| Condition | Recall | Precision |
+|---|---|---|
+| every other strum 20 dB softer | 100 % | 100 % |
+| every other strum 30 dB softer | 56 % | 100 % |
+| every other strum 40 dB softer | 50 %, every soft one missed | 100 % |
+| white noise 30 dB below the strums | 100 % | 100 % |
+| noise 20 dB below | 35 % | 100 % |
+| noise 10 dB below | 13 % | 100 % |
+| noise 40 dB below, starting 0.5 s before the first strum | 100 % | 89 %: the noise starting is an onset |
+| strings 50 ms apart | 100 % | 64 % |
+| strings 60 ms apart | 100 % | 28 % |
+| strums 150 ms apart, strings 20 ms apart | 50 % | 100 % |
+| strums 200 ms apart | 100 % | 100 % |
+
 ## Limits
 
-A strum never rings into the next one. This is easier than real playing, where strings keep ringing under the following chord.
+A strum never rings into the next one. This is easier than real playing, where strings keep ringing under the following chord. Every strum starts on a whole second, so all clips put their onsets at the same places on a detector's frame grid, and the timing errors repeat from clip to clip: every seed gives the same onset table, so more seeds are no more evidence. The onset clips have no noise and no soft strums, which are what breaks the detector (table above).
 
 ## Code
 
@@ -91,5 +115,6 @@ A strum never rings into the next one. This is easier than real playing, where s
 | Progressions and their JSON ground truth | [`progression.py`](../../../src/chordp/synth/progression.py) |
 | Scorer | [`bench/score.py`](../../../bench/score.py) |
 | Clips, runner and command | [`bench/`](../../../bench/__main__.py) |
+| Onset scorer and command | [`bench/onsets.py`](../../../bench/onsets.py) |
 
 The bench is outside `chordp`, and import-linter forbids the core from importing `bench` or `mir_eval`.

@@ -136,6 +136,43 @@ With `center=True`, `n_fft // 2` zeros are added on each side so that frame `m` 
 A longer **Frame** resolves frequencies more finely and times more coarsely, and the reverse. The product of the two resolutions cannot be made small by any choice of `n_fft`.
 _Avoid_: uncertainty principle (that name is for the continuous-time bound)
 
+**Decibel**:
+A ratio of amplitudes on a log scale: $a/a_0$ is $20\log_{10}(a/a_0)$ dB. Each factor of 10 in amplitude is 20 dB, and halving is −6.02 dB.
+_Avoid_: dB as an absolute loudness, without saying relative to what
+
+**Onset**:
+The moment a sound starts. The true onset of a **Strum** is the onset of its first note, and the detector aims for one onset per **Strum**.
+_Avoid_: attack (the whole rise, not its start), transient
+
+**Onset strength**:
+A **Stage** that turns a magnitude spectrogram into one number per **Frame**, large where something starts.
+_Avoid_: onset envelope, novelty function, detection function
+
+**Spectral flux**:
+Our **Onset strength**: the mean over bins of how much the log magnitude, in **Decibels** and floored 80 dB below the clip's peak, rose since the **Frame** `lag` **Hops** back, with falls counted as zero (**Half-wave rectification**).
+
+**Onset picking**:
+A **Stage** that turns an **Onset strength** curve into the **Frames** of the onsets: local peaks above the **Adaptive threshold**, at least a wait apart.
+_Avoid_: peak picking (alone)
+
+**Half-wave rectification**:
+Replacing negative values by 0, $\max(0, x)$. The **Spectral flux** uses it so that a fading string adds nothing.
+
+**Adaptive threshold**:
+The local mean of the **Onset strength**, scaled to [0, 1], plus a constant `delta`. A peak must rise above it to count, so a loud passage needs a bigger peak than a quiet one.
+
+**Frame time**:
+The time given to a value computed from a **Frame**. For the **Spectral flux** it is the first sample that frame `m` holds and frame `m - 1` does not, and 0 for the frames compared with the silence before the clip. librosa gives the last such sample, one **Hop** later.
+
+**White noise**:
+A signal whose samples are independent random numbers from the same bell curve: a hiss with the same strength at every frequency, on average.
+
+**Tempo**:
+The number of beats per minute (BPM). Strums 0.5 s apart are 120 BPM.
+
+**Autocorrelation**:
+The dot product of a curve with a copy of itself shifted by $s$ samples, for every $s$. It is large at the shifts where the curve repeats, so the autocorrelation of the **Onset strength** peaks at the beat period.
+
 ## Strings and synthesis
 
 **Partial**:
@@ -192,10 +229,10 @@ _Avoid_: test bench, benchmark
 Anything that takes the audio of one **Strum** and returns the frequencies, in Hz, of the pitches it hears.
 
 **Recall**:
-The fraction of the true pitches of a **Strum** that an **Estimator** reported.
+The fraction of the true pitches of a **Strum** that an **Estimator** reported. For **Onsets**, the fraction of true onsets matched within ±50 ms.
 
 **Precision**:
-The fraction of the pitches an **Estimator** reported that are true.
+The fraction of the pitches an **Estimator** reported that are true. For **Onsets**, the fraction of reported onsets that match a true one.
 
 **Octave error**:
 A wrong estimated pitch with the pitch class of a true one, in another octave.

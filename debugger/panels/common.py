@@ -72,8 +72,8 @@ class Panel:
     """One section of the debugger page.
 
     `render` returns one value per entry of `outputs` and raises ValueError on settings it cannot
-    show. It is not called while the panel is switched off. `graphs_3d` are the ids of the panel's
-    3D graphs that follow the time range; their scene's x axis must be time, in seconds.
+    show. It is not called while the panel is switched off. `graphs_3d` and `graphs_2d` are the
+    ids of the panel's graphs that follow the time range (see `debugger.sync`).
     """
 
     id: str
@@ -84,6 +84,7 @@ class Panel:
     render: Callable[[Settings, Context], tuple[Any, ...]]
     inputs: tuple[Id, ...] = field(default=())  # controls of this panel only
     graphs_3d: tuple[str, ...] = field(default=())
+    graphs_2d: tuple[str, ...] = field(default=())
     slots: tuple[Slot, ...] = field(default=())  # implementation pickers
     options: tuple[AnyFlag, ...] = field(default=())  # other flags of the panel's stage
 
