@@ -401,3 +401,41 @@ def test_rectification_hardly_changes_the_strum_peaks_on_clean_clips() -> None:
     near = (times >= 0.97) & (times <= 1.08)
     assert rectified[near].max() == pytest.approx(19.2, abs=0.05)
     assert raw[near].max() == pytest.approx(19.2, abs=0.05)
+
+
+def test_exercise_4c() -> None:
+    frame_rate = SR / 512
+    smallest, with_ringing = 0.07 * 270 / 8, 0.108 * 30
+    assert smallest == pytest.approx(2.36, abs=0.005)
+    assert with_ringing == pytest.approx(3.24, abs=0.005)
+    for p, found in ((2.3, [10]), (2.4, [10, 60])):
+        curve = np.zeros(100)
+        curve[10], curve[60] = 30.0, p
+        assert list(pick_onsets(curve, frame_rate, OnsetPickingConfig())) == found
+
+
+@pytest.mark.parametrize(
+    ("kind", "taken", "moved"),
+    [("click", 0.48, 0.99), ("tone", 0.35, 0.86), ("strum", 0.32, 0.82)],
+)
+def test_where_in_its_block_a_taken_start_sits(kind: str, taken: float, moved: float) -> None:
+    from experiments import HOP, _from_silence  # pyright: ignore[reportPrivateUsage]
+
+    positions: dict[bool, list[float]] = {True: [], False: []}
+    for y, start in _from_silence(kind, 200, 0):
+        frame = int(_detection(y).frames[0])
+        first = next(m for m in range(len(y)) if m * HOP + 1024 > start)
+        positions[frame == first].append((start - ((first - 1) * HOP + 1024)) / HOP)
+    assert np.mean(positions[True]) == pytest.approx(taken, abs=0.005)
+    assert np.mean(positions[False]) == pytest.approx(moved, abs=0.005)
+
+
+def test_the_string_rise_spreads_over_about_four_and_seven_frames() -> None:
+    from debugger.figures.onsets import one_string_rise, string_rise_clip
+
+    y = string_rise_clip(0)
+    counts = []
+    for n_fft in (2048, 4096):
+        flux, times = one_string_rise(y, n_fft)
+        counts.append(int(np.sum(flux[(times > 0.35) & (times < 0.75)] > 0.5)))
+    assert counts == [4, 7]

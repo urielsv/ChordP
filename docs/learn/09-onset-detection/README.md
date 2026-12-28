@@ -97,7 +97,7 @@ Call $X[k, m]$ the STFT, bin $k$ of frame $m$, as in chapter 06. In decibels, wi
 
 $$L[k, m] = \max\!\Big(20\log_{10}\max\big(|X[k,m]|,\ a_{\min}\big),\ L_{\text{peak}} - R\Big).$$
 
-$a_{\min} = 10^{-5}$ only keeps $\log_{10}$ away from 0. $L_{\text{peak}}$ is the largest value of the clip, in dB, and $R = 80$ dB is the range kept below it. Without the floor, a bin that holds almost nothing, $10^{-4}$ in one frame and $10^{-2}$ in the next, would "rise" by 40 dB. A spectrogram has hundreds of such bins between the partials, and their jitter would bury the strums. The floor flattens all of them.
+$a_{\min} = 10^{-5}$ only keeps $\log_{10}$ away from 0. $L_{\text{peak}}$ is the largest value of the clip, in dB, and $R = 80$ dB is the range kept below it. In a clip whose loudest bin is 500 (54 dB), take a bin that holds almost nothing, $10^{-4}$ in one frame and $10^{-2}$ in the next. Without the floor it would "rise" by 40 dB. A spectrogram has hundreds of such bins between the partials, and their jitter would bury the strums. With the floor at $54 - 80 = -26$ dB, both values sit on it and the bin adds nothing.
 
 ### The flux
 
@@ -123,7 +123,7 @@ Frame $m$ is an onset when all three conditions hold:
 
 The windows are set in seconds and turned into frames at $f_s/H$ frames per second, rounded to the nearest frame. The defaults are $a$ = 30 ms, $b$ = 0, $c = d$ = 100 ms, $\delta = 0.07$ and a wait $w$ of 30 ms. At 22 050 Hz with a hop of 512 there are 43.07 frames per second, so $a, b, c, d, w$ are 1, 0, 4, 4 and 1 frames.
 
-With $b = 0$ a frame only has to beat the frames before it, not the ones after. On a rise that lasts several frames, the first frame that also clears the threshold is taken, and the wait then skips the rest of the rise. So the picker reports where a rise starts, not where it peaks. It works through the frames in order, and this is why it keeps the earliest frame of a cluster.
+With $b = 0$ a frame only has to beat the frames before it, not the ones after. On a rise that lasts several frames, the first frame that also clears the threshold is taken, and the wait then skips the next $w$ frames. A rise that lasts longer than that can be picked again, which is what happens with long lags. So the picker reports where a rise starts, not where it peaks. It works through the frames in order, and this is why it keeps the earliest frame of a cluster.
 
 A wait of one frame means two onsets are at least two hops apart: 46 ms here. Exercise 5 shows that this, and not the frame, is what merges the strings of a fast strum.
 
@@ -155,7 +155,7 @@ Our time is not exact either. Over 300 tones from silence at random times and pi
 | a decaying tone | 76 % | −0.24 hops |
 | a strum | 66 % | −0.15 hops |
 
-When the first frame is taken, the start lies at a random place in its block, so on average half a hop after the time we report: the click, taken first almost every time, is at −0.47. The Hann window is near zero at its edges, so a tone or a strum that starts late in a block puts little energy into that first frame. Then its rise is below the threshold, whose local mean includes the bigger frames after it, and the picker takes the next frame, a hop later. That happens a quarter to a third of the time, and it pulls the mean toward zero. Which point of the block to report is a choice made by measuring. For strums ours is the best of the three, and also better than the middle of the block, which would be +0.35 hops.
+When the first frame is taken, the error is minus the position of the start in its block, and when the next frame is taken it is one hop minus that position. The Hann window is near zero at its edges, so a sound that starts late in a block puts little energy into that first frame. Its rise is then below the threshold, whose local mean includes the bigger frames after it, and the picker takes the next frame. So the starts whose first frame is taken are the earlier ones in their block, and the late ones move on: in these 200 clips the taken starts sit on average at 0.48 of a hop for clicks, 0.35 for tones and 0.32 for strums, and the ones that move on at 0.82 to 0.99. A click has all its energy in one sample, so almost every start is taken where it is, uniformly spread, and the mean error is about minus half a hop. For tones and strums the taken starts are earlier, which makes their error smaller, and the moved ones add a positive error. Both pull the mean toward zero. Which point of the block to report is a choice made by measuring. For strums ours is the best of the three, and also better than the middle of the block, which would be +0.35 hops.
 
 With a lag $\ell > 1$ the rise lasts $\ell$ frames, but the picker takes the first of them, so the time stays the same. This is why the rule is "new since frame $m - 1$" and not "new since frame $m - \ell$".
 
@@ -165,11 +165,11 @@ Make every other strum softer and the flux peaks change like this. Each column i
 
 | Soft strums | 0 dB | −10 dB | −20 dB | −30 dB | −40 dB |
 |---|---|---|---|---|---|
-| flux peak of a soft strum (dB), median | 17.5 | 11.4 | 6.9 | 2.8 | 1.1 |
+| flux peak of a soft strum (dB), median (the middle value once sorted) | 17.5 | 11.4 | 6.9 | 2.8 | 1.1 |
 | range over the 24 | 13.2 to 24.0 | 9.5 to 15.2 | 4.8 to 9.1 | 2.0 to 3.9 | 0.8 to 1.4 |
 | flux peak of the first strum (dB), median | 30.8 | 31.5 | 31.5 | 31.5 | 31.5 |
 
-The first 10 dB of level cost about 6 dB of flux. After that, each 10 dB softer cuts the peak by about half or more. A soft strum does not start from silence. The frame whose new block holds its start is 93 ms long, so it also holds the 70 ms or so of the loud chord just before it. In the bins where the loud chord's partials and their leakage are, the level barely changes. Only the bins where the soft chord ends up louder than what the loud one left there rise, and they rise by the difference. The softer the strum, the fewer such bins.
+The first 10 dB of level cost about 6 dB of flux. After that, each 10 dB softer cuts the median peak by 40 to 60 %: from 11.4 to 6.9, 2.8 and 1.1 dB. A soft strum does not start from silence. The frame whose new block holds its start is 93 ms long, so it also holds the 70 ms or so of the loud chord just before it. In the bins where the loud chord's partials and their leakage are, the level barely changes. Only the bins where the soft chord ends up louder than what the loud one left there rise, and they rise by the difference. The softer the strum, the fewer such bins.
 
 The picker then makes it worse, because it scales the curve by its largest value, the first strum rising from silence. Take one soft strum at −30 dB, the one at 1 s of `strums([0, 1, 2, 3], seed=1, gains_db=[0, -30, 0, -30])` in [`experiments.py`](examples/experiments.py). Its peak is 2.9 dB, and the first strum's is 30.7 dB, so it scales to $2.9/30.7 = 0.094$. The threshold around it is the local mean, 0.038, plus $\delta = 0.07$: 0.108. It is missed. This is the price of one scale for the whole clip: the loudest event sets the bar for all the others.
 
@@ -179,9 +179,9 @@ A strum is five or six onsets, one per string. The goal is one onset per strum, 
 
 First a single string. In the next figure an open B string starts at 0.5 s while a low E rings, seen through three frame lengths with the same hop of 256. The flux is in dB, not scaled.
 
-![The flux of one string entering at 0.5 s, for three frame lengths. With n_fft 512 it is one sharp spike of 40.1 dB in one frame. With 2048 the rise is spread over three frames and peaks at 12.5 dB. With 4096 it is spread over five frames and peaks at 7.9 dB.](../../figures/09-onset-detection/string-rise.png)
+![The flux of one string entering at 0.5 s, for three frame lengths. With n_fft 512 it is one sharp spike of 40.1 dB in one frame. With 2048 the rise is spread over about four frames and peaks at 12.5 dB. With 4096 it is spread over about seven frames and peaks at 7.9 dB.](../../figures/09-onset-detection/string-rise.png)
 
-The short window takes in the new string in one hop: one spike of 40.1 dB. The longer ones take it in gradually. A Hann window grows slowly from its edge, so as the start of the string moves from the edge toward the middle of a long window, each hop adds only a little more of it, and the rise is spread over three frames at 2048 (peak 12.5 dB) and five at 4096 (peak 7.9 dB). The longer the window, the lower and wider the rise of one string.
+The short window takes in the new string in one hop: one spike of 40.1 dB. The longer ones take it in gradually. A Hann window grows slowly from its edge, so as the start of the string moves from the edge toward the middle of a long window, each hop adds only a little more of it, and the rise is spread over more frames: counting the frames above a quarter of the peak, one at 512, three at 2048 (peak 12.5 dB) and five at 4096 (peak 7.9 dB). The longer the window, the lower and wider the rise of one string.
 
 Now six strings, 60 ms apart. The hop is again 256 in every row, so only the frame length changes, and the 60 ms gap is longer than the picker's minimum distance between onsets. Watch the peaks after the first.
 
@@ -189,7 +189,7 @@ Now six strings, 60 ms apart. The hop is again 256 in every row, so only the fra
 
 The peaks of the later strings shrink before they join, as the single string predicts. In the scaled curve their mean height is 0.28 at `n_fft` 1024, 0.14 at 2048 and 0.04 at 4096 (at 512, where the hop is half the frame, it is 0.24). Once one string's rise lasts longer than the gap to the next string, the next one starts rising before the dip after the last one, and the dip fills in. At 2048 the dips are still there, but the peaks are so low that the threshold drops two of them. At 4096 they have joined into one flat plateau, 0.04 high.
 
-Two limits merge strings. With the default picking windows, two onsets are at least about 46 ms apart (exercise 5), at any frame length. Above that the frame decides: at 2048, strings up to about 50 ms apart stay one onset, and from 60 ms they split. The bench strums have their strings 10 to 30 ms apart, so at the default `n_fft` each is one onset. A slow arpeggio is not. "In this project" has the full table of counts.
+Two limits merge strings. With the default picking windows, two onsets are at least about 46 ms apart at hops of 256 and 512, whatever the frame length (exercise 5). Above that the frame decides: at 2048, strings up to about 50 ms apart stay one onset, and from 60 ms they split. The bench strums have their strings 10 to 30 ms apart, so at the default `n_fft` each is one onset. A slow arpeggio is not. "In this project" has the full table of counts.
 
 ## The code
 
@@ -369,7 +369,7 @@ Its center is at $42\cdot256/22\,050 = 0.4876$ s, 12.4 ms early. Our time is the
 
 </details>
 
-**4.** Pick the onsets of $0,\ 2,\ 1.8,\ 0,\ 0,\ 2,\ 0,\ 0.4,\ 0$ by hand, with the windows of the example (peak: one frame each side; mean: two each side; $\delta = 0.1$; wait one frame). Then do it again with the peak window reduced to the frame itself and a wait of zero. What changes, and why is the first setting the better one for strums?
+**4.** (a) Pick the onsets of $0,\ 2,\ 1.8,\ 0,\ 0,\ 2,\ 0,\ 0.4,\ 0$ by hand, with the windows of the example (peak: one frame each side; mean: two each side; $\delta = 0.1$; wait one frame). (b) Do it again with the peak window reduced to the frame itself and a wait of zero. What changes, and why is the first setting the better one for strums? (c) Now the default picker at 22 050 Hz and hop 512. A clip's first strum, from silence, peaks at 30 dB of flux, and the curve's minimum is 0. A later soft strum makes a single frame of flux $p$ dB, with zeros in the four frames on each side. What is the smallest $p$ that is found? In a real clip the ringing chord keeps the local mean of the scaled curve near 0.038: what is the smallest $p$ then, and which columns of the soft-strum table would you predict to be missed?
 
 <details markdown="1">
 <summary>Solution to exercise 4</summary>
@@ -381,6 +381,8 @@ First setting. Frame 1 is the largest of frames 0 to 2, and the mean of frames 0
 Second setting. Every frame is a local peak of itself. Frame 1 passes as before. Frame 2: $0.9$ against the mean of frames 0 to 4, $0.38$, plus 0.1: it passes too. So does frame 5. Frame 7 still fails. Onsets: 1, 2 and 5.
 
 Frames 1 and 2 are one event spread over two frames, as a strum is when its rise lasts more than one frame. The peak window and the wait keep the curve from reporting it twice.
+
+(c) The soft frame scales to $p/30$. With $c = d = 4$ frames, the mean window holds 9 frames, the soft one and 8 zeros, so the local mean is $p/270$. The frame is found when $p/30 \ge p/270 + 0.07$, that is $p \cdot 8/270 \ge 0.07$: $p \ge 2.36$ dB. With a local mean of 0.038 the bar is $p/30 \ge 0.108$: $p \ge 3.24$ dB. The table's medians are 6.9 dB at −20 dB and 2.8 dB at −30 dB, so you would predict the −20 dB strums found and most of the −30 dB ones missed, and the −40 dB ones (1.1 dB) all missed. The experiments of "In this project" measured recall of 100 %, 56 % and 50 % (every soft one missed) for every other strum 20, 30 and 40 dB softer: at −30 dB the peaks range from 2.0 to 3.9 dB, around the bar, so some are found.
 
 </details>
 
@@ -412,7 +414,7 @@ With the 80 dB floor at −80 dB, all three values are above it. The hiss rises 
 
 With the floor at −60 dB, both hiss values sit on the floor and add nothing. The string now starts from −60 and rises only 14.0 dB.
 
-A higher floor silences the jitter of the hiss, but it also halves the rise of a quiet string, and a string that ends below −60 dB would vanish altogether. The floor is a trade between noise and sensitivity. The 80 dB default keeps quiet strings at the cost of letting a little hiss through, which is enough on clean clips and not with real noise (the side trip on noise measures it).
+A higher floor silences the jitter of the hiss, but it also halves the rise of a quiet string, and a string that ends below −60 dB would vanish altogether. The floor is a trade between noise and sensitivity. The 80 dB default keeps quiet strings and lets a little hiss through. That works on clean clips. With real noise it does not.
 
 </details>
 
@@ -428,7 +430,7 @@ times = [0.4 * i for i in range(12)]
 y = strums(times, seed=3)
 ```
 
-`detect` returns the onset times in seconds, as a numpy array. Why use the median of the gaps between onsets, the middle value once they are sorted, and not their mean?
+`detect` returns the onset times in seconds, as a numpy array. Why use the median of the gaps between onsets, and not their mean?
 
 <details markdown="1">
 <summary>Solution to exercise 7</summary>
@@ -538,7 +540,7 @@ uv run pytest docs/learn/09-onset-detection
 
 - The spectral flux measures, frame by frame, how much of the log spectrum got louder: rises in decibels, falls counted as zero, averaged over the bins.
 - Decibels with a floor make a soft string rising out of silence count almost as much as a loud one, but a soft strum right after a loud one rises little, and the single scale of the picker then hides it.
-- The picker keeps the local peaks that stand $\delta$ above the local mean, with a wait after each, so a strum is one onset and close strings are merged.
+- The picker keeps the first frame of each rise that stands $\delta$ above the local mean, with a wait after each, so a strum is one onset and close strings are merged.
 - A flux value stands for the block of new samples its frame adds, and gets the time of its first sample. The frame center would put every onset 23 ms early.
 - Strings merge into one onset when they are closer than the picker's wait allows, about 46 ms, or than the frame can separate, about 50 ms at `n_fft` 2048.
 
