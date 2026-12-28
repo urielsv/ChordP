@@ -7,7 +7,7 @@ from chordp.dsp.stft import ComplexArray, RealArray, StftConfig
 from chordp.dsp.windows import WindowName
 
 # Our window names to scipy's, which librosa passes through (periodic: `fftbins=True`).
-_LIBROSA_WINDOW: dict[WindowName, str] = {
+LIBROSA_WINDOW: dict[WindowName, str] = {
     "rectangular": "boxcar",
     "hann": "hann",
     "hamming": "hamming",
@@ -26,7 +26,7 @@ def librosa_stft(y: RealArray, sr: int, config: StftConfig, /) -> ComplexArray:
         y,
         n_fft=config.n_fft,
         hop_length=config.hop,
-        window=_LIBROSA_WINDOW[config.window],
+        window=LIBROSA_WINDOW[config.window],
         center=config.center,
         pad_mode="constant",
         dtype=np.complex128,

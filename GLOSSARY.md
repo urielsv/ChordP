@@ -136,6 +136,57 @@ With `center=True`, `n_fft // 2` zeros are added on each side so that frame `m` 
 A longer **Frame** resolves frequencies more finely and times more coarsely, and the reverse. The product of the two resolutions cannot be made small by any choice of `n_fft`.
 _Avoid_: uncertainty principle (that name is for the continuous-time bound)
 
+**Inverse STFT**:
+The step from an **STFT** back to samples: an inverse **FFT** per frame, windowed again, overlap-added and divided by the sum of the squared windows. A sample no window reaches cannot be recovered.
+_Avoid_: resynthesis, reconstruction (alone)
+
+**Median filter**:
+Replaces each value with the middle one of its sorted neighbourhood, so short spikes vanish and steady stretches and steps stay.
+
+**Kernel** (of a median filter):
+The number of values a **Median filter** looks at: frames for the harmonic one, bins for the percussive one. The CQT uses the word for something else, the windowed **Phasor** of a bin.
+_Avoid_: window (that is the **Analysis window**)
+
+**Linear**:
+Said of an operation whose result for a sum is the sum of the results, as the **DFT** and the **Inverse STFT** are and a **Median filter** is not.
+
+**Overlap-add**:
+Adding frames at their places, each starting one **Hop** after the last.
+
+**HPSS**:
+Harmonic/percussive separation: splitting an **STFT** into a **Harmonic part** and a **Percussive part** with two **Median filters** and two **Soft masks**.
+
+**Harmonic part**:
+What holds its frequency over time (a horizontal line in a spectrogram), such as a ringing string.
+
+**Percussive part**:
+What is short and spread over many frequencies (a vertical line), such as a pick attack or a click.
+
+**Soft mask**:
+A weight from 0 to 1 per STFT cell that says how much of it goes to a part.
+_Avoid_: filter (that is the **Median filter**)
+
+**Binary mask**:
+A mask of 0s and 1s: each cell goes whole to one part.
+
+**Ideal ratio mask**:
+The **Soft mask** computed from the true sources, $|A|^2/(|A|^2+|B|^2)$. Only a test has it.
+
+**Margin**:
+How many times stronger than the other a part must be to claim a cell. At 1 the two parts add up to the input; above 1 a residual is left out.
+
+**Residual**:
+What neither part of an **HPSS** claims when the **Margin** is above 1.
+
+**Noise gain**:
+The worst factor by which the **Inverse STFT** scales errors that differ between frames: $1/\sqrt{\sum w^2}$ at the sample least covered by the windows.
+
+**Whole step**:
+Two semitones, the pitch of two frets.
+
+**SDR**:
+Signal-to-distortion ratio: the energy of the true signal over that of the estimate's error, in dB.
+
 ## Strings and synthesis
 
 **Partial**:

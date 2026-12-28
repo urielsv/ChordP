@@ -30,7 +30,7 @@ where $P = \lfloor N/2 \rfloor$ if `center=True` and $P = 0$ otherwise, and $y$ 
 
 ### Hop and overlap
 
-Frames overlap by $N - H$ samples. The default $H = N/4$ is a 75 % overlap. Overlap matters because a window is small at its edges, so a sound at the edge of a frame is nearly ignored by it. Overlap makes sure every sample is near the centre of some frame. For Hann, the shifted copies add up to a constant when $H = N/2$ (the sum is 1) or $H = N/4$ (the sum is 2), and not when $H = N$ (right panel of the first figure). A constant sum means every part of the signal gets equal weight; it is also the condition for inverting the STFT by overlap-add, which chapter 10 (planned) needs.
+Frames overlap by $N - H$ samples. The default $H = N/4$ is a 75 % overlap. Overlap matters because a window is small at its edges, so a sound at the edge of a frame is nearly ignored by it. Overlap makes sure every sample is near the centre of some frame. For Hann, the shifted copies add up to a constant when $H = N/2$ (the sum is 1) or $H = N/4$ (the sum is 2), and not when $H = N$ (right panel of the first figure). A constant sum means every part of the signal gets equal weight. Turning an STFT back into samples does not require it: the inverse of [chapter 10](../10-median-filters-and-hpss/README.md) divides by the sum of the squared windows, whatever its shape.
 
 ### `center` padding
 
@@ -85,7 +85,7 @@ Choices with alternatives:
 - **`sr` is in the signature but unused.** Bins are indexed, not in Hz. Keeping it makes every stage take the sample rate explicitly, as the project convention says.
 - **Strided frames, not a Python loop.** `sliding_window_view` gives all frames as a view and one `rfft` call transforms them. A loop over frames would be easier to read and slower, with the same result. Readability is kept by this being five lines.
 - **Zero padding on `center`.** librosa 1.1 defaults to `pad_mode="constant"`. Older librosa versions reflected the edges instead, which avoids the jump but is not a zero-padded transform of the signal. We use zeros, and the adapter sets `pad_mode="constant"` explicitly.
-- **No inverse.** Overlap-add inversion arrives with HPSS, in chapter 10 (planned).
+- **The inverse** is its own stage, explained with HPSS in [chapter 10](../10-median-filters-and-hpss/README.md).
 - **Odd `n_fft`.** Allowed. There is no Nyquist bin then, and `n_fft // 2` zeros per side is one fewer than half a frame, as in librosa.
 
 ## Reproducible experiment
