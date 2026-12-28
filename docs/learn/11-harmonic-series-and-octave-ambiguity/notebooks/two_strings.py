@@ -48,7 +48,8 @@ def _(gamma, height, second):
 def _(first, found, gamma, height, left, next_best, peaks, ratio, second):
     t = np.arange(2 * SR) / SR
     tones = [a * np.sin(2 * np.pi * f * t) for f, a in peaks.items()]
-    y = np.sum(tones, axis=0) * np.exp(-2 * t) * np.minimum(1, t / 0.01)
+    y = np.sum(tones, axis=0) * np.exp(-2 * t)
+    y *= np.minimum(1, t / 0.01) * np.minimum(1, (t[-1] - t) / 0.05)  # no clicks at the ends
     rows = [
         {"candidate": name, "round 1": salience(peaks, f), "round 2": salience(left, f)}
         for f, name in NAMES.items()

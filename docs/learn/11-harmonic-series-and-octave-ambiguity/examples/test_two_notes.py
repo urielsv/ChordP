@@ -13,9 +13,16 @@ from scores import implied_note, largest_partial, product_score, repeat_score, s
 from two_notes import Peaks, cancel, find_notes, salience, string, together
 
 from chordp.dsp.stft import StftConfig, stft
-from chordp.pitch.notes import NoteConfig, frame_rms, harmonic_summation, partial_weights
+from chordp.pitch.notes import (
+    NoteConfig,
+    NoteEstimate,
+    frame_rms,
+    harmonic_summation,
+    partial_weights,
+)
 from chordp.pitch.peaks import nearest_note
 from chordp.synth.chord import ChordConfig, render_chord
+from chordp.synth.strings import midi_to_hz
 
 CANDIDATES = [55, 110, 165, 220, 330, 440]
 A2_E3 = together(string(110, 24), string(165, 18))
@@ -77,6 +84,8 @@ def test_equal_weights_cannot_tell_the_octave_below() -> None:
 
 def test_after_cancelling_the_octave_of_an_ideal_string_keeps_a_third() -> None:
     k = np.arange(1, 100_001)
+    assert np.sum(1.0 / k**3.0) == pytest.approx(1.202, abs=0.0005)
+    assert 1 / 2 - 1.202 / (4 * math.pi**2 / 6) == pytest.approx(0.317, abs=0.001)
     left = np.sum((1 / k) * (1 / (2 * k)) * (1 - 1 / (2 * k)))
     assert left / (math.pi**2 / 6) == pytest.approx(0.317, abs=0.001)
 
@@ -196,11 +205,14 @@ def test_exercise_7() -> None:
 def test_the_real_stage() -> None:
     """The predictions of "Try it": which notes, and the salience of the second over the first."""
 
-    def run(positions: tuple[tuple[int, int], ...], **settings: float) -> tuple[list[int], float]:
+    def stage(positions: tuple[tuple[int, int], ...], **settings: float) -> NoteEstimate:
         y, _ = render_chord(ChordConfig(positions, duration=2.0), sr=22050, seed=0)
         spectrum = frame_rms(np.abs(stft(y, 22050, StftConfig(n_fft=8192, center=False))))
         frequencies = np.arange(len(spectrum)) * 22050 / 8192
-        found = harmonic_summation(spectrum, frequencies, replace(NoteConfig(), **settings))
+        return harmonic_summation(spectrum, frequencies, replace(NoteConfig(), **settings))
+
+    def run(positions: tuple[tuple[int, int], ...], **settings: float) -> tuple[list[int], float]:
+        found = stage(positions, **settings)
         first, second = found.iterations[:2]
         notes = [nearest_note(f)[0] for f in found.frequencies]
         return notes, second.peak_salience / first.peak_salience
@@ -211,6 +223,14 @@ def test_the_real_stage() -> None:
     assert run((a2,), polyphony_exponent=0.5)[0] == [45, 57, 64]
     e_major = ((0, 0), (1, 2), (2, 2), (3, 1), (4, 0), (5, 0))
     assert run(e_major)[0] == [40, 47, 52, 56]  # E2 B2 E3 G#3: neither B3 nor E4
+    rounds = stage(e_major).iterations
+    assert rounds[2].peak_salience == pytest.approx(0.97, abs=0.01)
+    for midi, left in ((59, 0.69), (64, 0.67)):
+        near = np.abs(1200 * np.log2(stage(e_major).candidates_hz / midi_to_hz(midi))) < 40
+        assert rounds[4].salience[near].max() == pytest.approx(left, abs=0.01)
+    needed = rounds[3].score * 5**0.67 - rounds[3].score * 4**0.67
+    assert needed == pytest.approx(0.71, abs=0.01)
+    assert pytest.approx(223.8, abs=0.06) == 220 * 2 ** (30 / 1200)  # octave-sharp
 
 
 def test_the_weights_of_the_paper() -> None:

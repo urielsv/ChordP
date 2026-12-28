@@ -53,7 +53,7 @@ Being stricter against one of these mistakes makes the other more common. Most o
 
 ### Two notes with a fifth between them
 
-Our guitar has very simple strings: four partials, and partial $n$ has $1/n$ of the height of the first. Someone plays A2 with height 24 and E3 with height 18:
+Our guitar has very simple strings: four partials, and partial $n$ has $1/n$ of the height of the first. Someone plays A2 with height 24 and E3 with height 18. E3 is a **fifth** above A2, which means that their frequencies are in the ratio 3:2:
 
 | Peak (Hz) | from A2 | from E3 | what we see |
 |---|---|---|---|
@@ -87,7 +87,7 @@ A2 wins. Note the 21 at A1. Nobody played it, and there is no peak at 55 Hz. Yet
 
 **Round 2.** With the peaks that are left, E3 wins with 26.79. Is it a note, or crumbs of the first one?
 
-**The stop rule.** Add up the saliences found so far and divide by the number of notes, raised to a power a little below 1. We use 0.67:
+**The stop rule.** Add up the saliences found so far and divide by the number of notes, raised to a power a little below 1. We use 0.67. (The math section says what the power does, and "In this project" where the value comes from.)
 
 $$\begin{aligned}
 S(1) &= \frac{37.17}{1} = 37.17,\\[8pt]
@@ -129,11 +129,11 @@ For the fifth $q = 2$, and half of them are shared. For the octave $q = 1$, and 
 
 Take a string with partials of height $a/n$, without an end, and score with weights $1/n$. Its own salience is
 
-$$\sum_{n=1}^{\infty} \frac1n\cdot\frac an = a\,\frac{\pi^2}{6},$$
+$$\sum_{n=1}^{\infty} \frac1n\cdot\frac an = a\,Z, \qquad Z = \sum_{n=1}^{\infty}\frac1{n^2}.$$
 
-with the sum of the inverse squares from your calculus course. What does the wrong candidate at $\frac pq f_0$ get? Its harmonic $m$ meets a partial of the string when $q$ divides $m$. Write $m = qk$, and it is partial $n = pk$:
+The series converges, and its value is $Z = \pi^2/6$, but we won't need it. What does the wrong candidate at $\frac pq f_0$ get? Its harmonic $m$ meets a partial of the string when $q$ divides $m$. Write $m = qk$, and it is partial $n = pk$:
 
-$$\sum_{k=1}^{\infty} \frac{1}{qk}\cdot\frac{a}{pk} = \frac{1}{pq}\cdot a\,\frac{\pi^2}{6}.$$
+$$\sum_{k=1}^{\infty} \frac{1}{qk}\cdot\frac{a}{pk} = \frac{1}{pq}\cdot a\,Z.$$
 
 So the wrong candidate scores exactly $1/(pq)$ of the right one:
 
@@ -145,7 +145,11 @@ The octaves are the strongest wrong answers, one on each side. The two halves ha
 
 **This is why the weights must fall with $n$.** With equal weights, the octave below would collect every partial of the string and tie with the true note, as would 1:3 and 1:4. Falling weights charge a candidate for the steps of its ladder that are empty.
 
-After cancelling, the leftover of partial $n$ is $\frac an\left(1-\frac1n\right)$, and the octave above drops from 1/2 to 0.32 of the first salience.
+After cancelling, the leftover of partial $n$ is $\frac an\left(1-\frac1n\right)$. Harmonic $k$ of the octave above finds partial $n = 2k$, so its share of the first salience is now
+
+$$\frac1Z\sum_{k=1}^{\infty}\frac1k\cdot\frac1{2k}\left(1-\frac1{2k}\right) = \frac12 - \frac1{4Z}\sum_{k=1}^{\infty}\frac1{k^3} \approx 0.32.$$
+
+(The last sum has no simple formula. We added it up with a computer: 1.202.)
 
 ### When to stop
 
@@ -175,7 +179,7 @@ $$\delta = \frac{a-c}{2\,(a-2b+c)}$$
 
 bins from $k$. With $a = 2$, $b = 3$, $c = 2.5$ that is $\delta = 1/6$, towards the higher neighbour.
 
-Why the logarithm? Near its top, the bump of a Hann window falls almost like $e^{-x^2}$, and the logarithm of that is a parabola. The next figure measures the result on 1000 sines between 80 and 1320 Hz.
+Why the logarithm? Any smooth peak looks like a parabola close enough to its top, by Taylor's formula, but our three points reach a whole bin to each side. The bump of a Hann window is close to a bell curve, $e^{-cx^2}$, whose logarithm is a parabola *everywhere*. So on a logarithmic scale the fit stays good across the three bins. The next figure measures the result on 1000 sines between 80 and 1320 Hz.
 
 ![Error in cents of the frequency of a tone against its frequency. The largest bin alone makes saw teeth of up to 28 cents at the low E, shrinking towards high notes. With the parabola the points lie on zero, at most 0.9 cents away.](../../figures/11-harmonic-series-and-octave-ambiguity/peak-interpolation.png)
 
@@ -185,11 +189,11 @@ This doesn't make two notes easier to separate. If two sines are closer than the
 
 ### Real strings are not exact
 
-The partials of a stiff string are sharp by about $865\,B n^2$ cents (chapter 07, with $B$ the stiffness of the string). So "near $n f_0$" needs a **partial tolerance**. We use 35 cents. It can't be much larger, because the steps of a ladder get closer on a scale of cents: between partials 19 and 20 there are only 89 cents, and past partial 25 a window of ±35 cents already reaches halfway to the next one.
+The partials of a stiff string lie about $865\,B n^2$ cents above $n f_0$, with $B$ the stiffness of the string. (Chapter 07 has $n^2-1$, because it measures from the first partial.) So "near $n f_0$" needs a **partial tolerance**. We use 35 cents. It can't be much larger, because the steps of a ladder get closer on a scale of cents: between partials 19 and 20 there are only 89 cents, and past partial 25 a window of ±35 cents already reaches halfway to the next one.
 
 ## The code
 
-The method fits in three short functions, in [`examples/two_notes.py`](examples/two_notes.py). A spectrum is a dictionary from frequency to height, so `peaks.get(f, 0.0)` is the height at `f`, or 0 if there is no peak:
+The method fits in three short functions, in [`examples/two_notes.py`](examples/two_notes.py). A spectrum is a dictionary from frequency to height:
 
 ```python
 def salience(peaks, f0, harmonics=4):
@@ -235,25 +239,27 @@ The version of the project, [`src/chordp/pitch/notes.py`](https://github.com/uri
 uv run python docs/learn/11-harmonic-series-and-octave-ambiguity/examples/make_sounds.py
 ```
 
-This writes a few WAV files into `sounds/`. Four of them, `pair-octave`, `pair-fifth`, `pair-major-third` and `pair-tritone`, hold two notes each. Have somebody play them for you in any order, and say after each whether it is *one* sound or *two*. Then listen to `octave-late`, where the upper note starts 0.4 s after the lower, and `octave-sharp`, where it is 30 cents too high. Which of the six do you expect to hear as one?
+This writes a few WAV files into `sounds/`. Four of them hold two notes each: `pair-octave` (2:1), `pair-fifth` (3:2), `pair-major-third` (5:4) and `pair-tritone` (half an octave, $\sqrt2$, no simple ratio). Have somebody play them for you in any order, and say after each whether it is *one* sound or *two*. Then listen to `octave-late`, where the upper note starts 0.4 s after the lower, and `octave-sharp`, where it is 30 cents too high. Which of the six do you expect to hear as one?
 
 <details markdown="1">
 <summary>What you should hear</summary>
 
 Most people hear the octave as one sound more often than the others. The first side trip has the measurements, and you are allowed to disagree with them.
 
-In the other two octaves the second note comes forward. In one it has a beginning of its own, and in the other its partials no longer fall on those of the first. Your ear uses both clues. The method of this chapter looks at one averaged spectrum and uses neither.
+In the other two octaves the second note comes forward. In one it has a beginning of its own, and in the other its partials no longer fall on those of the first. You may also hear that one wobble about four times per second: those are the beats of [chapter 02](https://github.com/urielsv/ChordP/issues/60), between 220 and 223.8 Hz. Your ear uses both clues. The method of this chapter looks at one averaged spectrum and uses neither.
 
 </details>
 
 ### Watch the octave
 
-Start the debugger, open this address, and go to the "notes" panel. It shows an A2 alone, one round of the method at a time:
+Start the debugger, open this address, and go to the "notes" panel. It shows an A2 alone, one round of the method at a time. In the address, `1:0` means string 1, fret 0, and string 0 is the low E.
 
 ```bash
 uv run python -m debugger
 # http://127.0.0.1:8050/?synth=additive&chord=1:0
 ```
+
+The debugger runs the version of the project, whose weights are not $1/n$, so its saliences are not those of the example. The rule for a second note is the same, more than 0.591 of the first. The panel prints the saliences, and you do the division.
 
 Write down what you expect from each change, and then make it, always starting from this address:
 
@@ -265,12 +271,12 @@ Write down what you expect from each change, and then make it, always starting f
 <details markdown="1">
 <summary>What you should see</summary>
 
-Alone, A2 is found, and A3 comes second with 0.51 of its salience, short of the 0.591 it needs.
+Alone, A2 is found with 1.09. A3 comes second with 0.56, a ratio of 0.51, and is rejected. The ideal string left 0.32. The project takes the square root of the heights, which makes the weak partials count more.
 
-1. Both are found. A3 now reaches 0.74.
+1. Both are found: 0.91 against 1.23 is 0.74. For the same reason, the octave that the example lost by a hair is found here.
 2. $2^{0.5}-1 = 0.41$ is less than 0.51, so the octave is invented. E4, at three times the frequency of A2, comes after it.
 3. The same string on the other synth is reported as A2, A3 and E4. Its partials have about the same strength, instead of falling as $1/n$.
-4. E2, B2, E3 and G#3 are found. B3 and E4 are missed. All the partials of B3 and of E4 fall on partials of E2, and by the time their turn comes, the total that they would have to raise is already large.
+4. E2, B2, E3 and G#3 are found. B3 and E4 are missed. All the partials of E3, B3 and E4 fall on partials of E2, so that is not the difference. E3 raises partials 2, 4, 6… of E2, which are strong, and it comes third with 0.97. B3 raises 3, 6, 9… and E4 raises 4, 8, 12…, which matter less, and part of them has already been cancelled with B2 and E3. When their turn comes they have 0.69 and 0.67 left, and a fifth note needs 0.71.
 
 </details>
 
@@ -296,13 +302,13 @@ Set the second string to A3 and look for a pair of settings that finds both note
 
 If the partials of the octave hide among those of the lower note, the ear should have trouble too. It does, and this has been measured.
 
-In 2020 McPherson and her colleagues played two notes at once and asked a simple question: do you hear one sound or two? They asked people in Boston and Tsimane', people of the Bolivian Amazon with little exposure to Western music, in whose tradition playing or singing in groups is unusual. Both groups said "one" by mistake more often for the octave than for any other pair, and more often for the ratios 3:2 and 4:3 than for pairs of about the same width without a simple ratio. This is called **fusion**. A follow-up over the internet with 100 listeners had its peaks at the same three places.
+In 2020 McPherson and her colleagues played two notes at once and asked a simple question: do you hear one sound or two? They asked people in Boston and Tsimane', people of the Bolivian Amazon with little exposure to Western music, in whose tradition playing or singing in groups is unusual. Both groups said "one" by mistake more often for the octave than for any other pair, and more often for the fifth, 3:2, and the fourth, 4:3, than for pairs of about the same width without a simple ratio. This is called **fusion**. A follow-up over the internet with 100 listeners had its peaks at the same three places.
 
 So fusion follows the same order as our two tables: the share of partials that coincide, $1/q$, and the confusion of the ideal string, $1/(pq)$. For the octave, the fifth and the fourth, those are 1, 1/2, 1/3 and 1/2, 1/6, 1/12. When musicians say that octaves and fifths *blend*, this is a large part of what they describe. It is also a use for the ambiguity: a twelve-string guitar pairs its low strings with strings an octave higher, and you hear a brighter string, not two melodies.
 
 **It is tempting to conclude that these pairs please us because they fuse. The same study says no.** The Boston listeners fused the octave most but didn't rate it the most pleasant. The Tsimane' fused the same pairs and showed no preference for them. Blending seems to come from how ears take sounds apart, and pleasantness needs something more, part of it learned.
 
-How solid is this? It is one careful study, with two groups, synthetic and sung notes and control tasks, and the octave came first every time. The rest is less stable. With sung notes the Boston listeners fused less, and the other pairs stood out less clearly. The Tsimane' fused more in general. It also agrees with your own experiment only on average. One person with four files can get anything.
+How solid is this? It is one careful study, with two groups, synthetic and sung notes and control tasks, and with synthetic notes the octave fused most in both groups. Sung notes are less clear. There the octave still came first for the Tsimane', but in Boston the paper only reports that it fused more than the pairs right beside it, and the Boston listeners fused less in general. The Tsimane' fused more in general. It also agrees with your own experiment only on average. One person with four files can get anything.
 
 Your ears had two ways out that our method lacks. Notes that start together belong together, and so do partials that are in tune with each other.
 
@@ -353,15 +359,7 @@ The price is that a product believes every zero. Pluck a string at its middle an
 
 A sum with weights asks "how much of this ladder is there?", and a product asks "is any of it missing?". Since $\log(ab) = \log a + \log b$, a product is a sum of logarithms, and between the two there is a whole range: raise the heights to a power below 1 before adding, and a missing step hurts more, a very strong one helps less. The project uses the square root.
 
-**Compare with a delayed copy.** The third way needs no spectrum. Shift the wave by one period of the candidate, multiply it by the original and average. If the wave repeats with that period, the average is as high as without the shift. This is the **autocorrelation**. A sine of amplitude $a$ and frequency $f$ contributes $\frac{a^2}{2}\cos(2\pi f/f_0)$ to it, so autocorrelation is a sum over partials as well, with a cosine for a weight:
-
-| Candidate | Product | Autocorrelation |
-|---|---|---|
-| A1, 55 Hz | 0 | 410 |
-| A2, 110 Hz | 13 824 | 410 |
-| A3, 220 Hz | 0 | −230 |
-
-It rejects the octave above, whose odd partials count negatively, and can't reject the octave below at all: a wave that repeats every 9 ms also repeats every 18 ms. Methods based on it take the *shortest* delay with a high value, which is one more rule that has to be tuned.
+**Compare with a delayed copy.** Another way, which is not one of Schroeder's two, needs no spectrum. You met it in [chapter 09](https://github.com/urielsv/ChordP/issues/52), looking for the tempo. Shift the wave by one period of the candidate, multiply it by the original and average. If the wave repeats with that period, the average is as high as without the shift. This is the **autocorrelation**. A sine of amplitude $a$ and frequency $f$ contributes $\frac{a^2}{2}\cos(2\pi f/f_0)$ to it, so it is a sum over partials as well, with a cosine for a weight. For the lonely A2 it gives 410 at 110 Hz and −230 at 220 Hz, where the odd partials count negatively: the octave above is rejected. But at 55 Hz it gives 410 again, because a wave that repeats every 9 ms also repeats every 18 ms.
 
 So each method pushes the octave problem somewhere else, and none removes it.
 
@@ -414,7 +412,7 @@ With 80 cents, a candidate accepts partials that belong to the note one fret awa
 
 </details>
 
-**5.** (Python.) Two strings, A2 with height 24 and A3 with height $h$, scored with `find_notes` and the six candidates of the example. Predict first what the answer is for a very small and a very large $h$. Then try $h = 0$ to 60. For which $h$ are both notes found?
+**5.** (Python.) Two strings, A2 with height 24 and A3 with height $h$, scored with `find_notes` and the six candidates of the example. (`string(f0, height)` in the same file makes the peaks of one string, and `together` adds two of them.) Predict first what the answer is for a very small and a very large $h$. Then try $h = 0$ to 60. For which $h$ are both notes found?
 
 <details markdown="1">
 <summary>Solution to exercise 5</summary>
@@ -469,6 +467,8 @@ What can tell them apart is something that differs between two strings and not w
 
 The note stage is in [`src/chordp/pitch/notes.py`](https://github.com/urielsv/ChordP/blob/main/src/chordp/pitch/notes.py), after Klapuri (2006), and the peaks in [`src/chordp/pitch/peaks.py`](https://github.com/urielsv/ChordP/blob/main/src/chordp/pitch/peaks.py). librosa has no equivalent for several notes at once, so there is no A/B test. The [bench](../00-how-to-use-this-repo/bench.md) scores the stage against synthetic chords whose notes are known.
 
+Two things are worth taking from this section. The stop exponent decides which strings of a chord are lost and which octaves are invented. And our two synths fail in opposite ways: the additive one hides strings, and Karplus-Strong, plucked with noise, invents octaves.
+
 ### What it adds to the example
 
 | | Example by hand | The project | Why |
@@ -483,47 +483,55 @@ The note stage is in [`src/chordp/pitch/notes.py`](https://github.com/urielsv/Ch
 | Stop | $\gamma = 0.67$ | the same, and at most 6 notes | See below |
 | Noise | none | the first note must have 1.6 times the median salience | See below |
 
-For A2, $g$ is 0.377 for the first partial, 0.300 for the second and 0.064 for the 20th. So a note removes only a third of its own fundamental, and could be found twice. Candidates within 50 cents of a note already found are skipped, and that is why two strings in unison count as one note.
+For A2, $g$ is 0.377 for the first partial, 0.300 for the second and 0.064 for the 20th. So a note removes only a third of its own fundamental, and could be found twice. Candidates within 50 cents of a note already found are skipped, and that is why two strings that play the same note count as one.
 
-### Alternatives that we measured
+The square root and the cancellation both earn their place. Without the first, the overall score F, defined below, falls from 0.911 to 0.855 on the bench (seed 0). Without the second it falls to 0.828.
 
-These change one setting each, on the bench with seed 0. *Recall* is the share of the played notes that were found, *precision* the share of the reported notes that were played, and F is their harmonic mean. The additive synth has partials that fall as $1/n$. Karplus-Strong starts from white noise.
+**The partials above the 20th.** A note at 110 Hz is scored on its first 20 partials, up to 2200 Hz, but its octave counts partials 22, 24… 40 of the same string as its own harmonics 11 to 20. Nothing had cancelled those, and the octave of any bright string got them for free. So above the 20th we use the idea of exercise 6: each partial is expected to be as strong as the mean of its two neighbours, and only that much is removed. A played octave raises the even partials over their neighbours, and that part stays. This is a simplified form of Klapuri's *spectral smoothness* (2003). He averages over a window one octave wide, with triangular weights, and does it for every partial. We use two neighbours, and only above partial 20.
 
-| Variant | Additive, recall / precision | Karplus-Strong, recall / precision | F, both |
-|---|---|---|---|
-| **as it is** | 88.9 / 100 % | 89.6 / 87.1 % | **0.911** |
-| heights without the square root | 84.4 / 100 % | 77.8 / 82.0 % | 0.855 |
-| no cancellation | 100 / 82.3 % | 92.6 / 64.4 % | 0.828 |
-| $\gamma = 0.5$ | 99.3 / 85.4 % | 92.6 / 64.1 % | 0.833 |
+**Peaks instead of bins.** Klapuri's paper takes the largest *bin* near each multiple. With refined peaks the same stage also accepts a spectrum with logarithmic bins, such as the one of [chapter 08](https://github.com/urielsv/ChordP/issues/51). With 36 bins per octave it scores lower, 84 % recall on additive and 76 / 74 % recall and precision on Karplus-Strong. The reason is not the spacing, since 72 bins change the precision little. The windows of the high partials are short, and we averaged only five moments of each strum.
 
-The last two rows are the trade of this chapter in numbers. They find almost every string, and on Karplus-Strong they invent one note for every two real ones.
+**Noise.** Noise has peaks everywhere, and harmonic summation finds a best candidate in anything. But in noise all candidates score about the same. In 60 random draws each, white and pink noise of 0.1 s or longer (pink is weaker towards high frequencies) and single clicks never had a best candidate over 1.57 times the median one. On the development chords it was always over 1.85. We ask for 1.6. Four limits:
 
-**Peaks instead of bins.** Klapuri's paper takes the largest *bin* near each multiple. With refined peaks the result does not depend on how the bins are spaced, so the same stage also takes a spectrum with logarithmic bins, such as the one of [chapter 08](https://github.com/urielsv/ChordP/issues/51). With 36 bins per octave that spectrum scores lower, 84 % recall on additive and 76 / 74 % on Karplus-Strong. The reason is not the spacing, since 72 bins change the precision little. Its windows get short for high partials, and we averaged only five moments of each strum.
+- Noise whose power is concentrated in the lowest frequencies, such as brown noise, passes. A few strong low peaks do look like a note.
+- Noise shorter than 0.1 s can pass, because it has few peaks: 36 of 60 draws of 50 ms gave notes.
+- If more than half of the candidates have no salience at all, the median is 0 and anything passes. That is right for a single sine, but nothing was tested.
+- With white noise ten times stronger than the strum (in power), most strums are rejected too.
 
-**The value of $\gamma$.** The paper found 0.70 by trial. Ours is lower because of the next point: we cancel more, and notes have less left to show. We chose it on 144 drawn strings (12 pitches, four stiffnesses, 20, 30 or all partials up to 6 kHz). It is the lowest value at which every one of them is reported as one note. At 0.66 eight are not.
+### What the stop exponent costs
 
-**The partials above the 20th.** A note at 110 Hz is scored on its first 20 partials, up to 2200 Hz, but its octave counts partials 22, 24… 40 of the same string as its own harmonics 11 to 20. Nothing had cancelled those, and the octave of any bright string got them for free. So above the 20th we use the idea of exercise 6: each partial is expected to be as strong as the mean of its two neighbours, and only that much is removed. It comes from Klapuri's earlier paper (2003). A played octave raises the even partials over their neighbours, and that part stays.
+Klapuri found 0.70 by trial. We cancel more than he does, so notes have less left to show, and we use 0.67. Here is that difference of 0.03 on the bench, seeds 0 to 4 together. *Recall* is the share of the played notes that were found, *precision* the share of the reported notes that were played, and with $R$ and $P$ for the two, $F = 2RP/(R+P)$.
 
-**Noise.** Noise has peaks everywhere, and harmonic summation finds a best candidate in anything. But in noise all candidates score about the same. In 60 random draws each, white noise, pink noise (weaker towards high frequencies) and single clicks never had a best candidate over 1.57 times the median one. On the development chords it was always over 1.85. We ask for 1.6. Two limits: noise whose power is concentrated in the lowest frequencies, such as brown noise, passes, because a few strong low peaks do look like a note. And with white noise ten times stronger than the strum (in power), most strums are rejected too.
-
-### How well it does
-
-On the bench, seeds 0 to 4 together:
-
-| | Recall | Precision |
+| | $\gamma = 0.67$, ours | $\gamma = 0.70$ |
 |---|---|---|
-| Additive | 87.6 % | 100 % |
-| Karplus-Strong | 89.9 % | 87.0 % |
+| Additive, recall / precision | 87.6 / 100 % | 81.9 / 100 % |
+| Additive, chords of 6 notes, recall | 81.5 % | 69.3 % |
+| Karplus-Strong, recall / precision | 89.9 / 87.0 % | 87.4 / 91.5 % |
+| Karplus-Strong, one string, precision | 53.3 % | 60.6 % |
+| $F$, both synths | 0.908 | 0.897 |
 
-By the number of notes:
+Look at the open E major and E minor, 20 strums on the additive synth. At 0.67 the B3 is missed in 11 of them and the E4 in 6. At 0.70 they are missed in 20 and 19. The two top strings of the first chord that everybody learns are gone.
 
-- **One or two notes and the four-string chords, additive:** no mistake in any seed.
-- **Chords of five and six strings, additive:** 85 and 82 % of the notes. The missed ones are upper strings whose partials all lie on those of lower ones, as in exercise 2.
-- **One string, Karplus-Strong:** always found, with about nine invented notes for every ten strings (precision 53 %). Two in three of those are octaves.
+And this is what 0.70 would buy. Draw single strings, with no chord at all, and count how many are reported as two notes or more:
 
-The last one comes from the synth more than from the method. A pluck of white noise gives all partials the same strength on average, and each one a random factor. A drawn string with 20 equal partials and *no* randomness is already reported with an octave, and one with $1/n$ is not. Randomness adds to it: of 200 drawn strings at 110 Hz with random strengths around $1/n$, 60 % came out as one note. A real pluck excites high partials less than low ones, so real strings should fall between the two synths. We will know with recordings, in a later phase.
+| Drawn strings | $\gamma = 0.67$ | $\gamma = 0.70$ |
+|---|---|---|
+| partials that fall exactly as $1/n$ | 0 of 144 | 0 of 144 |
+| partials that fall as $n^{-0.7}$ to $n^{-1.3}$ | 18 of 96 | 0 of 96 |
+| $1/n$, each partial changed at random by about 30 % | 45 of 144 | 14 of 144 |
 
-We chose the settings on other clips: random voicings and movable chord shapes, with seeds that are in none of these tables. On five new seeds of random voicings, additive scores 98 / 99 % and Karplus-Strong 93 / 75 %.
+The ideal strings need an exponent of 0.663. Ours is only 0.007 above that, and strings that are a little less ideal cross the line.
+
+We first chose 0.67 as the lowest value that keeps the ideal strings whole (at 0.66, ten of them split). We keep it, in spite of the second table, because of chords. On movable chord shapes made for development, with seeds that are in none of these tables, 0.70 lowers the additive $F$ from 0.938 to 0.907 and the recall of 6-note chords from 84.4 to 77.8 %. We saw the first table for both values, and it was not used to choose. Synthetic strings can't settle this. The value has to be measured again on recordings of a real guitar.
+
+### What it misses and what it invents
+
+- **Additive:** every chord of up to four notes on the bench is found whole. In chords of five and six notes, 85 and 82 % of the notes are found, and nothing is invented. In 83 of the 84 misses, every partial that we would score of the lost note lies within 35 cents of a partial of a lower string. The other one is a detuned B3, with a single partial that is 35.9 cents away.
+- **One string, Karplus-Strong:** always found, with about nine invented notes for every ten strings. Two in three of those are octaves.
+
+The invented octaves come from the synth more than from the method. A pluck of white noise gives all partials the same strength on average, and each one a random factor. A drawn string with 20 equal partials and *no* randomness is already reported with an octave, and one with $1/n$ is not. Randomness adds to it: of 200 drawn strings at 110 Hz with random strengths around $1/n$, 60 % came out as one note. A real pluck excites high partials less than low ones, so real strings should fall between the two synths. We will know with recordings, in a later phase.
+
+On random voicings, five new seeds, additive scores 98 / 99 % and Karplus-Strong 93 / 75 %.
 
 ### Tolerances and commands
 
@@ -563,7 +571,7 @@ We have names for the frequencies of a chord, but "E2, B2, E3, G#3" is not yet w
 
 Start here:
 
-- *Video, 15 min.* Andrew Huang, [The most mind-blowing concept in music (Harmonic Series)](https://www.youtube.com/watch?v=Wx_kugSemfY), 2020. The ladder of partials heard step by step, starting from a bass guitar string.
+- *Video, 15 min.* Andrew Huang, [The most mind-blowing concept in music (Harmonic Series)](https://www.youtube.com/watch?v=Wx_kugSemfY), 2020. The ladder of partials with many sounds, some of them from a bass guitar.
 - *Notebook.* Müller, FMP Notebooks, [Salience Representation](https://www.audiolabs-erlangen.de/resources/MIR/FMP/C8/C8S2_SalienceRepresentation.html). The part "Harmonic Summation" does what we do, on a recorded melody and for one voice. Its weights are powers $\alpha^{h-1}$, not our $1/n$.
 
 Going deeper:

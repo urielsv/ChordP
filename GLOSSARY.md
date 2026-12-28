@@ -20,6 +20,13 @@ _Avoid_: chord (alone, when the label is meant)
 The specific **Notes**, with octaves, that sound together for one chord.
 _Avoid_: chord shape
 
+**Root**:
+The **Note** that a **Chord name** starts with, the A of an A major, whether or not it is the lowest one played.
+_Avoid_: tonic (that is for a key)
+
+**Inversion**:
+An order of the same **Pitch classes** in which the **Root** is not the lowest **Note**.
+
 **Position**:
 One (string, fret) pair on the fretboard; fret 0 is the open string.
 
@@ -162,6 +169,9 @@ Removing from the spectrum a share of the **Partials** of a note just found, bef
 
 **Partial tolerance**:
 How far, in **Cents**, a **Spectral peak** may be from $n f_0$ and still count as partial $n$ of a **Candidate**. Not the matching tolerance of the **Evaluation bench**.
+
+**Fusion**:
+Hearing two **Notes** played together as one sound. It is most common an octave apart.
 
 **Virtual pitch**:
 A pitch heard, or scored by **Harmonic summation**, at an $f_0$ where the sound has no **Partial**.
