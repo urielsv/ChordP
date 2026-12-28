@@ -154,6 +154,9 @@ librosa's way to compute a **CQT**: do the top octave, halve the **Sample rate**
 **Variable-Q transform**:
 A **CQT** whose windows are shortened in the bass, by adding a constant $\gamma$ to the width $f_k/Q$ of every bin. Its **Q** falls towards the low notes.
 
+**Correlation**:
+How alike the shapes of two lists are, whatever their level: subtract from each its own average, scale both to length 1, and take the dot product. It is 1 for the same shape and near 0 for lists with nothing in common.
+
 **Equivalent rectangular bandwidth** (ERB):
 The width of a box-shaped filter, as high as the real one at its peak, that lets through the same amount of noise. A Hann window's is 1.5 DFT bins.
 _Avoid_: critical bandwidth (an older and wider measure of the ear's filters)

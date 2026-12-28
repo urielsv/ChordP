@@ -4,7 +4,6 @@ uv run python docs/learn/08-constant-q-transform/examples/repeated_note.py
 """
 
 import numpy as np
-from low_thirds import faded
 
 from chordp.dsp.cqt import CqtConfig, cqt_kernel
 from chordp.dsp.stft import RealArray
@@ -37,6 +36,12 @@ def as_loudness(level: RealArray, n_samples: int) -> RealArray:
     """A 440 Hz tone, easy to hear on any speaker, that gets as loud as the bin says."""
     volume = np.interp(np.arange(n_samples), np.arange(len(level)) * HOP, level / level.max())
     return volume * sine(440.0, sr=SR, duration=n_samples / SR)
+
+
+def faded(y: RealArray) -> RealArray:
+    """The sound with 5 ms ramps at its two ends, so that starting or stopping doesn't click."""
+    n = np.arange(len(y))
+    return y * np.minimum(1.0, np.minimum(n, n[::-1]) / (0.005 * SR))
 
 
 def listening_clip() -> RealArray:

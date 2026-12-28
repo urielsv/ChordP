@@ -137,7 +137,7 @@ An FFT of the frame has most of that work done already, in the wrong bins. Can w
 
 **From samples to DFT bins.** Take a frame $s[n]$ of $N$ samples, longer than every window, and count $n$ from its start, as the DFT does. The center of the window goes to the middle of the frame, $n = N/2$. Collect everything that multiplies the signal into one list, the **kernel** of the bin:
 
-$$g_k[n] = \frac{w_k\,e^{-i2\pi f_k (n - N/2)/f_s}}{\text{sum of } w_k},$$
+$$g_k[n] = \frac{w_k[n - N/2]\;e^{-i2\pi f_k (n - N/2)/f_s}}{\sum_m w_k[m]},$$
 
 with zeros outside the window. The bin is then one plain sum over the frame:
 
@@ -413,7 +413,7 @@ So both pay for the longest window in every octave. The way out is to notice tha
 
 The speed ratio is $45/33.33 = 1.35$, and $36\log_2 1.35 = 15.6$ bins, a little more than 5 semitones. The song lasts $180/1.35 = 133$ s.
 
-The derivation in the side trip works for any factor, not only 2: the picture moves up and is squeezed in time by the same factor. Sliding it down by 15.6 bins puts the notes back, but the song still runs 1.35 times too fast. Pitch and duration are separate directions in this picture, and changing one without the other is what a pitch shifter does.
+The bins still read the same values, only at another place and time. A wave of frequency $f$ now has frequency $1.35 f$, and the window of the bin there is 1.35 times shorter. So it holds the same number of cycles, and the same piece of the song, as the old bin did. The whole CQT moves up and is squeezed in time by the same factor. (More on this in the side trip about the stretched wave, with the integral.) Sliding the picture down by 15.6 bins puts the notes back, but the song still runs 1.35 times too fast. Pitch and duration are separate directions in this picture, and changing one without the other is what a pitch shifter does.
 
 </details>
 

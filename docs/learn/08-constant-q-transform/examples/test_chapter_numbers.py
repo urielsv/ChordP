@@ -213,8 +213,7 @@ def test_librosa_has_another_q_and_the_same_gamma() -> None:
     assert q_librosa == pytest.approx(51.94, abs=0.005)
     assert pytest.approx(51.44, abs=0.005) == Q
     freqs, gamma = cqt_frequencies(SR, CqtConfig()), 4 - midi_to_hz(40) / Q
-    lengths, _ = librosa.filters.wavelet_lengths(
-        freqs=freqs, sr=SR, window="hann", gamma=gamma, alpha=1 / q_librosa
-    )
+    # Without `alpha`, librosa works out its own Q from the spacing of the frequencies.
+    lengths, _ = librosa.filters.wavelet_lengths(freqs=freqs, sr=SR, window="hann", gamma=gamma)
     np.testing.assert_allclose(lengths, SR / (freqs / q_librosa + gamma))
     assert lengths[12] / SR * 1000 == pytest.approx(251, abs=0.5)
