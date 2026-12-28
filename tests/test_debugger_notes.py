@@ -123,3 +123,22 @@ def test_the_octave_error_figure_shows_one() -> None:
     titles = [a.text for a in fig.layout.annotations]  # pyright: ignore
     assert titles[0] == "additive: played A2, reported A2"
     assert "reported A2, A3" in titles[1]
+
+
+def test_partial_ladders_mark_the_partials_that_two_notes_share() -> None:
+    _, shared, alone = FIGURES["partial-ladders"].builder(0).to_dict()["data"]
+    rows = {"E3": 4, "D3": 3, "C#3": 2, "A3": 1, "E4": 0}
+    count = {
+        name: (list(shared["y"]).count(r), list(alone["y"]).count(r)) for name, r in rows.items()
+    }
+    assert count == {"E3": (4, 4), "D3": (3, 6), "C#3": (2, 7), "A3": (6, 0), "E4": (4, 0)}
+
+
+def test_the_figure_by_hand_shows_the_numbers_of_the_chapter() -> None:
+    data = FIGURES["two-notes-by-hand"].builder(0).to_dict()["data"]
+    heights = [list(t["text"]) for t in data if t["name"] == "height"]
+    assert heights == [
+        ["24", "18", "12", "17", "6", "6", "4.5"],
+        ["0", "18", "6", "11.3", "4.5", "6", "4.5"],
+        ["0", "0", "6", "5.67", "4.5", "4", "3.38"],
+    ]

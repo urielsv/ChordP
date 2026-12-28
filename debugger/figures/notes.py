@@ -190,6 +190,80 @@ def _estimate(
     return OUR_NOTES(*spectrum, NoteConfig()), truth
 
 
+LADDERS = (  # name, ratio to A2 as two whole numbers
+    ("A2", 1, 1),
+    ("E3, 3:2", 3, 2),
+    ("D3, 4:3", 4, 3),
+    ("C#3, 5:4", 5, 4),
+    ("A3, 2:1", 2, 1),
+    ("E4, 3:1", 3, 1),
+)
+
+
+def partial_ladders(seed: int) -> go.Figure:
+    """The partials of A2 (110 Hz) over those of five other notes. Nothing here is random."""
+    fig = go.Figure()
+    f = np.arange(1, 13) * 110.0
+    x, y = _stems(f, np.full(12, -0.5), np.full(12, len(LADDERS) - 0.5))
+    fig.add_trace(go.Scatter(x=x, y=y, mode="lines", name="partials of A2", showlegend=False))
+    fig.update_traces(line={"color": "#dcdbd6", "width": 1})
+    rows = range(len(LADDERS) - 1, -1, -1)
+    for name, shared, color, symbol in (
+        ("on a partial of A2", True, CANCELLED, "circle"),
+        ("on its own", False, KEPT, "circle-open"),
+    ):
+        points = [
+            (110.0 * m * p / q, row)
+            for row, (_, p, q) in zip(rows, LADDERS, strict=True)
+            for m in range(1, 13)
+            if 110 * m * p / q <= 1330 and (m * p % q == 0) == shared
+        ]
+        marker = {"color": color, "symbol": symbol, "size": 11, "line": {"width": 2}}
+        px, py = zip(*points, strict=True)
+        fig.add_trace(go.Scatter(x=px, y=py, mode="markers", name=name, marker=marker))
+    fig.update_xaxes(title_text="frequency (Hz)", range=[60, 1370], dtick=110, tick0=110)
+    fig.update_xaxes(showgrid=False)
+    fig.update_yaxes(tickvals=list(rows), ticktext=[name for name, _, _ in LADDERS])
+    fig.update_yaxes(showgrid=False, zeroline=False)
+    fig.update_layout(template="plotly_white", width=1000, height=400, margin={"t": 20})
+    fig.update_layout(legend={"orientation": "h", "y": -0.2})
+    return fig
+
+
+def two_notes_by_hand(seed: int) -> go.Figure:
+    """The example by hand: the two strings, and what stays after each round. Nothing is random."""
+    n = np.arange(1, 5)
+    f = np.array([110, 165, 220, 330, 440, 495, 660])
+    a2 = np.where(np.isin(f, 110 * n), 24.0 * 110 / f, 0.0)
+    e3 = np.where(np.isin(f, 165 * n), 18.0 * 165 / f, 0.0)
+
+    def cancel(peaks: RealArray, f0: int) -> RealArray:
+        return np.where(np.isin(f, f0 * n), peaks * (1 - f0 / f), peaks)
+
+    first = cancel(a2 + e3, 110)
+    second = cancel(first, 165)
+    panels = (
+        ("the spectrum", (("from A2", a2, KEPT), ("from E3", e3, CANCELLED))),
+        ("after A2 is cancelled", (("left", first, OTHER),)),
+        ("after E3 is cancelled too", (("left", second, OTHER),)),
+    )
+    fig = make_subplots(rows=1, cols=3, shared_yaxes=True, subplot_titles=[t for t, _ in panels])
+    labels = [str(v) for v in f]
+    for col, (_, parts) in enumerate(panels, start=1):
+        for name, height, color in parts:
+            bar = go.Bar(x=labels, y=height, name=name, marker={"color": color}, showlegend=col < 3)
+            fig.add_trace(bar, row=1, col=col)
+        total = np.sum([height for _, height, _ in parts], axis=0)
+        text = [f"{v:.3g}" for v in total]
+        top = go.Scatter(x=labels, y=total, text=text, mode="text", textposition="top center")
+        fig.add_trace(top.update(showlegend=False, name="height"), row=1, col=col)
+    fig.update_xaxes(type="category", title_text="frequency of the peak (Hz)")
+    fig.update_yaxes(title_text="height", range=[0, 27], row=1, col=1)
+    fig.update_layout(template="plotly_white", barmode="stack", width=1100, height=380)
+    fig.update_layout(margin={"t": 40}, legend={"orientation": "h", "y": -0.25})
+    return fig
+
+
 def peak_interpolation(seed: int) -> go.Figure:
     """The error of a peak's frequency in cents, from the bin alone and with the parabola.
 
@@ -280,6 +354,8 @@ def _columns(
 
 
 FIGURES: dict[str, FigureSpec] = {
+    "partial-ladders": FigureSpec(partial_ladders, DOC),
+    "two-notes-by-hand": FigureSpec(two_notes_by_hand, DOC),
     "peak-interpolation": FigureSpec(peak_interpolation, DOC),
     "harmonic-summation-steps": FigureSpec(harmonic_summation_steps, DOC),
     "octave-error": FigureSpec(octave_error, DOC),
