@@ -137,9 +137,13 @@ An FFT of the frame has most of that work done already, in the wrong bins. Can w
 
 **From samples to DFT bins.** Take a frame $s[n]$ of $N$ samples, longer than every window, and count $n$ from its start, as the DFT does. The center of the window goes to the middle of the frame, $n = N/2$. Collect everything that multiplies the signal into one list, the **kernel** of the bin:
 
-$$g_k[n] = \frac{w_k\,e^{-i2\pi f_k (n - N/2)/f_s}}{\text{sum of } w_k} \text{ inside the window, and } 0 \text{ outside}, \qquad X[k] = \sum_{n=0}^{N-1} g_k[n]\,s[n].$$
+$$g_k[n] = \frac{w_k\,e^{-i2\pi f_k (n - N/2)/f_s}}{\text{sum of } w_k},$$
 
-This is the transform of before, with a new name for its products. Now replace $s[n]$ by what the inverse DFT of chapter 04 says it is, a sum of phasors with the bins $S[j]$ of the frame as starting points:
+with zeros outside the window. The bin is then one plain sum over the frame:
+
+$$X[k] = \sum_{n=0}^{N-1} g_k[n]\,s[n].$$
+
+Now replace $s[n]$ by what the inverse DFT of chapter 04 says it is, a sum of phasors with the bins $S[j]$ of the frame as starting points:
 
 $$X[k] = \sum_n g_k[n]\;\frac1N\sum_j S[j]\,e^{i2\pi jn/N}.$$
 
