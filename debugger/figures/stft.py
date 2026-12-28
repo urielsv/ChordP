@@ -10,16 +10,20 @@ from chordp.dsp.windows import get_window
 from chordp.synth.chord import render_chord
 from chordp.synth.signals import sine, sum_of_sines
 from debugger.analysis import (
-    MAX_WATERFALL_CELLS,
     SPECTROGRAM_RANGE_DB,
     AbMetrics,
     ab_metrics,
-    downsample_heatmap,
     downsample_waveform,
     magnitude_db,
 )
 from debugger.composition.stft import ORACLE_STFT, OUR_STFT
-from debugger.figures.common import FigureSpec, heatmap, stft_axes
+from debugger.figures.common import (
+    FigureSpec,
+    difference_figure,
+    heatmap,
+    stft_axes,
+    surface_figure,
+)
 from debugger.settings import SAMPLE_RATE, Settings, to_chord_config, to_stft_config
 
 DOC = "06-time-frequency-uncertainty"
@@ -226,41 +230,10 @@ def ab_figure(
     """
     a = ours(y, sr, config)
     b = oracle(y, sr, config)
-    metrics = ab_metrics(a, b)
-    ref = float(np.abs(b).max()) or 1.0
     times, freqs = stft_axes(b, sr, config)
-    diff_db = magnitude_db(a - b, ref)
-    diff_lo, diff_hi = float(diff_db.min()), float(diff_db.max())
-    panels = (
-        (names[0], magnitude_db(a, ref), -SPECTROGRAM_RANGE_DB, 0.0),
-        (names[1], magnitude_db(b, ref), -SPECTROGRAM_RANGE_DB, 0.0),
-        (f"difference |{names[0]} - {names[1]}| (own colour scale)", diff_db, diff_lo, diff_hi),
-    )
-    fig = make_subplots(
-        rows=3,
-        cols=1,
-        shared_xaxes=True,
-        subplot_titles=[p[0] for p in panels],
-        vertical_spacing=0.07,
-    )
-    for row, (name, db, lo, hi) in enumerate(panels, start=1):
-        fig.add_trace(
-            heatmap(
-                db,
-                times,
-                freqs,
-                zmin=lo,
-                zmax=hi,
-                colorbar={"title": "dB", "len": 0.28, "y": 1.0 - (row - 0.5) / 3.0},
-                name=name,
-            ),
-            row=row,
-            col=1,
-        )
-        fig.update_yaxes(title_text="frequency (Hz)", range=[0, 6000], row=row, col=1)
-    fig.update_xaxes(title_text="time (s)", row=3, col=1)
-    fig.update_layout(template="plotly_white", height=900, showlegend=False, margin={"t": 40})
-    return fig, metrics
+    fig = difference_figure(a, b, times, freqs, names)
+    fig.update_yaxes(range=[0, 6000])
+    return fig, ab_metrics(a, b)
 
 
 def stft_ab(seed: int) -> go.Figure:
@@ -291,35 +264,7 @@ def waterfall_figure(y: RealArray, sr: int, stft_impl: Stft, config: StftConfig)
     db = magnitude_db(spec, ref=float(np.abs(spec).max()) or 1.0)
     times, freqs = stft_axes(spec, sr, config)
     keep = freqs <= WATERFALL_MAX_HZ
-    x, f, z = downsample_heatmap(times, freqs[keep], db[keep], MAX_WATERFALL_CELLS)
-    fig = go.Figure(
-        go.Surface(
-            x=x,
-            y=f,
-            z=np.maximum(z, -SPECTROGRAM_RANGE_DB),
-            cmin=-SPECTROGRAM_RANGE_DB,
-            cmax=0.0,
-            colorscale="Viridis",
-            colorbar={"title": "dB"},
-            hovertemplate="%{x:.3f} s, %{y:.0f} Hz: %{z:.1f} dB<extra></extra>",
-        )
-    )
-    fig.update_layout(
-        template="plotly_white",
-        height=600,
-        margin={"t": 20, "b": 0},
-        scene={
-            "xaxis": {"title": "time (s)"},
-            # Reversed, so the camera on the -y side sees time run left to right (as in the 2D
-            # views) and still has the high frequencies in front of the tall low partials.
-            "yaxis": {"title": "frequency (Hz)", "autorange": "reversed"},
-            "zaxis": {"title": "magnitude (dB)", "range": [-SPECTROGRAM_RANGE_DB, 0.0]},
-            "aspectmode": "manual",
-            "aspectratio": {"x": 2.0, "y": 1.2, "z": 0.7},
-            "camera": {"eye": {"x": -0.9, "y": -1.9, "z": 1.0}},
-        },
-    )
-    return fig
+    return surface_figure(db[keep], times, freqs[keep])
 
 
 def stft_waterfall(seed: int) -> go.Figure:
