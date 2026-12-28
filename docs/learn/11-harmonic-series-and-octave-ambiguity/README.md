@@ -90,8 +90,8 @@ A2 wins. Note the 21 at A1. Nobody played it, and there is no peak at 55 Hz. Yet
 **The stop rule.** Add up the saliences found so far and divide by the number of notes, raised to a power a little below 1. We use 0.67:
 
 $$\begin{aligned}
-S(1) &= \frac{37.17}{1} = 37.17,\\
-S(2) &= \frac{37.17 + 26.79}{2^{0.67}} = 40.20,\\
+S(1) &= \frac{37.17}{1} = 37.17,\\[8pt]
+S(2) &= \frac{37.17 + 26.79}{2^{0.67}} = 40.20,\\[8pt]
 S(3) &= \frac{37.17 + 26.79 + 9.38}{3^{0.67}} = 35.1.
 \end{aligned}$$
 
