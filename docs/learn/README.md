@@ -1,17 +1,17 @@
 # The ChordP book
 
-This book goes from "what is a sound wave" to a working detector of guitar notes. It assumes Calculus 1 and 2, basic Python, and an everyday idea of sound. It teaches everything else, starting with complex numbers and decibels.
+This book goes from "what is a sound wave" to a working detector of guitar notes. It assumes Calculus 1 and 2, basic Python, and an everyday idea of sound. It teaches everything else, starting with sound and decibels, and then complex numbers.
 
-Read it in order: each chapter uses only what the earlier ones taught. Have a terminal open, because every chapter has something to run.
+Read it in order: each chapter uses only what the earlier ones taught. The sections called *side trip* go further into something curious, and you can skip them. Have a terminal open, because every chapter has something to run.
 
-*Planned* chapters are not written yet. Chapter 04 is the first one written to teach from zero. The other chapters in Parts II and III exist as reference notes, and they are being rewritten the same way ([#61](https://github.com/urielsv/ChordP/issues/61)).
+*Planned* chapters are not written yet. Chapters 01, 02 and 04 teach from zero. The other chapters in Parts II and III exist as reference notes, and they are being rewritten the same way ([#61](https://github.com/urielsv/ChordP/issues/61)).
 
 ## Part I. Foundations
 
 | # | Chapter | What it covers |
 |---|---|---|
-| 01 | Sound, pitch and decibels (*planned*, [#60](https://github.com/urielsv/ChordP/issues/60)) | Sound waves, frequency, notes and cents, decibels, why one guitar note holds many frequencies |
-| 02 | Complex numbers and phasors (*planned*, [#60](https://github.com/urielsv/ChordP/issues/60)) | Rotation, Euler's formula, adding phasors, the average of a rotating point |
+| 01 | [Sound, pitch and decibels](01-sound-pitch-and-decibels/README.md) | Pressure and energy, notes and cents, decibels, why one guitar note holds many frequencies |
+| 02 | [Complex numbers and phasors](02-complex-numbers-and-phasors/README.md) | Rotation, Euler's formula, adding waves as arrows, beats, the average of a turning point |
 
 ## Part II. From sound to spectrum
 
@@ -36,6 +36,13 @@ Read it in order: each chapter uses only what the earlier ones taught. Have a te
 | 09 | Onset detection (*planned*, [#52](https://github.com/urielsv/ChordP/issues/52)) | Spectral flux, an adaptive threshold, one event per strum |
 | 10 | Median filters and HPSS (*planned*, [#53](https://github.com/urielsv/ChordP/issues/53)) | Splitting a clip into harmonic and percussive parts, the inverse STFT |
 | 11 | The harmonic series and octave ambiguity (*planned*, [#54](https://github.com/urielsv/ChordP/issues/54)) | Finding several notes at once, and why octaves are hard |
+
+## Part V. From notes to chords
+
+| # | Chapter | What it covers |
+|---|---|---|
+| 12 | Intervals and scales (*planned*, [#72](https://github.com/urielsv/ChordP/issues/72)) | The distances between notes and their names, and how a scale chooses its notes |
+| 13 | How chords are built (*planned*, [#72](https://github.com/urielsv/ChordP/issues/72)) | Which notes make a chord, and how it gets its name |
 
 ## Appendix. The tools
 

@@ -6,7 +6,7 @@ This chapter builds the tool that does it, the **discrete Fourier transform** (D
 
 ## Before you start
 
-You need [chapter 03](../03-sampling-and-aliasing/README.md): the sample rate $f_s$, the Nyquist frequency $f_s/2$, and why two frequencies can have the same samples. You don't need complex numbers. This chapter introduces the little it uses.
+You need [chapter 02](../02-complex-numbers-and-phasors/README.md): complex numbers, phasors, and the average of a turning point. You also need [chapter 03](../03-sampling-and-aliasing/README.md): the sample rate $f_s$, the Nyquist frequency $f_s/2$, and why two frequencies can have the same samples.
 
 After this chapter you can:
 
@@ -28,7 +28,7 @@ The figure does this to a signal that is a plain 3 Hz wave, with three different
 
 **Another frequency (middle).** The two waves drift in and out of step. The moments in which they agree and those in which they disagree cancel exactly, and the average is 0.
 
-**The same frequency, a quarter turn late (right).** The average is 0 again, although the frequency is right. This is a problem. When you record a guitar you don't choose where in its turn each wave is when the recording starts. That starting point is called the **phase** of the wave, and a single probe can miss a wave completely because of it.
+**The same frequency, a quarter turn late (right).** The average is 0 again, although the frequency is right. This is a problem. When you record a guitar you don't choose where in its turn each wave is when the recording starts. That starting point is the phase of the wave, and a single probe can miss a wave completely because of it.
 
 The repair is to use two probes of each frequency, a cosine and a sine, which is a cosine a quarter turn late. When the signal is out of step with one of them, it is in step with the other. Each frequency then gives two averages. Draw them as the two coordinates of a point, and the point says everything about that wave: its distance from the origin depends only on how strong the wave is, and its direction only on the phase.
 
@@ -38,7 +38,7 @@ A signal made of many waves needs nothing new. The average of a sum is the sum o
 
 ### With an integral
 
-First the left and middle columns of the figure, as integrals over one second. The average over one second is the integral itself. The step that makes them easy is the identity that turns a product of cosines into a sum:
+First the left and middle columns of the figure, as integrals over one second. The average over one second is the integral itself. The step that makes them easy is the identity that turns a product of cosines into a sum (exercise 4 of chapter 02):
 
 $$\cos a \cos b = \tfrac12\cos(a-b) + \tfrac12\cos(a+b).$$
 
@@ -56,7 +56,7 @@ A wave of 0 Hz doesn't oscillate. It is a constant, and a constant is the only t
 
 ### With samples
 
-A computer has samples, not a function, so the integral becomes a sum: multiply sample by sample, add, and divide by the number of samples. You know this as the approximation of an integral by rectangles. Here it is better than an approximation: with 16 samples in the second, the two averages above come out as exactly 0.5 and 0. [The math](#why-the-other-waves-vanish) shows why.
+A computer has samples, not a function, so the integral becomes a sum: multiply sample by sample, add, and divide by the number of samples. It is no approximation here: over whole turns, samples average exactly like the integral, as in [chapter 02](../02-complex-numbers-and-phasors/README.md#the-average-of-a-turning-point). With 16 samples in the second, the two averages above come out as exactly 0.5 and 0.
 
 With 8 samples, the 5 Hz probe gives 0.5 instead of 0. That is chapter 03 again: at $f_s = 8$ Hz, the samples of a 5 Hz cosine are those of a 3 Hz one. The sum is exact only while signal and probe stay below the Nyquist frequency.
 
@@ -87,40 +87,15 @@ The cosine and the sine are two parts of one single wave. The point with coordin
 
 ## The math
 
-The table works, but it treats the cosine and the sine as two separate measurements that we join at the end. Complex numbers do the two at once. This is the part that usually needs two readings, and it pays off: after it, every fact about the DFT becomes a fact about points turning on a circle.
+The table works, but it treats the cosine and the sine as two separate measurements that we join at the end. Complex numbers do the two at once, and then every fact about the DFT becomes a fact about points turning on a circle.
 
-### Complex numbers, only what we need
+### What we need from chapter 02
 
-*Chapter 02 will teach this at its own pace. Until it exists, this section is enough.*
+A **phasor** is a point that turns on a circle around the origin. $e^{i\theta}$ starts from 1, and $a\,e^{i\theta}$ starts from $a$ and turns on a circle of radius $|a|$. [Chapter 02](../02-complex-numbers-and-phasors/README.md#the-math) builds them from zero. Three of its results do all the work below:
 
-A **complex number** $a + bi$ is a point in the plane: $a$, its **real part**, is the horizontal coordinate, and $b$, its **imaginary part**, the vertical one. You add two of them coordinate by coordinate, so the average of many is their center of mass. The **length** $|a+bi| = \sqrt{a^2+b^2}$ is the distance to the origin, and the angle is measured from the horizontal axis.
-
-What makes them more than points is multiplication. It is ordinary algebra with one extra rule, $i^2 = -1$. See what multiplying by $i$ does:
-
-$$i\,(a + bi) = -b + ai.$$
-
-The point $(a, b)$ went to $(-b, a)$: the same length, a quarter turn counterclockwise. **Multiplying by $i$ is a quarter turn.** Do it twice and you have half a turn, which is the change of sign that $i^2 = -1$ asks for.
-
-To turn by any other angle we use the exponential. For a real number $c$, $e^{c\theta}$ is the function that starts at 1 and whose derivative is $c$ times itself. We define $e^{i\theta}$ by the same rule: it is the function $z(\theta)$ with
-
-$$z(0) = 1, \qquad z'(\theta) = i\,z(\theta).$$
-
-Read it as motion, with $z$ the position of a point and $z'$ its velocity. The velocity is the position after a quarter turn. So the point always moves at a right angle to the line that joins it to the origin, and never gets closer or farther: it goes around a circle of radius 1. Its speed is also 1, so after a "time" $\theta$ it has traveled an arc of length $\theta$, which is an angle of $\theta$ radians. Its coordinates are the cosine and the sine:
-
-$$e^{i\theta} = \cos\theta + i\sin\theta.$$
-
-This is **Euler's formula**. (The [derivations](derivations.md#eulers-formula-with-taylor-series) page checks it with Taylor series.) We call a point that turns on this circle a **phasor**. Multiply it by a number $a$, and it starts from $a$ and turns on a circle of radius $|a|$. We call that a phasor too. Two facts about phasors do all the work below:
-
-- **Multiplying by $e^{i\theta}$ turns a point by the angle $\theta$** and keeps its length, because $e^{i\theta}e^{i\varphi} = e^{i(\theta+\varphi)}$: angles add. A minus sign, $e^{-i\theta}$, turns it clockwise. We call that *backwards*.
-- **A cosine is two phasors that turn in opposite directions,** each of length ½:
-
-$$\cos\theta = \tfrac12 e^{i\theta} + \tfrac12 e^{-i\theta}.$$
-
-In the figure, the two phasors are mirror images at every moment. Their vertical parts cancel, and their sum slides along the real axis as a cosine.
-
-![Two arrows of length one half in the complex plane, one above the real axis and one below at the same angle. Their sum is an arrow on the real axis.](../../figures/04-dft-fft-and-phasors/two-phasors.png)
-
-This is what a negative frequency is: a phasor that turns backwards. Every real wave holds one of each, in equal parts.
+- **Multiplying by $e^{i\theta}$ turns a point by the angle $\theta$** and keeps its length. With a minus sign, $e^{-i\theta}$ turns it *backwards*, clockwise.
+- **A cosine is two phasors that turn in opposite directions,** each of length ½: $\cos\theta = \tfrac12 e^{i\theta} + \tfrac12 e^{-i\theta}$. The one that turns backwards is what we call a negative frequency.
+- **The average of a phasor over whole turns is zero,** also with samples. The exception is a phasor that makes a full turn at each step.
 
 ### The same example with symbols
 
@@ -151,7 +126,7 @@ $$a\,e^{i 2\pi (m-k) n / N},$$
 a phasor that makes $m - k$ turns. This is the difference wave of the integral, now without the sum wave next to it. There are two cases:
 
 - **$k = m$.** The probe undoes the turning, and every product is the same point, $a$. So is the average. This is the reason for the minus sign: the probe turns backwards to bring the matching phasor to rest.
-- **$k \ne m$.** The $N$ products are spread evenly around a circle, and they balance: the average is 0. To see it without computing, turn the whole picture by one step. Every point lands on the next one, so the set of points is the same and so is its center. The only point that stays in place when you turn it about the origin is the origin.
+- **$k \ne m$.** The $N$ products are spread evenly around a circle, and they balance: the average is 0.
 
 The second case has one exception. If $m - k$ is a multiple of $N$, each step is a full turn and nothing moves. That is aliasing, and it is why $k$ stops at $N - 1$: from there on the DFT repeats itself.
 
@@ -228,7 +203,7 @@ The [derivations](derivations.md#the-radix-2-split) page gets the split from the
 
 ## The code
 
-The functions are in [`examples/dft_fft.py`](examples/dft_fft.py). One bin is the definition, line by line. Python writes $i$ as `1j`, and an operation between arrays works element by element:
+The functions are in [`examples/dft_fft.py`](examples/dft_fft.py). One bin is the definition, line by line:
 
 ```python
 def dft_bin(x, k):
@@ -306,7 +281,7 @@ uv run python -m debugger
 <details markdown="1">
 <summary>What you should see</summary>
 
-The distance is about 0.0017 at 160 Hz, 0.0154 at 165 Hz and 0.0013 at 170 Hz. It rises about ten times at the E of the chord and falls again. The clip lasts 2 seconds, so its bins are 0.5 Hz apart, and 5 Hz away is already far. The same happens at the other four strings.
+The distance is 0.00165 at 160 Hz, 0.01543 at 165 Hz and 0.00125 at 170 Hz. It rises about ten times at the E of the chord and falls again. The clip lasts 2 seconds, so its bins are 0.5 Hz apart, and 5 Hz away is already far. The same happens at the other four strings.
 
 The value is not exactly 0 between the notes. Real notes don't make a whole number of turns in the clip, and they fade. Exercise 7 looks at the first reason.
 
@@ -448,7 +423,6 @@ What we measured, with `naive_dft`, `fft_radix2` and `numpy.fft.fft` on random s
 
 ```bash
 uv run python -m debugger.export wave-product
-uv run python -m debugger.export two-phasors
 uv run python -m debugger.export dft-by-hand
 uv run python -m debugger.export phasor-sum     # --seed 1 for another phase
 uv run python -m debugger.export phasor-helix   # --seed 1 for another phase
@@ -481,7 +455,6 @@ Start here:
 
 - *Video, 20 min.* 3Blue1Brown, [But what is the Fourier Transform? A visual introduction](https://www.youtube.com/watch?v=spUNpyF58BY), 2018. The winding picture and the center of mass, in motion. It works with continuous time, so it has integrals where we have sums.
 - *Video, 29 min.* Reducible, [The Discrete Fourier Transform: Most Important Algorithm Ever?](https://www.youtube.com/watch?v=yYEMxqreA10), 2023. Follows almost the same route as this chapter: samples, a cosine probe, the problem with the phase, and the sine that solves it.
-- *Video, 4 min.* 3Blue1Brown, [e^(iπ) in 3.14 minutes, using dynamics](https://www.youtube.com/watch?v=v0YEaeIClKY), 2019. The argument about velocity that we used for Euler's formula.
 - *Interactive page.* Jack Schaedler, [Circles Sines and Signals: a walkthrough of the DFT](https://jackschaedler.github.io/circles-sines-signals/dft_walkthrough.html). An animation of every multiplication and sum in a DFT of 8 samples.
 
 Going deeper:
