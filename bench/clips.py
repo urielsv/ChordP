@@ -114,3 +114,41 @@ def bench_clips(seed: int = BENCH_SEED) -> tuple[Clip, ...]:
         for category, voicings, detuned in categories
         for synth in SYNTHS
     )
+
+
+RANDOM_STRUMS = 12  # per number of strings and per synth
+RANDOM_MAX_BASE_FRET = 9
+RANDOM_FRET_SPAN = 4
+
+
+def random_clips(seed: int = BENCH_SEED) -> tuple[Clip, ...]:
+    """Random voicings: 1 to 6 neighbouring strings, frets inside a hand span, half of them detuned.
+
+    The bench has the same few chords for every seed, and all its chords hold octaves. Here the
+    seed picks the voicings too, so an estimator can be developed on some seeds and measured on
+    others, with and without octaves.
+    """
+    rng = np.random.default_rng(seed)
+    clips: list[Clip] = []
+    for size in range(1, 7):
+        for synth in SYNTHS:
+            strums: list[Strum] = []
+            for i in range(RANDOM_STRUMS):
+                lowest = int(rng.integers(0, 7 - size))
+                base = int(rng.integers(0, RANDOM_MAX_BASE_FRET + 1))
+                frets = base + rng.integers(0, RANDOM_FRET_SPAN, size=size)
+                detune = rng.uniform(-MAX_DETUNE_CENTS, MAX_DETUNE_CENTS, size=6) * (i % 2)
+                chord = ChordConfig(
+                    tuple((lowest + k, int(fret)) for k, fret in enumerate(frets)),
+                    synth=synth,
+                    strum_ms=float(rng.uniform(10.0, 30.0)),
+                    direction="down" if rng.random() < 0.5 else "up",
+                    detune_cents=tuple(float(c) for c in detune),
+                    duration=STRUM_S,
+                )
+                strums.append(Strum(i * STRUM_S, chord))
+            category = f"{size} string" + ("s" if size > 1 else "")
+            config = ProgressionConfig(tuple(strums))
+            clip_seed = int(rng.integers(2**31))
+            clips.append(Clip(f"{category}, {synth}", category, synth, config, clip_seed))
+    return tuple(clips)

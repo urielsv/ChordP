@@ -8,8 +8,14 @@ import numpy as np
 import pytest
 
 from bench.__main__ import main
-from bench.clips import BENCH_SEED, SAMPLE_RATE, Clip, bench_clips
-from bench.run import ClipResult, evaluate, format_table
+from bench.clips import BENCH_SEED, SAMPLE_RATE, Clip, bench_clips, random_clips
+from bench.run import (
+    ClipResult,
+    evaluate,
+    evaluate_strums,
+    format_size_table,
+    format_table,
+)
 from bench.score import Score
 from chordp.synth.chord import ChordConfig
 from chordp.synth.progression import (
@@ -143,3 +149,51 @@ def test_the_summary_rows_add_the_counts_before_dividing() -> None:
     assert rows[-2][:2] == ["all", "additive"]
     assert rows[-2][-8:] == summed
     assert rows[-1][-8:] == summed
+
+
+def test_the_random_voicings_depend_only_on_the_seed_and_come_in_every_size() -> None:
+    clips = random_clips(1)
+    assert clips == random_clips(1) != random_clips(2)
+    assert {c.synth for c in clips} == SYNTHS
+    sizes = {len(s.notes) for c in clips for s in plan_progression(c.config)}
+    assert sizes == {1, 2, 3, 4, 5, 6}
+
+
+SIZES = Clip(
+    "sizes",
+    "sizes",
+    "additive",
+    ProgressionConfig(
+        (
+            Strum(0.0, ChordConfig(((1, 0),), duration=0.2)),  # A2
+            Strum(0.2, ChordConfig(((1, 0), (3, 2)), duration=0.2)),  # A2 A3
+            Strum(0.4, ChordConfig(((1, 0), (2, 2)), duration=0.2)),  # A2 E3
+            Strum(0.6, ChordConfig(((1, 5), (2, 0)), duration=0.2)),  # D3 D3: one pitch
+        )
+    ),
+    seed=5,
+)
+
+
+def test_the_size_table_counts_pitches_and_keeps_chords_with_octaves_apart() -> None:
+    results = evaluate_strums(lambda segment, *, sr: [110.0], [SIZES])
+    assert [r.pitches for r in results] == [1, 2, 2, 1]
+    assert [r.has_octave for r in results] == [False, True, False, False]
+    header, *rows = [line.split() for line in format_size_table(results).splitlines()]
+    assert header[:3] == ["notes", "octave", "synth"]
+    assert [row[:5] for row in rows] == [
+        ["1", "no", "additive", "2", "2"],
+        ["2", "no", "additive", "1", "2"],
+        ["2", "yes", "additive", "1", "2"],
+    ]
+
+
+def test_the_command_prints_the_size_table_and_takes_the_random_voicings(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("bench.__main__.random_clips", lambda seed: [SIZES])
+    main(["bench.estimators:silent", "--clips", "random", "--by-size"])
+    lines = capsys.readouterr().out.splitlines()
+    assert "random" in lines[0]
+    assert lines[1].split()[:3] == ["notes", "octave", "synth"]
+    assert len(lines) == 5

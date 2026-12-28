@@ -53,13 +53,47 @@ class Score:
         return self.matched / total if total else 0.0
 
 
+@dataclass(frozen=True)
+class PitchMatch:
+    """A true pitch and the estimate that found it, or None if it was missed."""
+
+    midi: int
+    estimate_hz: float | None
+    cents: float  # from the nearest string of that pitch; 0 when missed
+
+
+@dataclass(frozen=True)
+class Comparison:
+    """What became of every true pitch and of every wrong estimate."""
+
+    pitches: tuple[PitchMatch, ...]  # by pitch
+    octave_hz: tuple[float, ...]  # wrong, a true note moved by octaves
+    extra_hz: tuple[float, ...]  # wrong, nothing like it was played
+
+    @property
+    def score(self) -> Score:
+        matched = sum(p.estimate_hz is not None for p in self.pitches)
+        missed = len(self.pitches) - matched
+        return Score(matched, missed, len(self.octave_hz), len(self.extra_hz))
+
+
 def score_strum(
     truth: Sequence[NoteTruth],
     estimates_hz: Sequence[float],
     *,
     tolerance_cents: float = DEFAULT_TOLERANCE_CENTS,
 ) -> Score:
-    """Compare the estimated frequencies (Hz) of one strum with its notes."""
+    """Count what the estimated frequencies (Hz) of one strum got right and wrong."""
+    return compare_strum(truth, estimates_hz, tolerance_cents=tolerance_cents).score
+
+
+def compare_strum(
+    truth: Sequence[NoteTruth],
+    estimates_hz: Sequence[float],
+    *,
+    tolerance_cents: float = DEFAULT_TOLERANCE_CENTS,
+) -> Comparison:
+    """Compare the estimated frequencies (Hz) of one strum with its notes, one by one."""
     if not tolerance_cents > 0.0:
         raise ValueError(f"tolerance_cents must be positive, got {tolerance_cents}")
     estimates = np.asarray(estimates_hz, dtype=np.float64)
@@ -70,8 +104,10 @@ def score_strum(
     groups: dict[int, list[float]] = {}
     for note in truth:
         groups.setdefault(note.midi, []).append(float(mir_eval.util.hz_to_midi(note.f0_hz)))
+    groups = dict(sorted(groups.items()))
     refs = list(groups.values())
-    ests = sorted(float(midi) for midi in mir_eval.util.hz_to_midi(estimates))
+    hz = sorted(float(f) for f in estimates)
+    ests = [float(midi) for midi in mir_eval.util.hz_to_midi(np.array(hz))]
     # In semitones. The margin makes a bound like -50 cents inclusive despite float rounding.
     window = tolerance_cents / 100.0 + ROUNDING_SEMITONES
 
@@ -94,18 +130,26 @@ def score_strum(
         matching = mir_eval.util.match_events(
             np.arange(len(refs)), np.arange(len(ests)), window, distance=distance
         )
-    matched_ests = {j for _, j in matching}
-    matched_refs = [refs[i] for i, _ in matching]
-    wrong: list[float] = []
+    found = {i: j for i, j in matching}
+    matched_ests = set(found.values())
+    wrong: list[int] = []
     for j, est in enumerate(ests):
-        if j in matched_ests or any(within(est, ref) for ref in matched_refs):
+        if j in matched_ests or any(within(est, refs[i]) for i in found):
             continue
-        if not within(est, wrong):
-            wrong.append(est)
-    octave = sum(any(octave_off(est, ref) for ref in refs) for est in wrong)
-    return Score(
-        matched=len(matching),
-        missed=len(refs) - len(matching),
-        octave=octave,
-        extra=len(wrong) - octave,
+        if not within(est, [ests[k] for k in wrong]):
+            wrong.append(j)
+    is_octave = {j: any(octave_off(ests[j], ref) for ref in refs) for j in wrong}
+
+    pitches: list[PitchMatch] = []
+    for i, (midi, ref) in enumerate(groups.items()):
+        if i in found:
+            est = ests[found[i]]
+            off = 100.0 * min((est - r for r in ref), key=abs)
+            pitches.append(PitchMatch(midi, hz[found[i]], off))
+        else:
+            pitches.append(PitchMatch(midi, None, 0.0))
+    return Comparison(
+        tuple(pitches),
+        octave_hz=tuple(hz[j] for j in wrong if is_octave[j]),
+        extra_hz=tuple(hz[j] for j in wrong if not is_octave[j]),
     )
