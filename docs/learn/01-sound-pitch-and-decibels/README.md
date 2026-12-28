@@ -221,7 +221,7 @@ def string_note(f0, partials, seconds=2.0):
     return y * np.exp(-2 * t) * fade
 ```
 
-`NAMES` is the list of the twelve names from C to B, and `SR` is 44 100. The amplitudes $1/n$ and the decay $e^{-2t}$ are not measured from a guitar. They are a simple choice that sounds plucked. The `fade` brings the last 0.05 s down to zero, because a sound that is cut off ends with a click. The project has a function that writes samples between −1 and 1 to a sound file, so three lines are enough to hear a note:
+`NAMES` is the list of the twelve names from C to B, and `SR` is 44 100. The amplitudes $1/n$ and the decay $e^{-2t}$ are not measured from a guitar. They are a simple choice that sounds plucked. The `fade` brings the last 0.05 s down to zero, because a sound that is cut off ends with a click. The project has a function that writes samples between −1 and 1 to a sound file, so a few lines are enough to hear a note:
 
 ```python
 import numpy as np

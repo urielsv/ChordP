@@ -85,7 +85,7 @@ The distance in **Frequency** at which the ear begins to treat two tones separat
 The regular swelling of two tones of nearly equal **Frequency**, as many times per second as their difference in hertz.
 
 **Comb filter**:
-What a sound added to a delayed copy of itself goes through: evenly spaced frequencies cancel, and those halfway between them double.
+What happens to a sound when an equally strong, delayed copy of it is added: evenly spaced frequencies cancel, and those halfway between them double.
 
 **Sample**:
 One of the numbers that stand for a sound in a computer: its value at one instant.
