@@ -1,5 +1,6 @@
 """The numbers printed in chapter 08: the examples, the tables, the side trips, the exercises."""
 
+import librosa
 import numpy as np
 import pytest
 from constant_q import cqt_bin, q_factor
@@ -16,6 +17,7 @@ from chordp.dsp.cqt import (
     cqt_window_lengths,
 )
 from chordp.dsp.stft import RealArray, StftConfig, stft
+from chordp.dsp.windows import hann
 from chordp.synth.chord import ChordConfig, render_chord
 from chordp.synth.signals import sine
 from chordp.synth.strings import midi_to_hz
@@ -132,6 +134,8 @@ def test_the_ear() -> None:
     assert place_mm(8000) - place_mm(4000) == pytest.approx(4.9, abs=0.05)
     assert place_mm(midi_to_hz(52)) - place_mm(midi_to_hz(40)) == pytest.approx(2.2, abs=0.05)
     assert midi_to_hz(40) / ear_bandwidth(midi_to_hz(40)) == pytest.approx(2.5, abs=0.05)
+    w = hann(1024)  # a box as high as the peak that passes the same noise, in DFT bins
+    assert len(w) * np.sum(w**2) / np.sum(w) ** 2 == pytest.approx(1.5)
     gaps = {40: (21, 35), 52: (43, 45), 64: (86, 65)}
     for midi, expected in gaps.items():
         low, high = midi_to_hz(midi), midi_to_hz(midi + 4)
@@ -147,7 +151,7 @@ def test_double_speed_is_the_same_picture_an_octave_up() -> None:
     before = np.abs(cqt_kernel(slow, SR, CqtConfig(hop_length=512)))
     after = np.abs(cqt_kernel(slow[::2], SR, CqtConfig(hop_length=256)))
     n = before.shape[0] - 36
-    assert np.abs(before[:n] - after[36:]).max() / before.max() < 4e-3
+    assert np.abs(before[:n] - after[36:]).max() / before.max() == pytest.approx(0.0033, abs=1e-4)
 
 
 def test_exercise_1() -> None:
@@ -201,3 +205,16 @@ def test_exercise_6_and_7() -> None:
     window = 1 / (e5 / Q + gamma)
     assert window * 1000 == pytest.approx(66, abs=0.5)
     assert window * e5 == pytest.approx(43, abs=0.5)
+
+
+def test_librosa_has_another_q_and_the_same_gamma() -> None:
+    r = 2 ** (2 / 36)
+    q_librosa = (r + 1) / (r - 1)
+    assert q_librosa == pytest.approx(51.94, abs=0.005)
+    assert pytest.approx(51.44, abs=0.005) == Q
+    freqs, gamma = cqt_frequencies(SR, CqtConfig()), 4 - midi_to_hz(40) / Q
+    lengths, _ = librosa.filters.wavelet_lengths(
+        freqs=freqs, sr=SR, window="hann", gamma=gamma, alpha=1 / q_librosa
+    )
+    np.testing.assert_allclose(lengths, SR / (freqs / q_librosa + gamma))
+    assert lengths[12] / SR * 1000 == pytest.approx(251, abs=0.5)

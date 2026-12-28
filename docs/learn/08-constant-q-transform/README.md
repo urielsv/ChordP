@@ -32,9 +32,9 @@ A longer frame gives finer bins, but for every note at once. A frame long enough
 
 Two notes that start in step drift apart, and to tell them apart you must wait until one has gained about a full turn on the other. E2 and F2 differ by 4.9 Hz, so that takes 1/4.9 of a second, 204 ms. E5 and F5 differ by 39 Hz and need 26 ms. Now count how many times the lower note vibrates during the wait: 82.4 × 0.204 = 16.8 cycles. For E5, 659.3 × 0.0255 = 16.8 cycles again. **The time changes along the neck, but the number of cycles does not**, because a semitone is the same *ratio* everywhere.
 
-That is the design. Each bin gets a window that holds the same number of cycles of its own frequency. This number is called **Q**, and the result is the **constant-Q transform** (CQT). Its bins are spaced by equal ratios, so many per octave.
+That is the design. Each bin gets a window that holds the same number of cycles of its own frequency. This number is called **Q**, and the result is the **constant-Q transform** (CQT). Its bins are spaced by equal ratios, with a fixed number of them in every octave.
 
-The left side of the next figure shows the probes of three bins, an octave apart, already multiplied by their windows. Compare their lengths, and then the widths of their peaks on the right.
+The left side of the next figure shows the probes of three bins, an octave apart, already multiplied by their windows. This transform has three bins per semitone, so its windows are three times as long as the wait we just computed. Compare their lengths, and then the widths of their peaks on the right.
 
 ![Left: windowed waves of E2, E3 and E4, lasting 624, 312 and 156 ms, each with the same number of cycles. Right: their spectra on a note axis, three peaks with the same shape and width.](../../figures/08-constant-q-transform/cqt-kernels.png)
 
@@ -64,7 +64,7 @@ $$\text{first half: } \frac{1 - i - 1 + i}{4} = 0, \qquad \text{second half: } \
 
 Silence, then a wave. The value is 1 and not 2 because the other half of a real wave is in the phasor that turns the other way.
 
-**The 1 Hz bin** turns an eighth of a turn per sample. Four samples later the probe points the opposite way, so we can subtract the second half of $x$ from the first, as the FFT does, and use only four probes. The differences are $0, 2, 4, 2$:
+**The 1 Hz bin** turns an eighth of a turn per sample. Four samples later the probe points the opposite way: it is the same number times $-1$. So we can subtract the second half of $x$ from the first and use only four probes. The differences are $0, 2, 4, 2$:
 
 $$\frac{0 + 2\,e^{-i\pi/4} + 4\,e^{-i\pi/2} + 2\,e^{-i3\pi/4}}{8} = \frac{-(4 + 2\sqrt2)\,i}{8} \approx -0.85\,i.$$
 
@@ -112,7 +112,7 @@ The bin $k$ at the time of sample $c$ is the average of chapter 04, with a windo
 
 $$X[k] = \frac{\sum_n w_k[n]\; x[c + n]\; e^{-i2\pi f_k n/f_s}}{\sum_n w_k[n]},$$
 
-where $n$ counts samples from the center, so it is negative on the left half. Dividing by the sum of the window makes it a *weighted* average. Without the division, the low bins would add up more samples and read higher for the same loudness. With it, a wave of amplitude $A$ on a bin reads $A/2$, whether its window has 13 763 samples or 107.
+where $n$ counts samples from the center, so it is negative on the left half. Dividing by the sum of the window makes it a *weighted* average. Without the division, the low bins would add up more samples and read higher for the same loudness. With it, a wave of amplitude $A$ on a bin reads $A/2$, however long its window is. At 22 050 Hz, the window of E2 has 13 763 samples, and the one of the highest bin, at 10.6 kHz, has 107.
 
 ### Do neighbouring notes separate?
 
@@ -131,21 +131,36 @@ With 12 bins, a neighbour that isn't sounding reads half as strong as the real n
 
 ### The fast version
 
-The direct sum is slow because the low windows are long. At 22 050 Hz, the 265 bins above C2 need 903 813 multiplications per frame, and half of them are spent on the lowest octave (exercise 5).
+The direct sum is slow because the low windows are long. This project computes 265 bins, from C2 up to 10.6 kHz, where the main lobe of the last one still fits below the Nyquist frequency. At 22 050 Hz they need 903 813 multiplications per frame, and half of them are spent on the lowest octave (exercise 5).
 
-An FFT of the frame has most of that work done already, in the wrong bins. Can we get the CQT bins out of the DFT bins? Take a frame $s[n]$ of $N$ samples, longer than every window. Collect everything that multiplies the signal into one list, the **kernel** of the bin, with zeros outside its window:
+An FFT of the frame has most of that work done already, in the wrong bins. Can we get the CQT bins out of the DFT bins? It takes two steps: write the bin as a sum over DFT bins, and then find out that most of that sum can be left out. The first step takes most people two readings.
 
-$$g_k[n] = \frac{w_k[n]\,e^{-i2\pi f_k n/f_s}}{\sum_m w_k[m]}, \qquad X[k] = \sum_n g_k[n]\,s[n].$$
+**From samples to DFT bins.** Take a frame $s[n]$ of $N$ samples, longer than every window, and count $n$ from its start, as the DFT does. The center of the window goes to the middle of the frame, $n = N/2$. Collect everything that multiplies the signal into one list, the **kernel** of the bin:
 
-Now write $s[n]$ with the inverse DFT of chapter 04, as a sum of its phasors, and add over $n$ first:
+$$g_k[n] = \frac{w_k\,e^{-i2\pi f_k (n - N/2)/f_s}}{\text{sum of } w_k} \text{ inside the window, and } 0 \text{ outside}, \qquad X[k] = \sum_{n=0}^{N-1} g_k[n]\,s[n].$$
 
-$$X[k] = \sum_n g_k[n]\;\frac1N\sum_j S[j]\,e^{i2\pi jn/N} = \sum_j S[j]\,\underbrace{\frac1N\sum_n g_k[n]\,e^{i2\pi jn/N}}_{G_k[j]}.$$
+This is the transform of before, with a new name for its products. Now replace $s[n]$ by what the inverse DFT of chapter 04 says it is, a sum of phasors with the bins $S[j]$ of the frame as starting points:
 
-The bracket is the inverse DFT of the kernel. It doesn't depend on the sound, so we compute it once and keep it. We call $G_k$ the **spectral kernel**. A sum over samples became a sum over DFT bins, with exactly the same result.
+$$X[k] = \sum_n g_k[n]\;\frac1N\sum_j S[j]\,e^{i2\pi jn/N}.$$
 
-So far this has gained nothing: $G_k$ has $N$ values too. But look at the right side of the first figure again. The spectrum of a windowed wave is a narrow peak and side lobes that fall away. Nearly all of the $G_k[j]$ are close to zero, and we can drop them. The dashed line is 60 dB below the peak. For the bin of E2, 28 values out of 32 768 are above it.
+Both sums are finite, so we can add in the other order, over $n$ first. $S[j]$ doesn't depend on $n$ and comes out:
 
-Each frame now costs one FFT, 245 760 multiplications with the count of chapter 04, plus 182 326 for the values that we kept in all 265 bins. That is less than half of the direct sum. The low bins, which were the expensive ones, became the cheapest: a long wave has a narrow peak.
+$$X[k] = \sum_j S[j]\,G_k[j], \qquad G_k[j] = \frac1N\sum_n g_k[n]\,e^{i2\pi jn/N}.$$
+
+We call $G_k$ the **spectral kernel**. Its formula is that of the inverse DFT, with the kernel in the place where chapter 04 had the bins. Nothing here goes "back to sound": we only use that the recipe, and so the FFT, is the same. What matters is that $G_k$ doesn't depend on the sound, so we compute it once and keep it.
+
+**Most of the sum is almost zero.** So far we have gained nothing: $G_k$ has $N$ values, more than the window had. But look at the right side of the first figure again. The spectrum of a windowed wave is a narrow peak and side lobes that fall away, and $G_k$ is that spectrum. We drop every value more than 60 dB below the peak, less than a thousandth of it: the dashed line in the figure. For the bin of E2, 28 values out of 32 768 are left.
+
+These are the multiplications per frame, for all 265 bins:
+
+| Method | Multiplications |
+|---|---|
+| Direct sum | 903 813 |
+| Fast: one FFT of $N = 32\,768$, $\frac N2\log_2 N$ | 245 760 |
+| Fast: the values that we kept | 182 326 |
+| Fast: total | 428 086 |
+
+The low bins, which were the expensive ones, are now the cheapest: a long wave has a narrow peak.
 
 Judith Brown described the direct transform for music in 1991, and this method, with Miller Puckette, a year later.
 
@@ -154,20 +169,24 @@ Judith Brown described the direct transform for music in 1991, and this method, 
 One bin, straight from the definition. `center` is the sample in the middle of the window:
 
 ```python
+def window_length(f, sr, q):
+    return 2 * int(q * sr / f / 2) + 1  # odd, so that one sample is in the middle
+
+
 def cqt_bin(x, center, f, sr, q):
-    half = round(q * sr / f) // 2
-    n = np.arange(-half, half + 1)
-    w = hann(len(n))
+    length = window_length(f, sr, q)
+    n = np.arange(length) - length // 2
+    w = hann(length)
     return np.sum(w * x[center + n] * np.exp(-2j * np.pi * f * n / sr)) / np.sum(w)
 ```
 
-The spectral kernel puts the same products in an array as long as the FFT, and takes the inverse DFT, which in numpy already includes the $1/N$:
+The spectral kernel puts the same products in the middle of an array as long as the FFT, and takes the inverse DFT, which in numpy already includes the $1/N$:
 
 ```python
 def spectral_kernel(f, sr, q, n_fft):
-    half = round(q * sr / f) // 2
-    n = np.arange(-half, half + 1)
-    w = hann(len(n))
+    length = window_length(f, sr, q)
+    n = np.arange(length) - length // 2
+    w = hann(length)
     g = np.zeros(n_fft, dtype=complex)
     g[n_fft // 2 + n] = w * np.exp(-2j * np.pi * f * n / sr) / np.sum(w)
     return np.fft.ifft(g)
@@ -202,7 +221,11 @@ The strikes are not lost. They are in the high partials of the same string, whos
 
 To see the trade on a chord, open the debugger (`uv run python -m debugger`), go to the CQT spectrogram and change the bins per octave. The dotted lines mark where a window starts to hang over the edge of the clip.
 
-## Side trip: a chord shape is a picture you can slide
+## Side trips
+
+You can skip these three. The exercises and the later chapters don't need them.
+
+### Side trip: a chord shape is a picture you can slide
 
 A barre chord is one shape for your hand. Hold the E shape at fret 1 and it is F major; slide it to fret 5 and it is A major. Every note went up by 4 semitones, a factor of $2^{4/12} = 1.26$, and so did every partial of every note.
 
@@ -210,7 +233,7 @@ On an axis in hertz, multiplying stretches the picture: a peak at 100 Hz moves 2
 
 ![Two spectra of an F and an A barre chord with the same shape. In the STFT the peaks of the two chords drift apart as frequency grows. In the CQT the A chord is the F chord moved 12 bins to the right.](../../figures/08-constant-q-transform/cqt-chord-shape.png)
 
-We measured how alike they are with the correlation of the two spectra, which is 1 for identical shapes. In the CQT, after sliding by 12 bins, it is 0.98. In the STFT the best slide we could find gives 0.60.
+To measure how alike two spectra are we use their **correlation**. Subtract from each list its own average, scale both to length 1, and take the dot product. It is 1 when the two have the same shape, whatever their overall level, and near 0 when they have nothing in common. In the CQT, after sliding by 12 bins, it is 0.98. In the STFT the best slide we could find gives 0.60.
 
 A single note has a fixed pattern too. Partial $n$ is at $n$ times the first one, so it is $36\log_2 n$ bins above it, whatever the note:
 
@@ -227,7 +250,7 @@ Finding a note becomes finding one known pattern at an unknown position. This wa
 
 The slide is not perfect on a real guitar. The stiffness of [chapter 07](../07-string-physics-and-karplus-strong/README.md) sharpens the high partials, by more when the string is shorter, and each string decays at its own speed. The pattern bends a little, and how it bends says something about which string you played.
 
-## Side trip: the filter bank in your ear
+### Side trip: the filter bank in your ear
 
 Inside the inner ear, the cochlea, runs a membrane about 35 mm long. High notes shake it most near the entrance and low notes near the far end. Each place on it answers to a band of frequencies, so it is a bank of filters. It is often said that the ear works like a constant-Q transform. How true is that?
 
@@ -237,7 +260,7 @@ The width of its filters tells the same story. It has been measured by asking pe
 
 $$\text{width} = 24.7 + 0.108 f.$$
 
-The figure puts it next to our two transforms, all measured in the same way.
+This width is an **equivalent rectangular bandwidth** (ERB). A real filter has sloping sides, so we ask how wide a box of the same height would have to be to let through the same amount of noise. We can ask it of our bins too: with a Hann window, a bin is as wide as a box of 1.5 DFT bins. The figure compares the three on that measure.
 
 ![Filter width against frequency, both on log axes. The STFT is a flat line at 16 Hz. The CQT is a straight rising line, always below the dotted line of one semitone. The ear's curve is above all of them; it is nearly flat in the bass and rises parallel to the CQT above about E5.](../../figures/08-constant-q-transform/cqt-ear-bandwidth.png)
 
@@ -245,27 +268,29 @@ For high notes the second term wins, the width is a fixed fraction of the freque
 
 The other thing to see is that the ear's filters are *wide*, more than a semitone everywhere. Two notes a semitone apart always share a filter. So how can you tune a string to a few cents? Because one note alone is a different question. The width of a filter limits how close two simultaneous notes can be, not how precisely you can place one. (In a plain DFT, too, the peak of a single clean wave can be located far more finely than one bin.)
 
-**Hear it.** When two notes share a filter, they beat inside it, and we hear roughness. Plomp and Levelt found in 1965 that two plain tones sound worst about a quarter of the ear's bandwidth apart, and smooth again when they are a full bandwidth apart. (They used the *critical bandwidth*, an older measure that is about 100 Hz wide in the bass, wider than the formula above, so the worst difference there is about 25 Hz.) A major third, the interval that makes a chord major, is 4 semitones:
+**Hear it.** The side trip about beats in chapter 02 has the rule of Plomp and Levelt: two plain tones sound worst about a quarter of a *critical bandwidth* apart, and smooth again a full one apart. The critical bandwidth is an older measure of the same filters. It comes out wider than the ERB, about 100 Hz everywhere below 500 Hz. So the rule is about hertz, and the same interval changes character along the neck. Take a major third, the interval that makes a chord major, 4 semitones:
 
-| Third | Difference | Ear's filter there |
-|---|---|---|
-| E2 and G♯2 | 21 Hz | 35 Hz |
-| E3 and G♯3 | 43 Hz | 45 Hz |
-| E4 and G♯4 | 86 Hz | 65 Hz |
+| Third | Difference | ERB there | Difference in critical bandwidths |
+|---|---|---|---|
+| E2 and G♯2 | 21 Hz | 35 Hz | 0.21 |
+| E3 and G♯3 | 43 Hz | 45 Hz | 0.43 |
+| E4 and G♯4 | 86 Hz | 65 Hz | 0.86 |
+
+The first pair is close to the worst distance, and the last is almost a full bandwidth apart.
 
 ```bash
 uv run python docs/learn/08-constant-q-transform/examples/low_thirds.py
 ```
 
-Use headphones; small speakers can't play the first pair. It should buzz, and the last one should sound like two calm notes, though both are the same interval. Now look at your open E chord: E2, B2, E3, G♯3, B3, E4. The low strings are a fifth and an octave apart, and the third arrives only on the G string.
+Use headphones; small speakers can't play the first pair. By the rule it should buzz, and the last one should sound like two calm notes, though both are the same interval. Now look at your open E chord: E2, B2, E3, G♯3, B3, E4. The low strings are a fifth and an octave apart, and the third arrives only on the G string.
 
 How solid is this? That the ear has filters which widen with frequency is well established. The exact numbers are averages over listeners at moderate loudness, and the fit is normally used from 100 Hz up, so E2 is just outside it. How rough an interval *should* sound in music is also a matter of taste and habit.
 
 You will meet the same idea under another name in speech recognition: the **mel scale**, built from experiments on what people judge to be equal steps of pitch. It is also nearly even in hertz for low notes and logarithmic for high ones. It is a good axis for voices. For us it would be a bad one, because on it a chord shape changes as it slides.
 
-## Side trip: the same wave, stretched
+### Side trip: the same wave, stretched
 
-All the kernels in the first figure are one shape, a Hann bump over 51.4 cycles, stretched to different lengths. A family made by stretching one small wave is called a family of **wavelets**, and the CQT is a close relative of the *wavelet transform*. Both were being tried on music in the late 1980s: Brown and Puckette's paper mentions a group in Marseille that worked with wavelets.
+All the kernels in the first figure are one shape, a Hann bump over 51.4 cycles, stretched to different lengths. A family made by stretching one small wave is called a family of **wavelets**, and the CQT is a close relative of the *wavelet transform*. Both were being tried on music in the late 1980s: the first page of Brown and Puckette's paper cites the "wavelet transform" that a music group in Marseille had proposed in 1988, in an article by Richard Kronland-Martinet.
 
 Building everything from one shape has a consequence that an STFT can't have. Play a recording at double speed, so $y(t) = x(2t)$. We know that it sounds an octave higher and lasts half as long. What happens to its CQT?
 
@@ -281,7 +306,7 @@ Every $\tau$ comes with a 2. Substitute $u = 2\tau$, so $d\tau = du/2$:
 
 $$Y(t, 2f) = \frac{f}Q \int x(2t + u)\, w\!\left(\frac{fu}{Q}\right) e^{-i2\pi fu}\,du = X(2t, f).$$
 
-The CQT of the fast recording is the *same picture*, moved up one octave and squeezed to half its length, with nothing else changed. We checked it on a synthetic chord at two speeds: the two CQTs differ by at most 0.3 % of the largest value, because in samples the windows have to be rounded to whole lengths. The substitution fails for the STFT, because its window doesn't depend on $f$ and keeps its length while the sound shrinks.
+The CQT of the fast recording is the *same picture*, moved up one octave and squeezed to half its length, with nothing else changed. We checked it on a synthetic chord at two speeds: the two CQTs differ by up to 0.33 % of the largest value, because in samples the windows have to be rounded to whole lengths. The substitution fails for the STFT, because its window doesn't depend on $f$ and keeps its length while the sound shrinks.
 
 Where do the relatives part? Many wavelet transforms use very few cycles, close to our example by hand with $Q = 1$: one bin per octave. That locates a click or an edge very well and is useless for telling E from F. Music needs a Q of 17 or more, and then the fast algorithms made for wavelets of low Q don't fit.
 
@@ -397,7 +422,7 @@ We need $82.4/51.4 + \gamma = 1/0.25 = 4$ Hz, so $\gamma = 2.4$ Hz.
 
 At E5, $f/Q = 12.8$ Hz, and the window goes from 78 ms to $1/15.2 = 66$ ms. The constant matters less and less as $f$ grows.
 
-The window of E2 now holds 20.6 cycles and the one of E5 holds 43, so Q is not constant. This is called a **variable-Q transform**, and librosa has it as [`librosa.vqt`](https://librosa.org/doc/latest/api/generated/librosa.vqt.html), with this same $\gamma$. The centers of the bins haven't moved, so the peaks of a chord still slide by a fixed number of bins, but the peaks get wider in the bass. As in exercise 2, what you gain in time you lose in telling E2 from F2.
+The window of E2 now holds 20.6 cycles and the one of E5 holds 43, so Q is not constant. This is called a **variable-Q transform**, and librosa has it as [`librosa.vqt`](https://librosa.org/doc/latest/api/generated/librosa.vqt.html), which adds the same $\gamma$ in hertz. Its $Q$ is 1 % above ours, so its window at E2 lasts 251 ms. The centers of the bins haven't moved, so the peaks of a chord still slide by a fixed number of bins, but the peaks get wider in the bass. As in exercise 2, what you gain in time you lose in telling E2 from F2.
 
 </details>
 
@@ -409,7 +434,7 @@ Choices, with their alternatives:
 
 - **36 bins per octave.** librosa's default is 12, which can't separate semitones with our Q (see the table). The cost is the window of 624 ms.
 - **The lowest bin is C2,** below the low E, so that a dropped tuning still fits.
-- **Which bins exist.** By default the top bin is the last one whose whole main lobe is below the Nyquist frequency: 265 bins with Hann at 22 050 Hz, up to 10.6 kHz. Two more centers would fit below it. In those, the wave and its mirror image both fall in the main lobe, and the level of a steady tone swings by more than 50 %. Blackman has a wider lobe and gets 264.
+- **Which bins exist.** By default the top bin is the last one whose whole main lobe is below the Nyquist frequency: 265 bins with Hann at 22 050 Hz, up to 10.6 kHz. Two more centers would fit below it. A real wave at $f$ also has a half that turns backwards, and sampling puts that mirror image at $f_s - f$, just above the Nyquist frequency when $f$ is just below. In those two bins the wave and its image both fall in the main lobe, and the level of a steady tone swings by more than 50 %. Blackman has a wider lobe and gets 264.
 - **A weighted average.** `librosa.cqt` by default multiplies each bin by $\sqrt{N_k}$, which gives noise the same level in all bins. We keep the amplitude readable instead: a wave of amplitude $A$ reads $A/2$, within 0.3 % for Hann. The rectangular window has high side lobes that catch the mirror image, and its last bins are up to 10 % off.
 - **Zeros outside the clip.** The first frame of a steady E2 reads half its level, and the right level comes after 0.31 s, half a window.
 - **A threshold of 60 dB.** Values of the spectral kernel below 0.001 of its peak are dropped. That keeps 2.1 % of them, with an error of 0.0011 of the largest value on a chord. At 0.0001 we keep 4.5 % for an error of 0.00011, and at 0.01, 1.0 % for 0.0045. At 0 the fast version equals the direct one to $10^{-14}$.
@@ -421,9 +446,15 @@ Choices, with their alternatives:
 It is fast, and it moves things a little. After six halvings the samples are 2.9 ms apart, and each low window is centered and rounded on that coarse grid. On our chord the two transforms differ by up to 0.6 % of the largest value. Two checks show that this is the cause:
 
 - With a hop of 511 samples librosa can't halve anything, because an odd hop has no half. The difference on the chord falls to 0.02 %.
-- What is left has two sources: librosa moves the first sample of each window to its other end, and it drops the part of each kernel that turns backwards. A test version that imitates both agrees with librosa to $10^{-6}$ with all four windows.
+- What is left has two sources: librosa's window starts one sample later, so the value that ours has at the start sits at the far end of its window, and it drops the part of each kernel that turns backwards. A test version that imitates both agrees with librosa to $10^{-6}$ with all four windows.
 
 ![Our CQT, librosa's, and their difference. The first two panels look the same. The difference is some 45 dB or more below the peak.](../../figures/08-constant-q-transform/cqt-ab.png)
+
+One difference is not in these numbers, because the adapter removes it. librosa measures the width of a bin from its two neighbours and not only from the next one:
+
+$$Q_\text{librosa} = \frac{f_{k+1} + f_{k-1}}{f_{k+1} - f_{k-1}} = \frac{2^{2/b} + 1}{2^{2/b} - 1},$$
+
+which is 51.94 for 36 bins per octave, 1 % more than our 51.44. `librosa.cqt` has a parameter that scales the length of all the windows, `filter_scale`, and the adapter sets it to the ratio of the two. If you call `librosa.cqt` yourself, its windows are 1 % longer than ours.
 
 So our tolerance against librosa is 0.02 for the windows that fade out and 0.08 for the rectangular one, and $10^{-6}$ for the version that imitates it. The tests are in [`tests/test_cqt.py`](https://github.com/urielsv/ChordP/blob/main/tests/test_cqt.py).
 
@@ -480,19 +511,19 @@ Start here:
 
 - *Video, 15 min.* This Unravels, [Fast Fourier Transform and Constant Q Explanation](https://www.youtube.com/watch?v=Cl-m4X3rwac). Goes from samples to the DFT as a matrix, then windows, and ends with the constant-Q transform.
 - *Notebook.* Müller, FMP Notebooks, [Log-Frequency Spectrogram and Chromagram](https://www.audiolabs-erlangen.de/resources/MIR/FMP/C3/C3S1_SpecLogFreq-Chromagram.html). The other way to get a note axis: keep the STFT and add its bins into semitones. It shows on a piano scale what goes missing in the bass.
-- *Video, 1 min.* [Basilar Membrane Motion 4: Bach's Toccata & Fugue](https://www.youtube.com/watch?v=nEt25kwLIdU). An animation by the Howard Hughes Medical Institute of the membrane of the second side trip, moving to music.
+- *Video, 1 min.* [Basilar Membrane Motion 4 Bach's Tocata & Fugue](https://www.youtube.com/watch?v=nEt25kwLIdU). An animation that its page credits to the Howard Hughes Medical Institute, of the membrane of the second side trip, moving to music.
 
 Going deeper:
 
 - *Video, 34 min.* Artem Kirsanov, [Wavelets: a mathematical microscope](https://www.youtube.com/watch?v=jnxqHcObNK4), 2022. Builds the wavelet transform from the trade between time and frequency.
 - *Video, 31 min.* Valerio Velardo, [Mel Spectrograms Explained Easily](https://www.youtube.com/watch?v=9GHCiiDLHQ4). What the mel scale is and how its filters are made.
-- *Book, free online.* Smith and Abel, *Bark and ERB Bilinear Transforms*, [Equivalent Rectangular Bandwidth](https://ccrma.stanford.edu/~jos/bbt/Equivalent_Rectangular_Bandwidth.html). The formula for the ear's filters, drawn next to the older critical bandwidth.
+- *Book, free online.* Smith and Abel, *Bark and ERB Bilinear Transforms*, [Equivalent Rectangular Bandwidth](https://ccrma.stanford.edu/~jos/bbt/Equivalent_Rectangular_Bandwidth.html). The formula for the ear's filters, drawn next to the older critical bandwidth and its rule of thumb of 100 Hz below 500 Hz.
 - *Reference page.* Handbook for Acoustic Ecology, [Consonance](https://www.sfu.ca/sonic-studio-webdav/cmns/Handbook/Consonance.html). The curve of Plomp and Levelt, and what it predicts for the intervals of the scale.
 - *Paper.* Schörkhuber and Klapuri, [Constant-Q transform toolbox for music processing](https://doi.org/10.5281/zenodo.849741), 2010 (free). The recursive downsampling that librosa uses, with a transform that can be inverted approximately.
 
 Original source:
 
-- *Paper.* Brown, [Calculation of a constant Q spectral transform](https://doi.org/10.1121/1.400476), JASA, 1991 (paywalled). The direct transform, on violin, piano and flute, with 24 bins per octave. Its introduction is easy to follow after this chapter.
-- *Paper.* Brown and Puckette, [An efficient algorithm for the calculation of a constant Q transform](https://doi.org/10.1121/1.404385), JASA, 1992 (paywalled). The spectral kernels, in four pages. It writes our swap of sums as Parseval's equation, with a complex conjugate.
+- *Paper.* Brown, [Calculation of a constant Q spectral transform](https://doi.org/10.1121/1.400476), JASA, 1991 (paywalled; [free scan at Columbia](https://www.ee.columbia.edu/~dpwe/papers/Brown91-cqt.pdf)). The direct transform, on violin, piano and flute, with 24 bins per octave. Its introduction is easy to follow after this chapter.
+- *Paper.* Brown and Puckette, [An efficient algorithm for the calculation of a constant Q transform](https://doi.org/10.1121/1.404385), JASA, 1992 (paywalled; [archived copy from the author's page](https://web.archive.org/web/20160304022524/http://academics.wellesley.edu/Physics/brown/pubs/effalgV92P2698-P2701.pdf)). The spectral kernels, in four pages. It writes our swap of sums as Parseval's equation, with a complex conjugate.
 - *Paper.* Glasberg and Moore, [Derivation of auditory filter shapes from notched-noise data](https://doi.org/10.1016/0378-5955(90)90170-T), Hearing Research, 1990 (paywalled). The experiments behind the width of the ear's filters.
 - *Paper.* Greenwood, [A cochlear frequency-position function for several species—29 years later](https://doi.org/10.1121/1.399052), JASA, 1990 (paywalled). The map from place to frequency. The [formula with its human constants](https://en.wikipedia.org/wiki/Greenwood_function) is on Wikipedia.

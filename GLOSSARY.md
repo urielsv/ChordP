@@ -154,6 +154,10 @@ librosa's way to compute a **CQT**: do the top octave, halve the **Sample rate**
 **Variable-Q transform**:
 A **CQT** whose windows are shortened in the bass, by adding a constant $\gamma$ to the width $f_k/Q$ of every bin. Its **Q** falls towards the low notes.
 
+**Equivalent rectangular bandwidth** (ERB):
+The width of a box-shaped filter, as high as the real one at its peak, that lets through the same amount of noise. A Hann window's is 1.5 DFT bins.
+_Avoid_: critical bandwidth (an older and wider measure of the ear's filters)
+
 **Wavelet**:
 One small wave that is stretched to get the probe of every frequency. The kernels of a **CQT** are such a family, with many cycles each.
 
