@@ -47,7 +47,7 @@ This is called **octave ambiguity**, and it can go wrong in two ways:
 - **An invented octave.** One string sounds, its even partials are strong, and we report the octave as a second note.
 - **A missed octave.** Two strings sound, and we take the taller peaks for the character of a single one.
 
-Any rule that makes one mistake rarer makes the other more common. Most of what follows is about where to stand between them.
+Being stricter against one of these mistakes makes the other more common. Most of what follows is about where to stand between them.
 
 ## An example by hand
 
@@ -55,21 +55,25 @@ Any rule that makes one mistake rarer makes the other more common. Most of what 
 
 Our guitar has very simple strings: four partials, and partial $n$ has $1/n$ of the height of the first. Someone plays A2 with height 24 and E3 with height 18:
 
-| Peak (Hz) | 110 | 165 | 220 | 330 | 440 | 495 | 660 |
-|---|---|---|---|---|---|---|---|
-| from A2 | 24 | | 12 | 8 | 6 | | |
-| from E3 | | 18 | | 9 | | 6 | 4.5 |
-| **what we see** | **24** | **18** | **12** | **17** | **6** | **6** | **4.5** |
+| Peak (Hz) | from A2 | from E3 | what we see |
+|---|---|---|---|
+| 110 | 24 | | **24** |
+| 165 | | 18 | **18** |
+| 220 | 12 | | **12** |
+| 330 | 8 | 9 | **17** |
+| 440 | 6 | | **6** |
+| 495 | | 6 | **6** |
+| 660 | | 4.5 | **4.5** |
 
 At 330 Hz both strings have a partial, the third of A2 and the second of E3, and we see a single peak. (We add the heights as if the two sines were in step. In a real recording they can also work against each other, which is one more reason not to trust a shared peak.)
 
-Now forget the two middle rows. We have seven peaks and don't know how many notes there are.
+Now forget the two middle columns. We have seven peaks and don't know how many notes there are.
 
 **Round 1: score.** The salience of a candidate adds the peaks at 1, 2, 3 and 4 times its frequency, divided by 1, 2, 3 and 4. The division says that we trust the high partials less; the math section gives a better reason. For A2:
 
 $$\frac{24}{1} + \frac{12}{2} + \frac{17}{3} + \frac{6}{4} = 37.17.$$
 
-For the candidate at 220 Hz the steps are 220, 440, 660 and 880 Hz: $12 + 6/2 + 4.5/3 + 0 = 16.5$. The same sum for six candidates gives the first row of this table:
+For the candidate at 220 Hz the steps are 220, 440, 660 and 880 Hz: $12 + 6/2 + 4.5/3 + 0 = 16.5$. The same sum for six candidates gives the first row of the next table. (The other two rows come later.)
 
 | Candidate | A1, 55 Hz | A2, 110 | E3, 165 | A3, 220 | E4, 330 | A4, 440 |
 |---|---|---|---|---|---|---|
@@ -85,7 +89,11 @@ A2 wins. Note the 21 at A1. Nobody played it, and there is no peak at 55 Hz. Yet
 
 **The stop rule.** Add up the saliences found so far and divide by the number of notes, raised to a power a little below 1. We use 0.67:
 
-$$S(1) = \frac{37.17}{1} = 37.17, \qquad S(2) = \frac{37.17 + 26.79}{2^{0.67}} = 40.20, \qquad S(3) = \frac{37.17+26.79+9.38}{3^{0.67}} = 35.1.$$
+$$\begin{aligned}
+S(1) &= \frac{37.17}{1} = 37.17,\\
+S(2) &= \frac{37.17 + 26.79}{2^{0.67}} = 40.20,\\
+S(3) &= \frac{37.17 + 26.79 + 9.38}{3^{0.67}} = 35.1.
+\end{aligned}$$
 
 The score went up with the second note, so we keep it. It goes down with the third, A3, so we drop that one and stop. The answer is A2 and E3.
 
@@ -294,7 +302,7 @@ So fusion follows the same order as our two tables: the share of partials that c
 
 **It is tempting to conclude that these pairs please us because they fuse. The same study says no.** The Boston listeners fused the octave most but didn't rate it the most pleasant. The Tsimane' fused the same pairs and showed no preference for them. Blending seems to come from how ears take sounds apart, and pleasantness needs something more, part of it learned.
 
-How solid is this? It is one careful study, with two groups, synthetic and sung notes and a control task, and the order of the pairs came back in each experiment. How *often* people fuse them is less stable: it was lower for sung notes in Boston, and the Tsimane' fused more in general. It also agrees with your own experiment only on average. One person with four files can get anything.
+How solid is this? It is one careful study, with two groups, synthetic and sung notes and control tasks, and the octave came first every time. The rest is less stable. With sung notes the Boston listeners fused less, and the other pairs stood out less clearly. The Tsimane' fused more in general. It also agrees with your own experiment only on average. One person with four files can get anything.
 
 Your ears had two ways out that our method lacks. Notes that start together belong together, and so do partials that are in tune with each other.
 
@@ -468,7 +476,7 @@ The note stage is in [`src/chordp/pitch/notes.py`](https://github.com/urielsv/Ch
 | Input | exact peaks | peaks of an STFT with 8192 samples (372 ms), frames joined by their mean power, up to 50 dB below the tallest | The partials of the low strings need bins 2.7 Hz apart |
 | Candidates | six | 78 to 1360 Hz, 10 cents apart | The range of a guitar, with room for a flat low E |
 | Heights | as they are | square root | A weak string next to a strong one still counts |
-| Weights | $1/n$ | $g = \dfrac{f_0 + 52}{n f_0 + 320}$, up to 20 partials and 6 kHz | Fitted by Klapuri on mixtures of real instruments. They fall more slowly than $1/n$, the most for low notes |
+| Weights | $1/n$ | $g = \dfrac{f_0 + 52}{n f_0 + 320}$, up to 20 partials and 6 kHz | Fitted by Klapuri on mixtures of real instruments, with frames of 93 ms. We use them as they are. They fall more slowly than $1/n$, the most for low notes |
 | Share cancelled | $1/n$ | $0.89\,g$ | The same paper |
 | Match | exact | within 35 cents, the tallest peak | Stiff and mistuned strings |
 | Frequency of the note | the candidate | average of $f_n/n$ over its partials, weighted by what each one contributed | The candidates are 10 cents apart |
@@ -479,7 +487,7 @@ For A2, $g$ is 0.377 for the first partial, 0.300 for the second and 0.064 for t
 
 ### Alternatives that we measured
 
-These change one setting each, on the bench with seed 0. *Recall* is the share of the played notes that were found, *precision* the share of the reported notes that were played, and F combines the two. The additive synth has partials that fall as $1/n$. Karplus-Strong starts from white noise.
+These change one setting each, on the bench with seed 0. *Recall* is the share of the played notes that were found, *precision* the share of the reported notes that were played, and F is their harmonic mean. The additive synth has partials that fall as $1/n$. Karplus-Strong starts from white noise.
 
 | Variant | Additive, recall / precision | Karplus-Strong, recall / precision | F, both |
 |---|---|---|---|
@@ -555,7 +563,7 @@ We have names for the frequencies of a chord, but "E2, B2, E3, G#3" is not yet w
 
 Start here:
 
-- *Video, 15 min.* Andrew Huang, [The most mind-blowing concept in music (Harmonic Series)](https://www.youtube.com/watch?v=Wx_kugSemfY), 2020. The ladder of partials, by a musician who plays it on many sources.
+- *Video, 15 min.* Andrew Huang, [The most mind-blowing concept in music (Harmonic Series)](https://www.youtube.com/watch?v=Wx_kugSemfY), 2020. The ladder of partials heard step by step, starting from a bass guitar string.
 - *Notebook.* Müller, FMP Notebooks, [Salience Representation](https://www.audiolabs-erlangen.de/resources/MIR/FMP/C8/C8S2_SalienceRepresentation.html). The part "Harmonic Summation" does what we do, on a recorded melody and for one voice. Its weights are powers $\alpha^{h-1}$, not our $1/n$.
 
 Going deeper:
