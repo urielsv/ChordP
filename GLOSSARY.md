@@ -190,7 +190,7 @@ One sinusoidal component of a string's sound, at the frequency $f_n = n f_0\sqrt
 _Avoid_: overtone (it counts from the second partial)
 
 **Missing fundamental**:
-The pitch heard at $f_0$ when only higher **Partials** sound, because their sum still repeats with the period $1/f_0$.
+The pitch heard at $f_0$ when only higher **Partials** sound, and their sum still repeats with the period $1/f_0$.
 
 **Standing wave**:
 Two equal waves that cross on a string in opposite directions. Each point moves in time with the others, and the ones that never move are its **nodes**. Each **Partial** is one.
