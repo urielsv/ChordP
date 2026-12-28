@@ -5,10 +5,10 @@ from typing import Any
 
 from dash import dcc, html
 
+from bench.score import compare_strum
 from chordp.dsp.stft import StftConfig
 from chordp.pitch.notes import NoteConfig, NoteEstimate
 from chordp.synth.chord import NoteTruth, plan_notes
-from chordp.synth.strings import cents_between
 from debugger.figures.notes import (
     NOTE_N_FFT,
     iteration_figure,
@@ -21,7 +21,6 @@ from debugger.panels.common import Context, Panel, Slot, clip
 from debugger.settings import SAMPLE_RATE, Settings, to_chord_config
 
 NOTES_GRAPH_ID = "notes-graph"
-MATCH_CENTS = 50.0  # the bench's default tolerance
 DEFAULTS = NoteConfig()
 
 
@@ -44,35 +43,25 @@ def to_note_config(context: Context) -> NoteConfig:
 
 
 def comparison_text(truth: Sequence[NoteTruth], found: Sequence[float]) -> str:
-    """A line per true pitch and per wrong note. Cents are from the string's true frequency."""
-    strings: dict[int, list[float]] = {}
-    for note in truth:
-        strings.setdefault(note.midi, []).append(note.f0_hz)
-    left = list(found)
-    lines: list[str] = []
-    for midi, f0s in sorted(strings.items()):
-        errors = {f: min((cents_between(f, f0) for f0 in f0s), key=abs) for f in left}
-        best = min(errors, key=lambda f: abs(errors[f]), default=None)
-        if best is not None and abs(errors[best]) <= MATCH_CENTS:
-            left.remove(best)
-            lines.append(f"  {note_name(midi):<4} found, {errors[best]:+.1f} cents off")
-        else:
-            lines.append(f"  {note_name(midi):<4} MISSED")
-    for f in sorted(left):
-        name = note_label(f).split()[0]
-        octave = any(
-            name.rstrip("0123456789") == note_name(m).rstrip("0123456789") for m in strings
-        )
-        lines.append(f"  {name:<4} WRONG, {'octave of a true note' if octave else 'not played'}")
-    return "\n".join(["true notes against the notes found:", *lines])
+    """A line per true pitch and per wrong note, matched by the rules of the bench."""
+    result = compare_strum(truth, found)
+    lines = ["true notes against the notes found (the bench's rules):"]
+    for p in result.pitches:
+        end = "MISSED" if p.estimate_hz is None else f"found, {p.cents:+.1f} cents off"
+        lines.append(f"  {note_name(p.midi):<4} {end}")
+    wrong = [(f, "octave of a true note") for f in result.octave_hz]
+    wrong += [(f, "not played") for f in result.extra_hz]
+    lines += [f"  {note_label(f).split()[0]:<4} WRONG, {what}" for f, what in sorted(wrong)]
+    return "\n".join(lines)
 
 
 def iteration_text(estimate: NoteEstimate, step: int) -> str:
     """A line per iteration, the shown one marked, and why the search stopped."""
     lines = ["     note       salience  score S"]
+    why = "no candidate stands out: noise" if not estimate.frequencies else "S did not rise: stop"
     for i, it in enumerate(estimate.iterations):
         mark = ">" if i == step else " "
-        end = "" if it.accepted else "   S did not rise: stop, not a note"
+        end = "" if it.accepted else f"   {why}, not a note"
         label = f"{note_label(it.f0_hz)} c"
         lines.append(f"{mark} {i + 1}  {label:<10} {it.peak_salience:>8.2f} {it.score:>8.2f}{end}")
     if estimate.iterations[-1].accepted:

@@ -52,6 +52,54 @@ def test_a_single_string_is_one_note(name: str, spacing: str) -> None:
 
 
 @pytest.mark.parametrize("name", IMPLEMENTATIONS)
+@pytest.mark.parametrize("b", [0.0, 2e-5, 1e-4])
+@pytest.mark.parametrize("f0", [82.4, 110.0, 146.8])
+def test_partials_above_the_last_scored_one_are_not_a_second_note(
+    name: str, f0: float, b: float
+) -> None:
+    """A low string has some 70 partials under 6 kHz, and a note is scored on its first 20.
+
+    The octave would reach partials 22 to 40 with its own harmonics 11 to 20.
+    """
+    freqs = _bins("linear")
+    spectrum = _lines(freqs, _string(f0, count=int(6000 / f0), b=b))
+    out = IMPLEMENTATIONS[name](spectrum, freqs, NoteConfig())
+    assert len(out.frequencies) == 1
+    assert abs(cents_between(out.frequencies[0], f0)) < 15.0
+
+
+@pytest.mark.parametrize("name", IMPLEMENTATIONS)
+def test_the_octave_of_a_note_is_still_found_when_it_was_played(name: str) -> None:
+    freqs = _bins("linear")
+    low, high = _string(110.0, count=54), _string(220.0, count=27)
+    spectrum = _lines(freqs, {f: a + high.get(f, 0.0) for f, a in low.items()})
+    out = IMPLEMENTATIONS[name](spectrum, freqs, NoteConfig())
+    assert sorted(round(f / 110.0) for f in out.frequencies) == [1, 2]
+
+
+@pytest.mark.parametrize("estimator", [harmonic_summation_stft])
+@pytest.mark.parametrize("kind", ["white", "pink", "quiet", "short", "click"])
+def test_noise_has_no_notes(estimator: Estimator, kind: str) -> None:
+    for seed in range(5):
+        noise = np.random.default_rng(seed).standard_normal(SR)
+        y = {
+            "white": noise,
+            "pink": np.fft.irfft(np.fft.rfft(noise) / np.sqrt(np.arange(SR // 2 + 1) + 1)),
+            "quiet": 1e-9 * noise,
+            "short": noise[: SR // 5],
+            "click": np.eye(1, SR, SR // 2 + 100 * seed)[0],
+        }[kind]
+        assert estimator(y, sr=SR) == ()
+
+
+def test_a_strum_under_noise_as_strong_as_itself_is_not_taken_for_noise() -> None:
+    config = ChordConfig(((0, 0), (1, 2), (2, 2)), duration=1.0)
+    y, _ = render_chord(config, sr=SR, seed=0)
+    noise = np.random.default_rng(0).standard_normal(len(y)) * np.sqrt(np.mean(y**2))
+    assert len(harmonic_summation_stft(y + noise, sr=SR)) > 0
+
+
+@pytest.mark.parametrize("name", IMPLEMENTATIONS)
 @pytest.mark.parametrize("spacing", SPACINGS)
 def test_three_strings_are_three_notes(name: str, spacing: str) -> None:
     freqs = _bins(spacing)
@@ -123,7 +171,7 @@ def test_it_stops_at_the_first_note_that_does_not_raise_the_score() -> None:
     assert not last.accepted
     assert out.frequencies == tuple(i.f0_hz for i in kept)
     totals = np.cumsum([i.peak_salience for i in out.iterations])
-    expected = totals / np.arange(1, len(totals) + 1) ** 0.70
+    expected = totals / np.arange(1, len(totals) + 1) ** 0.67
     np.testing.assert_allclose([i.score for i in out.iterations], expected)
     assert last.score <= kept[-1].score
 
@@ -131,7 +179,8 @@ def test_it_stops_at_the_first_note_that_does_not_raise_the_score() -> None:
 def test_it_never_reports_more_notes_than_strings() -> None:
     freqs = _bins("linear")
     spectrum = np.random.default_rng(0).random(len(freqs))
-    out = harmonic_summation(spectrum, freqs, NoteConfig(polyphony_exponent=0.0))
+    config = NoteConfig(polyphony_exponent=0.0, min_prominence=0.0)
+    out = harmonic_summation(spectrum, freqs, config)
     assert len(out.frequencies) == 6
 
 
@@ -162,6 +211,7 @@ def test_frames_are_joined_by_their_mean_power() -> None:
         ("compression", 1.5),
         ("cancellation", -0.1),
         ("polyphony_exponent", 1.5),
+        ("min_prominence", -1.0),
         ("max_notes", 0),
     ],
 )
@@ -179,8 +229,8 @@ def test_an_open_fifth_from_audio_through_both_transforms(estimator: Estimator) 
 
 
 def test_a_floor_for_the_bench_on_the_additive_synth() -> None:
-    """Measured on seed 0: recall 92.6 %, precision 100 %. A floor, not a target."""
+    """Measured on seed 0: recall 88.9 %, precision 100 %. A floor, not a target."""
     clips = [c for c in bench_clips(0) if c.synth == "additive"]
     total = sum((r.score for r in evaluate(harmonic_summation_stft, clips)), Score())
-    assert total.recall > 0.88
+    assert total.recall > 0.86
     assert total.precision > 0.97

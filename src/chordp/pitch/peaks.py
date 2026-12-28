@@ -2,7 +2,7 @@
 
 A sine shows up as a bump a few bins wide. The largest bin says where the bump is to within half a
 bin. A parabola through that bin and its two neighbours, on log magnitude, says it to within a few
-hundredths of a bin:
+hundredths of a bin (with a Hann window; without one the error is ten times larger):
 
     delta = (a - c) / (2 (a - 2 b + c)),   a, b, c = log |X| at bins k-1, k, k+1
 

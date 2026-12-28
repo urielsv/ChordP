@@ -17,9 +17,22 @@ and it stops at the first note that does not raise S.
 `NoteEstimator` is the contract. It takes magnitudes and the frequency of each bin, so it knows no
 transform. `harmonic_summation` is ours; librosa has no equivalent.
 
-Two differences from the paper: it scores refined spectral peaks and not bins, which is what frees
-it from the bin spacing, and it compresses all magnitudes by one exponent where the paper whitens
-the spectrum band by band.
+Differences from the paper:
+
+- It scores refined spectral peaks and not bins, which is what frees it from the bin spacing.
+- It compresses all magnitudes by one exponent; the paper whitens the spectrum in 30 bands.
+- alpha, beta and d were fitted by the paper on 93 ms frames. Here they are used, not fitted
+  again, on frames four times longer (the bench's 372 ms).
+- A partial may be 35 cents away from n f0, at every n. The paper allows about one bin.
+- The f0 of a note is the weighted mean of f_n / n over its partials, not the best candidate.
+- Partials above the last scored one are cancelled by what their neighbours predict. The paper does
+  not say how many partials it scores or what happens above them.
+- A candidate within 50 cents of a found note is skipped, so two unisons are one note.
+- gamma is 0.67 and not 0.70, because of that extra cancellation.
+- There are at most 6 notes, and none if the best candidate does not stand out from the median one.
+- The frames of a strum are joined first, by their mean power. The paper reads one frame.
+
+Cancelling a share d g of what is left at each peak is the paper's update, written as a product.
 """
 
 import math
@@ -38,10 +51,18 @@ SAME_PITCH_CENTS = 50.0  # two notes this close are one pitch: two strings in un
 class NoteConfig:
     """Settings of the note stage.
 
-    `alpha_hz`, `beta_hz`, `cancellation` and `polyphony_exponent` are the paper's values for its
-    93 ms frames. `tolerance_cents` is how far a partial may be from n times the candidate f0. It
-    has to cover inharmonicity and detuned octaves, and stay under half a semitone. The candidate
-    moves to where it reaches most, so the partials of one note may span twice the tolerance.
+    `alpha_hz`, `beta_hz` and `cancellation` are the paper's values, fitted on 93 ms frames.
+    `polyphony_exponent` is 0.70 there, found empirically. We cancel more, so it is lower here: the
+    lowest value at which every clean string of a drawn set is one note.
+
+    `tolerance_cents` is how far a partial may be from n times the candidate f0. It has to cover
+    inharmonicity and detuned octaves, and stay under half a semitone. The candidate moves to where
+    it reaches most, so the partials of one note may span twice the tolerance.
+
+    `min_prominence` tells a note from noise at any level. In 60 draws each, white and pink noise of
+    0.1 to 5 s and single clicks stayed under 1.57. The development voicings stay above 1.85, and
+    with white noise as strong as the strum 71 of 72 stay above 1.6. Noise with a steep slope, such
+    as brown noise, passes: its few loud low peaks do look like a note.
     """
 
     f_min: float = 78.0  # Hz. Almost a semitone under the low E, for a flat string
@@ -55,7 +76,8 @@ class NoteConfig:
     alpha_hz: float = 52.0
     beta_hz: float = 320.0
     cancellation: float = 0.89  # d, the share of g * peak that a note removes
-    polyphony_exponent: float = 0.70  # gamma: 0 never stops, 1 stops as soon as it can
+    polyphony_exponent: float = 0.67  # gamma: 0 never stops, 1 stops as soon as it can
+    min_prominence: float = 1.6  # best salience over the median one, for the first note
     max_notes: int = 6  # a guitar has six strings
 
     def __post_init__(self) -> None:
@@ -72,6 +94,7 @@ class NoteConfig:
             "beta_hz": self.beta_hz >= 0.0,
             "cancellation": self.cancellation >= 0.0,
             "polyphony_exponent": 0.0 <= self.polyphony_exponent <= 1.0,
+            "min_prominence": self.min_prominence >= 0.0,
             "max_notes": self.max_notes >= 1,
         }
         for name, ok in checks.items():
@@ -149,7 +172,7 @@ def partial_weights(f0: RealArray, config: NoteConfig) -> RealArray:
 def harmonic_summation(
     magnitudes: RealArray, frequencies: RealArray, config: NoteConfig, /
 ) -> NoteEstimate:
-    """Our estimator. It reports at least one note for any spectrum that has a peak it can use."""
+    """Our estimator: peaks, then rounds of scoring, choosing and cancelling."""
     peaks = find_peaks(magnitudes, frequencies, PeakConfig(config.peak_range_db))
     candidates = candidate_frequencies(config)
     if len(peaks.frequencies) == 0:
@@ -175,7 +198,7 @@ def harmonic_summation(
         peak_salience = float(salience.max())
         if peak_salience <= 0.0:
             break
-        c = _middle_of_first_maximum(salience)
+        c = int(np.argmax(salience))
 
         # The candidate grid is coarse, so f0 comes from the partials: each one votes for
         # f_n / n, in cents, with the weight it had in the salience.
@@ -183,6 +206,7 @@ def harmonic_summation(
         peak_of = reached[c].argmax(axis=1)[matched]
         votes = peak_cents[peak_of] - harmonic_cents[matched]
         f0_cents = float(np.average(votes, weights=(weights[c] * strongest[c])[matched]))
+        f0_hz = 2.0 ** (f0_cents / 1200.0)
 
         partials: list[MatchedPartial] = []
         after = residual.copy()
@@ -191,11 +215,15 @@ def harmonic_summation(
             # `after`, because two harmonics can claim one peak where bins are too coarse.
             partials.append(MatchedPartial(int(n[h]), int(p), share * float(after[p])))
             after[p] -= partials[-1].cancelled
+        for partial in _unscored_partials(after.copy(), peaks.frequencies, f0_hz, config):
+            partials.append(partial)
+            after[partial.peak] -= partial.cancelled
 
         total += peak_salience
         score = total / (len(iterations) + 1) ** config.polyphony_exponent
         accepted = score > best_score
-        f0_hz = 2.0 ** (f0_cents / 1200.0)
+        if not iterations:  # is anything playing? In noise all candidates score about the same
+            accepted = peak_salience >= config.min_prominence * float(np.median(salience))
         iterations.append(
             Iteration(residual, salience, peak_salience, f0_hz, tuple(partials), score, accepted)
         )
@@ -209,14 +237,28 @@ def harmonic_summation(
     return NoteEstimate(notes, peaks, candidates, tuple(iterations))
 
 
-def _middle_of_first_maximum(values: RealArray) -> int:
-    """Index of the maximum. Neighbours that reach the same peaks tie, or nearly: take the middle.
+def _unscored_partials(
+    residual: RealArray, peak_hz: RealArray, f0_hz: float, config: NoteConfig
+) -> list[MatchedPartial]:
+    """The partials of a note above the last scored one, and what it explains of each.
 
-    Salience is flat while every partial stays in reach, so the first maximum would be the lowest
-    f0 of the plateau and not its center.
+    A candidate at 2 f0 would count partials 22, 24... 40 of this note with its own harmonics 11
+    to 20. The weight g is so small up there that a share d g would leave them almost whole, and
+    the octave of any string rich in partials would look played. So the partials next to each one
+    say how strong it should be (the spectral smoothness of Klapuri, 2003): their mean is
+    cancelled, and what stands out above it stays, because an octave that was played raises the
+    even partials and not the odd ones.
     """
-    top = int(np.argmax(values))
-    end = top
-    while end + 1 < len(values) and values[end + 1] >= values[top] * (1.0 - 1e-9):
-        end += 1
-    return (top + end) // 2
+    number = np.round(peak_hz / f0_hz)
+    in_range = (number > config.harmonics) & (peak_hz <= config.max_partial_hz)
+    cents_off = 1200.0 * np.abs(np.log2(peak_hz / (np.maximum(number, 1.0) * f0_hz)))
+    p = np.flatnonzero(in_range & (cents_off <= config.tolerance_cents))
+    if len(p) < 3:
+        return []
+    level = residual[p]
+    beside = np.concatenate([level[1:2], level, level[-2:-1]])  # each end has one neighbour
+    expected = 0.5 * (beside[:-2] + beside[2:])
+    return [
+        MatchedPartial(int(number[i]), int(i), float(min(residual[i], e)))
+        for i, e in zip(p, expected, strict=True)
+    ]

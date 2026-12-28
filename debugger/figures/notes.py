@@ -7,6 +7,7 @@ import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
+from bench.estimators import NOTE_N_FFT
 from chordp.dsp.stft import RealArray, Stft, StftConfig
 from chordp.pitch.notes import NoteConfig, NoteEstimate, frame_rms
 from chordp.pitch.peaks import PeakConfig, find_peaks, nearest_note
@@ -20,7 +21,6 @@ from debugger.settings import SAMPLE_RATE
 
 DOC = "11-harmonic-series-and-octave-ambiguity"
 
-NOTE_N_FFT = 8192  # 372 ms: the partials of the low strings are a few Hz apart
 NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 KEPT, CANCELLED, OTHER, TRUTH = "#2a78d6", "#eb6834", "#a3a29c", "#52514e"
 SPECTRUM_HZ = (70.0, 6000.0)
@@ -73,9 +73,18 @@ def add_peaks(
         ("what is cancelled", CANCELLED, claimed, left, iteration.residual),
     ):
         x, y = _stems(f[keep], low[keep], high[keep])
-        line = {"color": color, "width": 3}
+        names = [t for p in f[keep] for t in (note_label(float(p)),) * 3]
+        stems = go.Scatter(
+            x=x,
+            y=y,
+            text=names,
+            hovertemplate="%{x:.1f} Hz, %{text} cents",
+            mode="lines",
+            name=name,
+            line={"color": color, "width": 3},
+        )
         fig.add_trace(
-            go.Scatter(x=x, y=y, mode="lines", name=name, line=line, showlegend=legend),
+            stems.update(showlegend=legend),
             row=row,
             col=col,
         )
@@ -222,9 +231,10 @@ def harmonic_summation_steps(seed: int) -> go.Figure:
 def octave_error(seed: int) -> go.Figure:
     """One A2 on both synths, at the second iteration. The seed picks the noise of the pluck.
 
-    A3 has its partials on the even partials of A2. In the additive string they fade evenly and
-    what stays of them is too little for a second note. The pluck of Karplus-Strong is noise: its
-    partials have random strengths, and strong even ones look like an A3 that nobody played.
+    A3 has its partials on the even partials of A2. In the additive string they fall as 1/n and
+    what stays of them is too little for a second note. Karplus-Strong is plucked with white noise,
+    so its partials do not fall at first, as those of a real pluck do, and their strengths are
+    random too. The octave then still finds enough in what is left.
     """
     cases: list[tuple[NoteEstimate, tuple[NoteTruth, ...], int]] = []
     titles: list[str] = []

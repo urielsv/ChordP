@@ -6,11 +6,12 @@ import numpy as np
 import pytest
 
 from chordp.pitch.notes import NoteConfig, harmonic_summation
+from chordp.synth.chord import ChordConfig, plan_notes
 from debugger.app import update_panel, values_from_settings
 from debugger.composition import StageImplementations, load_registry
 from debugger.figures import FIGURES
 from debugger.panels import collect_panels
-from debugger.panels.notes import NOTES_GRAPH_ID
+from debugger.panels.notes import NOTES_GRAPH_ID, comparison_text, iteration_text
 from debugger.settings import Settings
 
 REGISTRY = load_registry()
@@ -68,6 +69,22 @@ def test_the_comparison_names_what_was_found_missed_and_wrong() -> None:
     assert "WRONG, not played" in text
     _, text = _render(1, notes_gamma=1.0)
     assert "MISSED" in text
+
+
+def test_the_comparison_uses_the_rules_of_the_bench() -> None:
+    """E3 -40 cents is 70 cents from the octave of a true E2 +30, so it is not its octave."""
+    truth = plan_notes(ChordConfig(((0, 0),), detune_cents=(30.0,) * 6))
+    e3 = 164.814 * 2 ** (-40 / 1200)
+    text = comparison_text(truth, [truth[0].f0_hz, e3])
+    assert "E3   WRONG, not played" in text
+    # Two estimates of one pitch count once, and the closest string gives the cents.
+    assert "WRONG" not in comparison_text(truth, [truth[0].f0_hz, truth[0].f0_hz * 1.001])
+
+
+def test_noise_is_named_as_the_reason_to_stop() -> None:
+    freqs = np.arange(1, 4097) * 22_050 / 8192
+    noise = np.random.default_rng(0).random(len(freqs))
+    assert "noise" in iteration_text(harmonic_summation(noise, freqs, NoteConfig()), 0)
 
 
 def test_the_flags_reach_the_stage() -> None:
