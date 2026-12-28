@@ -17,7 +17,7 @@ Read this guide before you write or review a chapter. Chapter 00 is an appendix 
 
 ## The chapter
 
-Keep these headings, in this order. They let the reader know where they are in every chapter, and let a reviewer see what is missing.
+Keep these headings, in this order (only "Side trips" is optional). They let the reader know where they are in every chapter, and let a reviewer see what is missing.
 
 ```markdown
 # NN. Title
@@ -45,7 +45,8 @@ A notebook, a debugger view or a sound. First the reader writes down a predictio
 then compares.
 
 ## Side trips
-2 or 3 sections, each called "Side trip: ...", that go further where the subject is interesting.
+Up to 3 sections, each called "Side trip: ...", that go further where the subject is interesting.
+If nothing is worth one, leave the heading out.
 A side trip can also sit in an earlier section, right where its question comes up.
 
 ## Exercises
@@ -69,7 +70,7 @@ A few of these need more detail:
 - **An example by hand.** The reader can redo it with paper and a calculator. Use few samples and easy numbers: 4 samples, 8 Hz, 0.8 of a turn.
 - **The math.** Say what a symbol means in words, with its unit, before the first formula that uses it. Comment a step when it uses a new idea or when its reason is not visible ("split the sum into even and odd $n$, because each half is a DFT again"). Leave routine algebra to the reader. Words such as *clearly* or *it follows that* often hide a step that needs its reason.
 - **Deep dives.** A proof or detour that the rest of the chapter does not need goes in a block that can be skipped. State its result outside the block. A long one goes on a subpage.
-- **Side trips.** The book is meant for hours of reading, so depth is welcome: the chapter itself teaches, and videos and papers add to it. A side trip is self-contained, a few paragraphs long, with a figure, a sound or a small experiment when it helps. Follow what the owner is curious about: music theory, hearing, signal processing, and the maths and physics behind them. The [map of topics](https://github.com/urielsv/ChordP/issues/58#issuecomment-8083304707) gives each topic one home. Cut a side trip that teaches nothing new. The main thread, the exercises included, never needs one. History and surprising claims, about hearing above all, need a source that you opened, and the text says how solid they are.
+- **Side trips.** A deep dive proves or completes something that the chapter says; a side trip leaves the topic for a related one. The book is meant for hours of reading, so depth is welcome: the chapter itself teaches, and videos and papers add to it. A side trip is self-contained, a few paragraphs long, with a figure, a sound or a small experiment when it helps. Follow what the owner is curious about: music theory, hearing, signal processing, and the maths and physics behind them. The [map of topics](https://github.com/urielsv/ChordP/issues/58#issuecomment-8083304707) gives each topic one home. Cut a side trip that teaches nothing new. The main thread, the exercises included, never needs one. History and surprising claims, about hearing above all, need a source that you opened, and the text says how solid they are.
 - **Exercises.** Start with one that repeats the example with other numbers. End with one that needs a new thought. Include at least one to solve in Python. The chapter alone is enough to solve all of them. A solution shows the reasoning and says how to check the result.
 - **In this project.** Our reasons, measurements and limits are worth keeping in full, but only a reader who already understands the topic can use them. That is why they come after the exercises.
 

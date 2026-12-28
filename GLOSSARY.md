@@ -33,6 +33,9 @@ A frequency ratio of 2. Two **Notes** an octave apart have the same **Pitch clas
 **Semitone**:
 The ratio $2^{1/12}$, a twelfth of an **Octave** and one fret of the guitar.
 
+**Fifth**:
+The distance between two **Notes** with the frequency ratio 3/2, 702 **Cents**. The frets play it as 7 **Semitones**, 700 **Cents**.
+
 **MIDI number**:
 The number of a **Note**, one per **Semitone**, with A4 = 69 (440 Hz).
 
@@ -75,11 +78,20 @@ The power that a sound carries through each square metre. It is proportional to 
 **Level (in decibels)**:
 $10\log_{10}$ of a ratio of energies, or $20\log_{10}$ of a ratio of **Amplitudes**. It means nothing without its reference.
 
+**Critical bandwidth**:
+The distance in **Frequency** at which the ear begins to treat two tones separately. It changes with the frequency, and it is an average over listeners.
+
 **Beats**:
 The regular swelling of two tones of nearly equal **Frequency**, as many times per second as their difference in hertz.
 
+**Comb filter**:
+What a sound added to a delayed copy of itself goes through: evenly spaced frequencies cancel, and those halfway between them double.
+
+**Sample**:
+One of the numbers that stand for a sound in a computer: its value at one instant.
+
 **Sample rate**:
-The number of samples per second, `sr` in code and $f_s$ in math. Every function in the **Core** takes it explicitly.
+The number of **Samples** per second, `sr` in code and $f_s$ in math. Every function in the **Core** takes it explicitly.
 _Avoid_: fs, sampling frequency, rate (alone)
 
 **Nyquist frequency**:
@@ -93,7 +105,10 @@ _Avoid_: folded frequency, ghost
 The effect of two or more frequencies producing identical samples, so that the higher one is mistaken for its **Alias**.
 
 **Complex number**:
-A point $a + bi$ in the plane, with real part $a$, imaginary part $b$ and the rule $i^2 = -1$. Its length is $|a + bi| = \sqrt{a^2 + b^2}$, called magnitude in a spectrum. Multiplying by $i$ is a quarter turn.
+A point $a + bi$ in the plane, with **real part** $a$, **imaginary part** $b$ and the rule $i^2 = -1$. Its length is $|a + bi| = \sqrt{a^2 + b^2}$, called magnitude in a spectrum. Multiplying by $i$ is a quarter turn.
+
+**Radian**:
+The unit of angle for which the angle is the length of the arc on a circle of radius 1. A full turn is $2\pi$.
 
 **Euler's formula**:
 $e^{i\theta} = \cos\theta + i\sin\theta$: the point at angle $\theta$ on the unit circle.
@@ -173,6 +188,9 @@ _Avoid_: uncertainty principle (that name is for the continuous-time bound)
 **Partial**:
 One sinusoidal component of a string's sound, at the frequency $f_n = n f_0\sqrt{1+Bn^2}$ for $n = 1, 2, \dots$ The $n=1$ partial is the fundamental. A **Partial** is not a harmonic unless $B = 0$.
 _Avoid_: overtone (it counts from the second partial)
+
+**Missing fundamental**:
+The pitch heard at $f_0$ when only higher **Partials** sound, because their sum still repeats with the period $1/f_0$.
 
 **Standing wave**:
 Two equal waves that cross on a string in opposite directions. Each point moves in time with the others, and the ones that never move are its **nodes**. Each **Partial** is one.

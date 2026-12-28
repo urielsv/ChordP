@@ -1,6 +1,8 @@
 """The numbers printed in chapter 01: the example by hand, the text and the exercises."""
 
+import re
 import wave
+from itertools import pairwise
 from math import log2, log10, pi, sqrt
 from pathlib import Path
 
@@ -66,7 +68,6 @@ def test_the_quietest_sound_moves_the_air_less_than_an_atom() -> None:
     assert loud == pytest.approx(1.1e-5, rel=0.01)
     # Twice the distance.
     assert 10 * log10(1 / 4) == pytest.approx(-6.02, abs=0.005)
-    assert 80 + 10 * log10(1 / 16**2) == pytest.approx(56, abs=0.1)
 
 
 def test_the_string() -> None:
@@ -81,6 +82,11 @@ def test_twelve_fifths_are_not_seven_octaves() -> None:
     assert cents(3, 2) == pytest.approx(701.96, abs=0.005)
     assert cents(5, 4) == pytest.approx(386.3, abs=0.05)
     assert pytest.approx(0.37, abs=0.005) == 3 * 110 - 4 * LOW_E
+    errors = {n: abs(round(n * log2(1.5)) / n - log2(1.5)) * 1200 for n in range(5, 54)}
+    assert errors[12] == pytest.approx(1.955, abs=5e-4)
+    assert errors[29] == pytest.approx(1.493, abs=5e-4)
+    assert min(errors[n] for n in range(5, 41)) == errors[29]
+    assert (errors[41], errors[53]) == pytest.approx((0.484, 0.068), abs=5e-4)
     g = LOW_E * (4 / 3) ** 3
     assert cents(g, midi_to_hz(55)) == pytest.approx(-5.9, abs=0.05)
 
@@ -115,6 +121,49 @@ def test_a_note_without_its_first_partial_keeps_the_period() -> None:
     # 100 Hz: the period is a whole number of samples, 441.
     y = string_note(100, list(range(2, 9))) * np.exp(2 * np.arange(2 * SR) / SR)
     np.testing.assert_allclose(y[441:4410], y[:3969], atol=1e-9)
+
+
+def test_exercise_7_writes_the_note_and_the_equal_steps(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    chapter = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8")
+    solution = chapter.split("<summary>Solution to exercise 7</summary>")[1].split("</details>")[0]
+    (code,) = re.findall(r"```python\n(.*?)```", solution, re.DOTALL)
+    monkeypatch.chdir(tmp_path)
+    exec(code, {})
+    sizes = {}
+    for name in ("pluck", "louder"):
+        with wave.open(f"{name}.wav") as f:
+            sizes[name] = np.frombuffer(f.readframes(f.getnframes()), dtype="<i2") / 32768
+    middle = sizes["pluck"][-2 * SR :]
+    # Plucked over fret 12: only odd partials, 110 Hz and not 220 Hz the strongest.
+    spectrum = np.abs(np.fft.rfft(middle))
+    assert np.argmax(spectrum) == 2 * 110
+    assert spectrum[2 * 220] < 0.01 * spectrum[2 * 110]
+    peaks = [float(np.max(np.abs(y))) for y in np.split(sizes["louder"], 3)]
+    assert peaks == pytest.approx([0.2, 0.4, 0.8], abs=1e-3)
+
+
+def test_a_note_ends_in_silence_and_not_with_a_click() -> None:
+    y = string_note(LOW_E, list(range(1, 13)))
+    assert y[-1] == 0
+    assert np.max(np.abs(y[-20:])) < 1e-3
+    # Before the last 0.05 s nothing changes.
+    t = np.arange(2 * SR) / SR
+    plain = sum(np.sin(2 * pi * n * LOW_E * t) / n for n in range(1, 13)) * np.exp(-2 * t)
+    np.testing.assert_allclose(y[: -SR // 20], plain[: -SR // 20], atol=1e-12)
+
+
+def test_the_two_loudness_files_go_between_the_same_two_levels() -> None:
+    def peaks(name: str) -> list[float]:
+        return [float(np.max(np.abs(y))) for y in np.split(sounds()[name], 6)]
+
+    pressure, decibels = peaks("louder-same-pressure"), peaks("louder-same-decibels")
+    np.testing.assert_allclose(np.diff(pressure), 0.1, atol=1e-4)
+    steps = [level_db(b, a) for a, b in pairwise(decibels)]
+    np.testing.assert_allclose(steps, 3.11, atol=0.01)
+    assert (decibels[0], decibels[-1]) == pytest.approx((pressure[0], pressure[-1]), abs=1e-4)
+    assert level_db(decibels[0], 1) == pytest.approx(-20, abs=0.05)
 
 
 def test_the_script_writes_every_sound(tmp_path: Path) -> None:

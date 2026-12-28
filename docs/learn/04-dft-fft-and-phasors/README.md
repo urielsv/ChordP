@@ -281,7 +281,7 @@ uv run python -m debugger
 <details markdown="1">
 <summary>What you should see</summary>
 
-The distance is about 0.0017 at 160 Hz, 0.0154 at 165 Hz and 0.0013 at 170 Hz. It rises about ten times at the E of the chord and falls again. The clip lasts 2 seconds, so its bins are 0.5 Hz apart, and 5 Hz away is already far. The same happens at the other four strings.
+The distance is 0.00165 at 160 Hz, 0.01543 at 165 Hz and 0.00125 at 170 Hz. It rises about ten times at the E of the chord and falls again. The clip lasts 2 seconds, so its bins are 0.5 Hz apart, and 5 Hz away is already far. The same happens at the other four strings.
 
 The value is not exactly 0 between the notes. Real notes don't make a whole number of turns in the clip, and they fade. Exercise 7 looks at the first reason.
 

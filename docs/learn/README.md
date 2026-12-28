@@ -1,6 +1,6 @@
 # The ChordP book
 
-This book goes from "what is a sound wave" to a working detector of guitar notes. It assumes Calculus 1 and 2, basic Python, and an everyday idea of sound. It teaches everything else, starting with complex numbers and decibels.
+This book goes from "what is a sound wave" to a working detector of guitar notes. It assumes Calculus 1 and 2, basic Python, and an everyday idea of sound. It teaches everything else, starting with sound and decibels, and then complex numbers.
 
 Read it in order: each chapter uses only what the earlier ones taught. The sections called *side trip* go further into something curious, and you can skip them. Have a terminal open, because every chapter has something to run.
 

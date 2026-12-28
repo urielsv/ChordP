@@ -18,7 +18,7 @@ After this chapter you can:
 
 - turn a frequency into a note name and cents, and go back;
 - turn a ratio of pressures or of energies into decibels, and find the level of several sounds together;
-- say why the ear makes both scales logarithmic;
+- choose steps of pitch or of loudness that sound equal, and say why that calls for a logarithm;
 - find the frequencies at which a string can vibrate, and which of them survive a finger over fret 12, 7 or 5;
 - make a note out of numbers and listen to it.
 
@@ -34,11 +34,11 @@ The figure shows the air at one instant, as dots, with two curves under it. Look
 
 The pressure is highest where the air has *not* moved. The air on the left of that place has moved right, the air on the right has moved left, and the middle is squeezed between them. The displacement in the picture is exaggerated about a million times. In a real sound it is tiny, and the pressure changes little too: a loud sound changes it by about 1 pascal (Pa), one part in a hundred thousand of the pressure of the atmosphere.
 
-An ear and a microphone both respond to pressure at one place, so in this book a sound is a function of time: the **pressure** above or below its resting value, instant by instant. When it repeats, the time of one repetition is the **period**, and the number of repetitions per second is the **frequency**, in hertz (Hz). The open A string repeats 110 times per second, once every 9.1 ms. How far the pressure goes from its resting value is the **amplitude**.
+An ear and a microphone both respond to pressure at one place, so in this book a sound is a function of time: the **pressure** above or below its resting value, instant by instant. When it repeats, it has a **period** (the time of one repetition, 9.1 ms for the open A string), a **frequency** (repetitions per second, 110 hertz or Hz) and an **amplitude**, which is how far the pressure goes from its resting value.
 
 ### The ear compares
 
-The low E string of a guitar sounds at 82.4 Hz, and the F at its first fret at 87.3 Hz. That is a step of 4.9 Hz. The same step at the twelfth fret of the high E string, from E to F, is 39.2 Hz, eight times more. You hear the same distance both times, because what is equal is the *ratio*: both F's are 1.059 times their E.
+The low E string of a guitar sounds at 82.4 Hz, and the F at its first fret at 87.3 Hz. That is a step of 4.9 Hz. The same step on the high E string, from fret 12 (E) to fret 13 (F), is 39.2 Hz, eight times more. You hear the same distance both times, because what is equal is the *ratio*: both F's are 1.059 times their E.
 
 The next figure places the frets 0 to 12 of the two E strings, first on an axis of hertz and then on an axis where equal distances are equal ratios. Compare the spacing of the frets.
 
@@ -48,7 +48,7 @@ On the second axis both strings have the same frets. That axis is the one your e
 
 Loudness works in a similar way. If you add the same amount of pressure to a quiet sound and to a loud one, the quiet one changes a lot and the loud one hardly at all. Steps feel closer to equal when each one multiplies the pressure by the same number.
 
-A scale that turns multiplying into adding is a logarithm. Hence cents and decibels: both are logarithms of a ratio, one of frequencies and one of energies.
+A scale that turns multiplying into adding is a logarithm. Hence cents for pitch and decibels for level: both are logarithms of a ratio.
 
 ### Why one string plays many notes
 
@@ -84,7 +84,7 @@ Now count semitones up from E2. The number of semitones in a ratio $r$ is the po
 
 The low E contains E in three octaves, and also two B's, a G# and something close to a D. Those are the four notes of an E7 chord, from a single string. It is also the main difficulty of this project: when a chord sounds, a B may be there because someone played it, or because it is inside an E. [Chapter 11](https://github.com/urielsv/ChordP/issues/54), still to be written, is about telling the two apart.
 
-The table shows something else. Except for the octaves, no number of semitones is whole. The fifth one is 0.14 of a semitone below the G# of the frets. The notes that a string contains and the notes that the frets play are almost the same, and not quite. One of the side trips follows that thread.
+The table shows something else. Except for the octaves, no number of semitones is whole. The one with ratio 5 is 0.14 of a semitone below the G# of the frets. The notes that a string contains and the notes that the frets play are almost the same, and not quite. One of the side trips follows that thread.
 
 ## The math
 
@@ -100,7 +100,7 @@ To name a frequency, measure from A4: compute $12\log_2(f/440)$, round it to the
 
 ### How much energy a sound carries
 
-Decibels compare energies, so we need the energy of a sound wave. It takes two steps of calculus, and the first one is the picture of the squeezed air.
+Decibels compare energies, so we need the energy of a sound wave. The answer is short: it goes with the square of the pressure. Two steps of calculus show why, and the first one is the picture of the squeezed air.
 
 Let $s(x,t)$ be how far the air at position $x$ has moved at time $t$. Take a wave that goes to the right at the speed of sound, $c$:
 
@@ -111,6 +111,8 @@ The minus sign makes it travel: the air at $x$ does now what the air at 0 did $x
 **From displacement to pressure.** If two neighbouring points move by the same amount, the air between them is not squeezed. What squeezes it is a *difference* in displacement, so the pressure $p$ depends on the derivative along $x$:
 
 $$p = -K\,\frac{\partial s}{\partial x}.$$
+
+The symbol $\partial$ marks an ordinary derivative of a function that has two variables: here along $x$, with $t$ held fixed, as in a photograph of the wave.
 
 The minus sign is the figure: where the displacement falls from left to right, neighbours come together and the pressure rises. The constant $K$ says how hard the air is to squeeze. It is related to the speed of sound, $K = \rho c^2$, where $\rho$ is the density of the air, 1.2 kg/m³. (We take that relation from physics. It says that sound is faster in a medium that is stiffer or lighter.)
 
@@ -130,9 +132,11 @@ The square root of the average of $p^2$ has a name, the **RMS** (root mean squar
 
 The quietest sound that a healthy ear hears at 1000 Hz has an RMS pressure of about 20 millionths of a pascal. Sounds that hurt have about a million times more pressure. In energy the range is a million squared, $10^{12}$. The **decibel** (dB) makes these numbers manageable. The **level** of a sound of intensity $I$, compared with another one of intensity $I_0$, is
 
-$$10\,\log_{10}\frac{I}{I_0} = 20\,\log_{10}\frac{p}{p_0}\ \text{ dB}.$$
+$$10\,\log_{10}\frac{I}{I_0} = 20\,\log_{10}\frac{p_\text{rms}}{p_0}\ \text{ dB},$$
 
-There are not two kinds of decibel. The intensity is the square of the pressure, and a square comes out of a logarithm as a factor of 2. Use 10 for energies and 20 for pressures, amplitudes and samples.
+where $p_\text{rms}$ and $p_0$ are the RMS pressures of the two sounds.
+
+There are not two kinds of decibel. The intensity goes with the square of the RMS pressure, and a square comes out of a logarithm as a factor of 2. Use 10 for energies and 20 for pressures, amplitudes and samples.
 
 A few values are worth knowing by heart, because you will read them in every plot of this book:
 
@@ -146,7 +150,7 @@ A few values are worth knowing by heart, because you will read them in every plo
 
 A decibel is a ratio, so a level means nothing until you say what it is compared with. For sound in air the reference is that quietest sound, $p_0 = 20$ µPa, and the result is often written *dB SPL* (sound pressure level). A conversation is around 60 dB: a thousand times that pressure. For samples in a computer the reference is often the largest value in the recording. Then the loudest point is 0 dB and all the rest is negative, as in the plots of [chapter 06](../06-time-frequency-uncertainty/README.md).
 
-**Adding sounds is not adding decibels.** Two guitars at 60 dB each make 63 dB together and not 120. To see why, take their pressures $p_1$ and $p_2$. The pressure at your ear is the sum, and its square is
+**Adding sounds is not adding decibels.** Two guitars at 60 dB each make 63 dB together and not 120. To see why, take their pressures at one instant, $p_1$ and $p_2$. The pressure at your ear is the sum, and its square is
 
 $$(p_1 + p_2)^2 = p_1^2 + p_2^2 + 2p_1p_2.$$
 
@@ -213,12 +217,15 @@ def string_note(f0, partials, seconds=2.0):
     y = np.zeros(len(t))
     for n in partials:
         y += np.sin(2 * np.pi * n * f0 * t) / n
-    return y * np.exp(-2 * t)
+    fade = np.minimum(1, (t[-1] - t) / 0.05)
+    return y * np.exp(-2 * t) * fade
 ```
 
-`NAMES` is the list of the twelve names from C to B, and `SR` is 44 100. The amplitudes $1/n$ and the decay $e^{-2t}$ are not measured from a guitar. They are a simple choice that sounds plucked. The project has a function that writes samples between −1 and 1 to a sound file, so three lines are enough to hear a note:
+`NAMES` is the list of the twelve names from C to B, and `SR` is 44 100. The amplitudes $1/n$ and the decay $e^{-2t}$ are not measured from a guitar. They are a simple choice that sounds plucked. The `fade` brings the last 0.05 s down to zero, because a sound that is cut off ends with a click. The project has a function that writes samples between −1 and 1 to a sound file, so three lines are enough to hear a note:
 
 ```python
+import numpy as np
+
 from chordp.synth.wav import write_wav
 
 y = string_note(82.41, [1, 2, 3, 4, 5, 6])
@@ -235,14 +242,14 @@ This command writes seven short files to a folder called `sounds`, and you can o
 uv run python docs/learn/01-sound-pitch-and-decibels/examples/make_sounds.py
 ```
 
-Play the first four. In `steps-same-hertz.wav` seven tones go from 110 to 440 Hz, adding 55 Hz each time. In `steps-same-ratio.wav` they go between the same two tones, multiplying by the same number each time. The other pair, `louder-same-pressure.wav` and `louder-same-decibels.wav`, does the same with the amplitude. Before you listen, write down in which part of the first file the steps will sound larger.
+Play the first four. In `steps-same-hertz.wav` seven tones go from 110 to 440 Hz, adding 55 Hz each time. In `steps-same-ratio.wav` they go between the same two tones, multiplying by the same number each time. The other pair, `louder-same-pressure.wav` and `louder-same-decibels.wav`, does the same with the amplitude, in six tones from 0.1 to 0.6. Before you listen, write down in which part of the first file the steps will sound larger.
 
 <details markdown="1">
 <summary>What you should hear</summary>
 
 In the first file the steps shrink: the first one jumps from A2 to E3, seven semitones, and the last one is not even three. In the second file each step is the same musical distance, four semitones.
 
-With the amplitudes, equal steps of pressure sound like a large jump followed by smaller and smaller ones. The steps of 6 dB sound more regular.
+With the amplitudes, equal steps of pressure sound like a large jump followed by smaller and smaller ones. Equal ratios, here steps of 3.1 dB, sound more regular.
 
 </details>
 
@@ -254,7 +261,7 @@ The notebook makes the low E out of partials, and you can rest a finger over a f
 uv run marimo edit docs/learn/01-sound-pitch-and-decibels/notebooks/touch_the_string.py
 ```
 
-Write down which note you expect with the finger over fret 12, over fret 7 and over fret 5, and how many times the wave will repeat inside the picture. Then try them, on the guitar too if you have one.
+Write down which note you expect with the finger over fret 12, over fret 7 and over fret 5, and how many times the wave will repeat inside the picture. Then try them, on the guitar too if you have one. Without a guitar or the notebook, `touch.wav` from the last script plays the open string and then the touches over frets 12, 7 and 5.
 
 <details markdown="1">
 <summary>What you should see and hear</summary>
@@ -283,7 +290,7 @@ So a choice is needed, and ours is to make 12 *equal* steps and spread the gap a
 
 ![Bars with the error in cents of the best fifth for 5 to 53 equal notes per octave. The bar of 12 is 2 cents, far below its neighbours. The next one that is clearly better is 41, with 0.5, and then 53, with 0.1.](../../figures/01-sound-pitch-and-decibels/why-twelve.png)
 
-With 12 notes the error is 2 cents. To do clearly better you would need 41 notes, or 53. So 12 is a very good number, though the fifth is only one of the reasons that one could give for it.
+With 12 notes the error is 2.0 cents. No other number does better until 29, and it gains little: 1.5 cents, for more than twice the notes. To do clearly better you would need 41 notes, or 53. So 12 is a very good number, though the fifth is only one of the reasons that one could give for it.
 
 The fifth is almost perfect, but the frets pay elsewhere. The ratio 5:4, between partials 5 and 4, is 386.3 cents, and the nearest fret is at 400. That is an error of 14 cents. You can judge it by ear: the file `chord-pure-then-frets.wav` plays a chord with the ratios 4:5:6 and then the same chord as the frets play it. The first one is still. In the second one the sound wavers, and [chapter 02](../02-complex-numbers-and-phasors/README.md) explains the wavering.
 
@@ -297,7 +304,7 @@ On a guitar tuned to the frets these two do *not* agree. If you make them agree,
 
 A phone speaker is too small to move the air at 82 Hz, and yet you recognise the low E of a guitar on a phone. The partials from the second or third up do sound, and the note you hear is still E2, a frequency that is not in the air.
 
-The file `missing-fundamental.wav` has the low E with 12 partials, then without the first one, then the first one alone. Listen to it with headphones, and compare the pitch of the first two. The figure shows both waves. Look at the time between two dashed lines.
+The file `missing-fundamental.wav` has the low E with 12 partials, then without the first one, then the first one alone. Listen to it with headphones, and compare the pitch of the first two. The figure compares the first two in the same way, with 8 partials and without the decay. Look at the time between two dashed lines.
 
 ![Two waves over 36 ms. The top one has partials 1 to 8 and the bottom one partials 2 to 8. They have different shapes, and both repeat every 12.1 ms.](../../figures/01-sound-pitch-and-decibels/missing-fundamental.png)
 
@@ -307,9 +314,11 @@ This is the effect of the **missing fundamental**, and it has been discussed sin
 
 How solid is it? The effect is easy to reproduce, and it is why a [telephone](https://www.scientificamerican.com/blog/roots-of-unity/your-telephone-is-lying-to-you-about-sounds/) carries deep voices whose fundamental it cuts. But people differ. The same article describes a study in which two sounds were chosen so that the lowest partial went up while the missing fundamental went down. Some listeners heard the pitch rise, and others heard it fall.
 
+A power chord may use the same effect. Its two notes, say A3 (220 Hz) and E4 (330 Hz), are partials 2 and 3 of an A2 that nobody plays. The chord can suggest that lower note, which may be part of why it sounds heavier than its two notes.
+
 For us it is a warning. "Find the lowest strong frequency" is not a method to find the note, and chapter 11 will need the whole pattern too.
 
-### Side trip: the quietest sound, and walking away from an amplifier
+### Side trip: the quietest sound, and the sound of the room
 
 How far does the air move in the quietest sound you can hear? The math section has all we need. The velocity is the derivative of the displacement, so its amplitude is $2\pi f S$, and $p = \rho c v$ gives the amplitude of the displacement:
 
@@ -323,11 +332,7 @@ An atom is about $10^{-10}$ m wide. At the threshold of hearing the air moves ba
 
 The frequency is in the denominator. For the same pressure, a tone four times lower needs four times more movement. That is why bass speakers are large and why you can see them move, and why the phone of the last side trip doesn't try.
 
-**Distance.** Imagine a small source in the open air that sends the same power $P$ in all directions. At a distance $r$ that power has spread over a sphere, so
-
-$$I = \frac{P}{4\pi r^2}.$$
-
-Twice the distance is a quarter of the energy: −6 dB, for each doubling. From 1 m to 16 m there are four doublings, and 80 dB become 56. Indoors the level falls much less, because the walls send the sound back. A recording made from across a room is never just the guitar. This is why the project starts from a signal taken directly from the pickups, without a room.
+**The room.** In the open air, a small source loses 6 dB each time you double your distance from it. Indoors the level falls much less, because the walls send the sound back. A recording made from across a room is never just the guitar. This is why the project starts from a signal taken directly from the pickups, without a room.
 
 ## Exercises
 
@@ -355,14 +360,30 @@ Twice the distance is a quarter of the energy: −6 dB, for each doubling. From 
 
 </details>
 
-**3.** On the open A string (110 Hz) you rest a finger over fret 4. Fret 4 is at 0.206 of the length. Which partials survive? What note do you hear, and how far is it from the one that the frets play?
+**3.** (a) On the open A string (110 Hz) you rest a finger over fret 4. Fret 4 is at 0.206 of the length. Which partials survive? What note do you hear, and how far is it from the one that the frets play? (b) (Python.) Write a program that prints the names and cents of the partials up to number 12 that survive a finger over fret 7, and then over fret 5. Predict the first name of each list.
 
 <details markdown="1">
 <summary>Solution to exercise 3</summary>
 
-0.206 is close to 1/5. A node at 1/5 belongs to the shapes with 5, 10, 15… arcs, so you hear $5\times110 = 550$ Hz. That is 3.86 semitones above A4: C#5, 14 cents flat. The same 14 cents appear in the table of the example, because partial 5 is always that far from the frets.
+(a) 0.206 is close to 1/5. A node at 1/5 belongs to the shapes with 5, 10, 15… arcs, so you hear $5\times110 = 550$ Hz. That is 3.86 semitones above A4: C#5, 14 cents flat. The same 14 cents appear in the table of the example, because partial 5 is always that far from the frets.
 
 This harmonic is weaker and harder to play. Its node is narrow, and 0.206 is not exactly 0.2.
+
+(b) Over fret 7 the multiples of 3 survive, and over fret 5 the multiples of 4:
+
+```python
+import numpy as np
+
+NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+for m in (3, 4):
+    for n in range(m, 13, m):
+        semitones = 12 * np.log2(n * 110 / 440)
+        nearest = round(semitones)
+        octave, step = divmod(nearest + 57, 12)
+        print(n, NAMES[step] + str(octave), round(100 * (semitones - nearest)))
+```
+
+It prints E4, E5, B5 and E6 for fret 7, and A4, A5 and E6 for fret 5. All of them are 0, 2 or 4 cents from a fret. Partial 12 is in both lists, since 12 is a multiple of 3 and of 4.
 
 </details>
 
@@ -390,37 +411,48 @@ The 440 Hz tone sounds louder, because the ear is less sensitive to low frequenc
 
 </details>
 
-**6.** Play the notes A3 (220 Hz) and E4 (take it as exactly 330 Hz) together. After how much time does the sum of the two waves repeat? What note has that period? Relate it to the sound of a power chord, which is made of these two notes.
+**6.** Play the notes A3 (220 Hz) and E4 (take it as exactly 330 Hz) together. After how much time does the sum of the two waves repeat? What note has that period?
 
 <details markdown="1">
 <summary>Solution to exercise 6</summary>
 
 The sum repeats after a time that holds a whole number of periods of both. In 1/110 s there are 2 periods of the first and 3 of the second, and nothing shorter works. That is the period of A2, 110 Hz, an octave below the lowest note that is played.
 
-The two notes are partials 2 and 3 of an A2 whose fundamental is missing. The chord can suggest that lower note, which may be part of why a power chord sounds heavier than its two notes. On a real guitar E4 is 329.6 Hz, so the pattern repeats only approximately.
+On a real guitar E4 is 329.6 Hz, so the pattern repeats only approximately.
 
 </details>
 
-**7.** (Python.) Write a program that prints, for the open A string (110 Hz), the names and cents of the partials up to number 12 that survive a finger over fret 7, and then over fret 5. Write down your prediction for the first name of each list.
+**7.** (Python.) Make the open A string (110 Hz) out of numbers and listen to it. Use the recipe of the code section: amplitudes $1/n$, partials up to 12, decay $e^{-2t}$, 2 seconds. (a) Write one file with the whole string and then the string plucked over fret 12, as in exercise 4. Before you play it, write down what will be the same in the two notes and what will change. (b) Write another file with the second note three times, louder each time, in steps that sound equal. The last one has a peak of 0.8. What peaks do you give the other two?
 
 <details markdown="1">
 <summary>Solution to exercise 7</summary>
 
-Over fret 7 the multiples of 3 survive, and over fret 5 the multiples of 4:
+Save this as `pluck.py` in the root folder of the repository and run it with `uv run python pluck.py`:
 
 ```python
 import numpy as np
 
-NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-for m in (3, 4):
-    for n in range(m, 13, m):
-        semitones = 12 * np.log2(n * 110 / 440)
-        nearest = round(semitones)
-        octave, step = divmod(nearest + 57, 12)
-        print(n, NAMES[step] + str(octave), round(100 * (semitones - nearest)))
+from chordp.synth.wav import write_wav
+
+SR = 44100
+t = np.arange(2 * SR) / SR
+
+
+def pluck(partials):
+    y = sum(np.sin(2 * np.pi * n * 110 * t) / n for n in partials)
+    y = y * np.exp(-2 * t) * np.minimum(1, (t[-1] - t) / 0.05)
+    return y / np.max(np.abs(y))
+
+
+whole, middle = pluck(range(1, 13)), pluck(range(1, 13, 2))
+silence = np.zeros(SR // 4)
+write_wav("pluck.wav", 0.8 * np.concatenate([whole, silence, middle]), sr=SR)
+write_wav("louder.wav", np.concatenate([a * middle for a in (0.2, 0.4, 0.8)]), sr=SR)
 ```
 
-It prints E4, E5, B5 and E6 for fret 7, and A4, A5 and E6 for fret 5. All of them are 0, 2 or 4 cents from a fret. Partial 12 is in both lists, since 12 is a multiple of 3 and of 4.
+(a) The pitch is the same, A2, because the fundamental is still there. The timbre changes: without the even partials the note is hollow. If you hear the second note an octave higher, you kept the even partials and not the odd ones.
+
+(b) The ear hears ratios, so each peak has to be the one before it times the same number. With a factor of 2 they are 0.2, 0.4 and 0.8, steps of 6 dB. Another factor is just as good. Equal differences, such as 0.2, 0.5 and 0.8, are steps of 8 and 4 dB, and the first one sounds larger. This is what the logarithm is for: it turns equal factors into equal steps.
 
 </details>
 
@@ -468,7 +500,7 @@ The export needs Chrome. If it is missing, run `uv run plotly_get_chrome` once.
 ## Summary
 
 - A sound is a small pressure that changes with time. Its energy goes with the square of the pressure.
-- The ear hears ratios. Pitch is measured in semitones and cents, $1200\log_2(f_2/f_1)$, and level in decibels, $20\log_{10}(p/p_0)$.
+- The ear hears ratios. Pitch is measured in semitones and cents, $1200\log_2(f_2/f_1)$, and level in decibels, $20\log_{10}(p_\text{rms}/p_0)$.
 - The energies of unrelated sounds add, so two equal ones make +3 dB.
 - A string fixed at both ends vibrates at whole multiples of its fundamental, all at once. A light touch keeps only the partials with a node under the finger.
 - Those partials are close to notes of the frets, and only the octaves are exact.

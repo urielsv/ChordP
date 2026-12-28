@@ -37,6 +37,7 @@ def _(partials, steady, t):
     shown = steady[: round(3 * SR / LOW_E)]
     size = max(1e-9, float(np.max(np.abs(steady))))
     width = 600 / shown.size
+    fade = np.minimum(1, (t[-1] - t) / 0.05)  # no click at the end
     points = " ".join(f"{width * i:.1f},{70 - 60 * y / size:.1f}" for i, y in enumerate(shown))
     mo.vstack(
         [
@@ -50,7 +51,7 @@ def _(partials, steady, t):
                 "Partials that sound: "
                 + (", ".join(f"{n} ({n * LOW_E:.0f} Hz)" for n in partials) or "none")
             ),
-            mo.audio(0.5 * steady * np.exp(-2 * t) / size, rate=SR, normalize=False),
+            mo.audio(0.5 * steady * np.exp(-2 * t) * fade / size, rate=SR, normalize=False),
         ]
     )
     return

@@ -1,5 +1,7 @@
 """The phasor helix: center of mass, the point cap and the figure."""
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -103,6 +105,13 @@ def test_render_helix_reads_out_the_center_of_mass() -> None:
     _, at_partial = render_helix(settings, 110.0)
     _, between = render_helix(settings, 125.25)
     assert readout(at_partial) > 10 * readout(between)
+
+
+def test_chapter_04_prints_the_readouts_of_the_default_chord() -> None:
+    values = [render_helix(Settings(), f)[1].rsplit("= ", 1)[1] for f in (160.0, 165.0, 170.0)]
+    chapter = Path(__file__).parent.parent / "docs/learn/04-dft-fft-and-phasors/README.md"
+    quoted = "{} at 160 Hz, {} at 165 Hz and {} at 170 Hz".format(*values)
+    assert quoted in chapter.read_text(encoding="utf-8")
 
 
 def test_the_layout_has_the_helix_slider_and_graph() -> None:

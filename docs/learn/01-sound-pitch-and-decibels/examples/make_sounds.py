@@ -35,9 +35,9 @@ def sounds() -> dict[str, Signal]:
         # Seven tones from 110 to 440 Hz, by equal differences and by equal ratios.
         "steps-same-hertz": in_a_row(*(tone(110 + 55 * k) for k in range(7))),
         "steps-same-ratio": in_a_row(*(tone(110 * 2 ** (k / 3)) for k in range(7))),
-        # Six tones up to the same amplitude, by equal differences and by 6 dB.
+        # Six tones from amplitude 0.1 to 0.6, by equal differences and by equal ratios (3.1 dB).
         "louder-same-pressure": in_a_row(*(tone(440, 0.1 * k) for k in range(1, 7))),
-        "louder-same-decibels": in_a_row(*(tone(440, 0.6 / 2 ** (5 - k)) for k in range(6))),
+        "louder-same-decibels": in_a_row(*(tone(440, 0.1 * 6 ** (k / 5)) for k in range(6))),
         # The low E, and what is left of it when a finger rests over a fret.
         "touch": in_a_row(
             *(string_note(LOW_E, [n for n in everything if n % m == 0]) for m in (1, 2, 3, 4))

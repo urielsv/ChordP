@@ -37,9 +37,13 @@ def add_levels(levels: list[float]) -> float:
 
 
 def string_note(f0: float, partials: list[int], seconds: float = 2.0) -> Signal:
-    """A decaying note made of the chosen partials of `f0`, with amplitudes 1/n."""
+    """A decaying note made of the chosen partials of `f0`, with amplitudes 1/n.
+
+    The last 0.05 s fade to silence. Without that you would hear a click at the end.
+    """
     t = np.arange(round(SR * seconds)) / SR
     y = np.zeros(len(t))
     for n in partials:
         y += np.sin(2 * np.pi * n * f0 * t) / n
-    return y * np.exp(-2 * t)
+    fade = np.minimum(1, (t[-1] - t) / 0.05)
+    return y * np.exp(-2 * t) * fade

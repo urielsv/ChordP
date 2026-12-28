@@ -131,7 +131,7 @@ $$e^{i\theta} = \cos\theta + i\sin\theta.$$
 
 This is **Euler's formula**. The point at angle $\theta$ on the unit circle is $e^{i\theta}$. (Regrouping the terms of an infinite sum needs care, but here it is allowed: the factorials make the lengths of the terms, $\theta^n/n!$, add up to a finite number.)
 
-There is a second way to see it, without series. Differentiate $z(\theta) = e^{i\theta}$ as you would any exponential:
+There is a second way to see it, as a motion. Differentiate the series of $z(\theta) = e^{i\theta}$ term by term. The derivative of $(i\theta)^n/n!$ is $i$ times $(i\theta)^{n-1}/(n-1)!$, the term before it, so the whole series comes out multiplied by $i$:
 
 $$z' = i\,z.$$
 
@@ -163,7 +163,7 @@ The vertical parts cancel at every moment, and the sum slides along the real axi
 
 $$\cos\theta = \tfrac12 e^{i\theta} + \tfrac12 e^{-i\theta}.$$
 
-This is the meaning of a *negative frequency*, which sounds absurd for a wave. For a phasor it is only the direction of the turn, and every real wave contains both directions in equal parts. Why prefer this to the real part? Because it is a sum. Sums go through products and averages without trouble, and chapter 04 multiplies and averages.
+This is the meaning of a *negative frequency*, which sounds absurd for a wave. For a phasor it is only the direction of the turn, and every real wave contains both directions in equal parts. Why prefer this to the real part? Because it is a sum. To multiply a sum by something, or to average it, you can treat each phasor separately and add the results. The real part does not allow that in a product: $i\cdot i = -1$, although the real part of each $i$ is 0. Chapter 04 multiplies and averages.
 
 ### Adding waves
 
@@ -187,7 +187,7 @@ There are three, which is 6 per second, the difference of the frequencies. These
 
 ### The average of a turning point
 
-First with an integral. The average of a phasor over one turn is the integral over the turn, divided by its length:
+First with an integral. The average of a phasor over one turn is the integral over the turn, divided by its length. Since the derivative of $e^{i\theta}$ is $i\,e^{i\theta}$, its integral is $e^{i\theta}/i$:
 
 $$\frac{1}{2\pi}\int_0^{2\pi} e^{i\theta}\,d\theta = \frac{1}{2\pi}\left[\frac{e^{i\theta}}{i}\right]_0^{2\pi} = \frac{1}{2\pi}\cdot\frac{1 - 1}{i} = 0.$$
 
@@ -306,7 +306,7 @@ $$(2 + i)^2 = 3 + 4i, \qquad (3 + 4i)(2 + i) = 6 - 4 + (3 + 8)i = 2 + 11i.$$
 
 In the same way $(2 - i)^3 = 2 - 11i$. So the formula says $x = (2 + i) + (2 - i) = 4$. The imaginary parts cancel at the last moment, like the vertical parts of our two phasors, and what is left is real.
 
-For more than two centuries they remained a device for calculating, without a picture. The plane with one real axis and one imaginary axis was presented by Caspar Wessel in 1797, and his subject was directions: he was looking for a way to calculate with segments that have a length and an angle. That is also our use. (The sources are the [MacTutor biography of Bombelli](https://mathshistory.st-andrews.ac.uk/Biographies/Bombelli/) and Arredondo's [history of complex numbers](https://arxiv.org/abs/1904.05927), which has the equation and Bombelli's table of rules.)
+For more than two centuries they remained a device for calculating, without a picture. The plane with one real axis and one imaginary axis was presented by Caspar Wessel in 1797, and his subject was directions: he was looking for a way to calculate with segments that have a length and an angle. That is also our use. (The sources are the [MacTutor biography of Bombelli](https://mathshistory.st-andrews.ac.uk/Biographies/Bombelli/) and the [history of complex numbers](https://arxiv.org/abs/1904.05927) by Arredondo and Ramírez, which has the equation and Bombelli's table of rules.)
 
 ### Side trip: how a humbucker cancels the hum
 
@@ -334,25 +334,35 @@ $(1 + i)^2 = 1 + 2i - 1 = 2i$. The number $1 + i$ has length $\sqrt2$ and angle 
 
 </details>
 
-**2.** Two microphones record the same tone with amplitude 1. In the second recording the tone is late by a third of a turn. What are the amplitude and the phase of the sum? Draw the arrows first.
+**2.** (a) Two microphones record the same tone with amplitude 1. In the second recording the tone is late by a third of a turn. What are the amplitude and the phase of the sum? Draw the arrows first. (b) Three waves have the same frequency and amplitude, with phases 0°, 120° and 240°. What is their sum? Answer without computing. What about 7 waves with phases $k\cdot360°/7$?
 
 <details markdown="1">
 <summary>Solution to exercise 2</summary>
 
-The arrows are 1 and $e^{-i2\pi/3} = -\frac12 - \frac{\sqrt3}{2}i$. The sum is $\frac12 - \frac{\sqrt3}2i$, of length 1 and angle −60°. In the drawing, the two arrows and their sum make a triangle with three equal sides.
+(a) The arrows are 1 and $e^{-i2\pi/3} = -\frac12 - \frac{\sqrt3}{2}i$. The sum is $\frac12 - \frac{\sqrt3}2i$, of length 1 and angle −60°. In the drawing, the two arrows and their sum make a triangle with three equal sides.
 
 Two copies of a tone are no louder than one. If you mix two microphones placed at different distances from an amplifier, each frequency gets its own angle, some get louder and some disappear. Exercise 8 follows this.
 
+(b) Zero in both cases. The starting points are spread evenly around the circle. Turn the picture by one step and the set of points doesn't change, so its sum doesn't change either, and only 0 stays in place when it is turned.
+
+This is the argument of the average, used on several waves at one instant and not on one wave at several instants.
+
 </details>
 
-**3.** Three waves have the same frequency and amplitude, with phases 0°, 120° and 240°. What is their sum? Answer without computing. What about 7 waves with phases $k\cdot360°/7$?
+**3.** Rebuild Euler's formula on paper, with the chapter closed. (a) Put $x = i\theta$ in the series of $e^x$, up to $x^5$, and separate the terms with $i$ from the others. Which two functions are they? (b) Differentiate your terms one by one, and show that the derivative is $i$ times the series. (c) Now forget the series and keep only $z' = iz$, with $z = 1$ at $\theta = 0$. Write $z = a + bi$, find $a'$ and $b'$, and show that $a^2 + b^2$ never changes. What does that say about the point?
 
 <details markdown="1">
 <summary>Solution to exercise 3</summary>
 
-Zero in both cases. The starting points are spread evenly around the circle. Turn the picture by one step and the set of points doesn't change, so its sum doesn't change either, and only 0 stays in place when it is turned.
+(a) The powers of $i$ are $1, i, -1, -i, 1, i$. The terms without $i$ are $1 - \theta^2/2! + \theta^4/4!$, the start of the cosine. Those with $i$ are $\theta - \theta^3/3! + \theta^5/5!$, the start of the sine.
 
-This is the argument of the average, used on several waves at one instant and not on one wave at several instants.
+(b) The terms $1,\ i\theta,\ -\theta^2/2,\ -i\theta^3/6,\ \theta^4/24, \dots$ have the derivatives $0,\ i,\ -\theta,\ -i\theta^2/2,\ \theta^3/6, \dots$ Take $i$ out and $1,\ i\theta,\ -\theta^2/2,\ -i\theta^3/6, \dots$ is left, the same series.
+
+(c) $iz = -b + ai$, so $a' = -b$ and $b' = a$. Then
+
+$$(a^2 + b^2)' = 2aa' + 2bb' = -2ab + 2ab = 0.$$
+
+It starts at 1 and stays at 1, so the point never leaves the unit circle. To check the two rules, put in $a = \cos\theta$ and $b = \sin\theta$: they are the derivatives you know.
 
 </details>
 

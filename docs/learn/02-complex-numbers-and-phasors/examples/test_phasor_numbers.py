@@ -1,7 +1,7 @@
 """The numbers printed in chapter 02: the example by hand, the text and the exercises."""
 
 from cmath import exp, pi
-from math import degrees, radians, sqrt
+from math import degrees, factorial, radians, sqrt
 
 import numpy as np
 import pytest
@@ -87,8 +87,12 @@ def test_exercises() -> None:
     # 2
     amplitude, phase = add_waves([(1, 0), (1, radians(-120))])
     assert (amplitude, degrees(phase)) == pytest.approx((1, -60))
-    # 3
-    assert abs(sum(exp(2j * pi * k / 3) for k in range(3))) < 1e-12
+    for waves_around in (3, 7):
+        assert abs(sum(exp(2j * pi * k / waves_around) for k in range(waves_around))) < 1e-12
+    # 3: the derivative of the series, term by term, is i times the series.
+    series = np.array([1j**n / factorial(n) for n in range(20)])
+    derivative = series[1:] * np.arange(1, 20)
+    np.testing.assert_allclose(derivative, 1j * series[:-1], atol=1e-15)
     # 4
     np.testing.assert_allclose(
         np.sin(0.7 + 0.4), np.sin(0.7) * np.cos(0.4) + np.cos(0.7) * np.sin(0.4)
