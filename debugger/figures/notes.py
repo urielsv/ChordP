@@ -203,7 +203,7 @@ LADDERS = (  # name, ratio to A2 as two whole numbers
 def partial_ladders(seed: int) -> go.Figure:
     """The partials of A2 (110 Hz) over those of five other notes. Nothing here is random."""
     fig = go.Figure()
-    f = np.arange(1, 13) * 110.0
+    f = np.arange(1, 13, dtype=np.float64) * 110.0
     x, y = _stems(f, np.full(12, -0.5), np.full(12, len(LADDERS) - 0.5))
     fig.add_trace(go.Scatter(x=x, y=y, mode="lines", name="partials of A2", showlegend=False))
     fig.update_traces(line={"color": "#dcdbd6", "width": 1})

@@ -27,7 +27,7 @@ def implied_note(chord: Sequence[int]) -> Fraction:
     """The best f0 that nobody plays. The chord is one sine per note, as whole-number ratios."""
 
     def score(f0: Fraction) -> float:
-        return sum(1 / (tone / f0) for tone in chord if (tone / f0).denominator == 1)
+        return float(sum(f0 / tone for tone in chord if (tone / f0).denominator == 1))
 
     candidates = {Fraction(tone, n) for tone in chord for n in range(2, 21)} - set(chord)
     return max(candidates, key=score)

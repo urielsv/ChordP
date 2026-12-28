@@ -144,6 +144,12 @@ A local maximum of a magnitude spectrum, with its frequency refined by a parabol
 **Harmonic summation**:
 Scoring a **Candidate** $f_0$ by adding the **Spectral peaks** near $f_0, 2f_0, 3f_0, \dots$, each with a weight.
 
+**Harmonic series**:
+The multiples $f_0, 2f_0, 3f_0, \dots$ of one frequency. The **Partials** of a string lie close to it.
+
+**Octave ambiguity**:
+All the **Partials** of a note one octave above another fall on those of the lower one, so one spectrum may not say if the upper one was played.
+
 **Candidate**:
 A frequency that could be the $f_0$ of a note. The grid of candidates spans the range of the guitar in steps of 10 cents.
 
@@ -156,6 +162,9 @@ Removing from the spectrum a share of the **Partials** of a note just found, bef
 
 **Partial tolerance**:
 How far, in **Cents**, a **Spectral peak** may be from $n f_0$ and still count as partial $n$ of a **Candidate**. Not the matching tolerance of the **Evaluation bench**.
+
+**Virtual pitch**:
+A pitch heard, or scored by **Harmonic summation**, at an $f_0$ where the sound has no **Partial**.
 
 **Polyphony**:
 How many **Notes** sound at once. The note stage estimates it: it stops at the first note that does not raise its score.

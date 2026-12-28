@@ -16,6 +16,9 @@ nav = [
   { "III. The guitar" = [
     { "07. String physics and Karplus-Strong" = "learn/07-string-physics-and-karplus-strong/README.md" },
   ] },
+  { "IV. From spectrum to notes" = [
+    { "11. The harmonic series and octave ambiguity" = "learn/11-harmonic-series-and-octave-ambiguity/README.md" },
+  ] },
   { "Glossary" = "glossary.md" },
 ]
 extra_javascript = [

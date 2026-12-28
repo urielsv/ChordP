@@ -2,6 +2,7 @@
 
 import math
 import wave
+from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
 
@@ -10,6 +11,11 @@ import pytest
 from make_sounds import SR, main, sounds
 from scores import implied_note, largest_partial, product_score, repeat_score, shared_partials
 from two_notes import Peaks, cancel, find_notes, salience, string, together
+
+from chordp.dsp.stft import StftConfig, stft
+from chordp.pitch.notes import NoteConfig, frame_rms, harmonic_summation, partial_weights
+from chordp.pitch.peaks import nearest_note
+from chordp.synth.chord import ChordConfig, render_chord
 
 CANDIDATES = [55, 110, 165, 220, 330, 440]
 A2_E3 = together(string(110, 24), string(165, 18))
@@ -26,7 +32,7 @@ def test_two_notes_by_hand() -> None:
     assert list(left.values()) == pytest.approx([0, 18, 6, 11.33, 4.5, 6, 4.5], abs=0.01)
     assert saliences(left) == [7.5, 7.9, 26.79, 9.75, 13.58, 4.5]
     last = cancel(left, 165)
-    assert max(saliences(last)) == saliences(last)[3] == 9.38
+    assert saliences(last) == [1.5, 6.01, 5.01, 9.38, 7.35, 4.5]
     s1, s2, s3 = 37.17, 26.79, 9.38
     assert (s1 + s2) / 2**0.67 == pytest.approx(40.2, abs=0.01)
     assert (s1 + s2 + s3) / 3**0.67 == pytest.approx(35.1, abs=0.05)
@@ -159,6 +165,9 @@ def test_exercise_5() -> None:
     }
     assert all(found[h] == [110] for h in range(25))
     assert all(found[h] == [220] for h in range(25, 61))
+    peaks = together(string(110, 24), string(220, 25))
+    assert salience(peaks, 220) == pytest.approx(50.6, abs=0.05)
+    assert salience(cancel(peaks, 220), 110) == pytest.approx(29.0, abs=0.05)
 
 
 def by_prediction(peaks: Peaks, f0: int) -> Peaks:
@@ -182,6 +191,31 @@ def test_exercise_6() -> None:
 def test_exercise_7() -> None:
     from_the_middle = {110 * n: 24 / n for n in (1, 3, 5, 7)}  # A2 without its even partials
     assert together(from_the_middle, string(220, 12)) == string(110, 24, partials=8)
+
+
+def test_the_real_stage() -> None:
+    """The predictions of "Try it": which notes, and the salience of the second over the first."""
+
+    def run(positions: tuple[tuple[int, int], ...], **settings: float) -> tuple[list[int], float]:
+        y, _ = render_chord(ChordConfig(positions, duration=2.0), sr=22050, seed=0)
+        spectrum = frame_rms(np.abs(stft(y, 22050, StftConfig(n_fft=8192, center=False))))
+        frequencies = np.arange(len(spectrum)) * 22050 / 8192
+        found = harmonic_summation(spectrum, frequencies, replace(NoteConfig(), **settings))
+        first, second = found.iterations[:2]
+        notes = [nearest_note(f)[0] for f in found.frequencies]
+        return notes, second.peak_salience / first.peak_salience
+
+    a2, a3 = (1, 0), (3, 2)
+    assert run((a2,)) == ([45], pytest.approx(0.51, abs=0.02))
+    assert run((a2, a3)) == ([45, 57], pytest.approx(0.74, abs=0.02))
+    assert run((a2,), polyphony_exponent=0.5)[0] == [45, 57, 64]
+    e_major = ((0, 0), (1, 2), (2, 2), (3, 1), (4, 0), (5, 0))
+    assert run(e_major)[0] == [40, 47, 52, 56]  # E2 B2 E3 G#3: neither B3 nor E4
+
+
+def test_the_weights_of_the_paper() -> None:
+    g = partial_weights(np.full(1, 110.0), NoteConfig())[0]
+    assert g[[0, 1, 9, 19]] == pytest.approx([0.377, 0.300, 0.114, 0.064], abs=0.0005)
 
 
 def test_the_script_writes_every_sound(tmp_path: Path) -> None:

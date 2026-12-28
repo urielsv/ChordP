@@ -11,7 +11,13 @@ with app.setup:
     import numpy as np
 
     sys.path.insert(0, str(Path(__file__).parent.parent / "examples"))
-    from two_notes import cancel, find_notes, salience, string, together
+    from two_notes import (  # pyright: ignore[reportMissingImports]
+        cancel,
+        find_notes,
+        salience,
+        string,
+        together,
+    )
 
     SR = 44100
     NAMES = {55: "A1", 110: "A2", 165: "E3", 220: "A3", 330: "E4", 440: "A4"}
