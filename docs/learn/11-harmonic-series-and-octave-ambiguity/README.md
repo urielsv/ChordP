@@ -308,7 +308,7 @@ So fusion follows the same order as our two tables: the share of partials that c
 
 **It is tempting to conclude that these pairs please us because they fuse. The same study says no.** The Boston listeners fused the octave most but didn't rate it the most pleasant. The Tsimane' fused the same pairs and showed no preference for them. Blending seems to come from how ears take sounds apart, and pleasantness needs something more, part of it learned.
 
-How solid is this? It is one careful study, with two groups, synthetic and sung notes and control tasks, and with synthetic notes the octave fused most in both groups. Sung notes are less clear. There the octave still came first for the Tsimane', but in Boston the paper only reports that it fused more than the pairs right beside it, and the Boston listeners fused less in general. The Tsimane' fused more in general. It also agrees with your own experiment only on average. One person with four files can get anything.
+How solid is this? It is one careful study, with two groups, synthetic and sung notes and control tasks, and with synthetic notes the octave fused most in both groups. With sung notes the octave fused more than its neighbours in both groups, and the Tsimane' fused sung and synthetic notes alike, with the octave strongest for both kinds of notes. The Boston listeners fused sung notes less, and the Tsimane' fused more in general. It also agrees with your own experiment only on average. One person with four files can get anything.
 
 Your ears had two ways out that our method lacks. Notes that start together belong together, and so do partials that are in tune with each other.
 
@@ -520,16 +520,16 @@ And this is what 0.70 would buy. Draw single strings, with no chord at all, and 
 | partials that fall as $n^{-0.7}$ to $n^{-1.3}$ | 18 of 96 | 0 of 96 |
 | $1/n$, each partial changed at random by about 30 % | 45 of 144 | 14 of 144 |
 
-The ideal strings need an exponent of 0.663. Ours is only 0.007 above that, and strings that are a little less ideal cross the line.
+The ideal strings need at least 0.663 to stay one note. Ours is only 0.007 above that, and strings that are a little less ideal cross the line.
 
-We first chose 0.67 as the lowest value that keeps the ideal strings whole (at 0.66, ten of them split). We keep it, in spite of the second table, because of chords. On movable chord shapes made for development, with seeds that are in none of these tables, 0.70 lowers the additive $F$ from 0.938 to 0.907 and the recall of 6-note chords from 84.4 to 77.8 %. We saw the first table for both values, and it was not used to choose. Synthetic strings can't settle this. The value has to be measured again on recordings of a real guitar.
+We first chose 0.67 as the lowest value that keeps the ideal strings whole (at 0.66, ten of them split). We keep it, in spite of the second table, because of chords. On movable chord shapes made for development, with seeds that are in none of these tables, 0.70 lowers the additive $F$ from 0.938 to 0.907 and the recall of 6-note chords from 84.4 to 77.8 %. We saw the bench table above for both values, and it was not used to choose. Synthetic strings can't settle this. The value has to be measured again on recordings of a real guitar.
 
 ### What it misses and what it invents
 
 - **Additive:** every chord of up to four notes on the bench is found whole. In chords of five and six notes, 85 and 82 % of the notes are found, and nothing is invented. In 83 of the 84 misses, every partial that we would score of the lost note lies within 35 cents of a partial of a lower string. The other one is a detuned B3, with a single partial that is 35.9 cents away.
 - **One string, Karplus-Strong:** always found, with about nine invented notes for every ten strings. Two in three of those are octaves.
 
-The invented octaves come from the synth more than from the method. A pluck of white noise gives all partials the same strength on average, and each one a random factor. A drawn string with 20 equal partials and *no* randomness is already reported with an octave, and one with $1/n$ is not. Randomness adds to it: of 200 drawn strings at 110 Hz with random strengths around $1/n$, 60 % came out as one note. A real pluck excites high partials less than low ones, so real strings should fall between the two synths. We will know with recordings, in a later phase.
+The invented octaves come from the synth more than from the method. A pluck of white noise gives all partials the same strength on average, and each one a random factor. A drawn string with 20 equal partials and *no* randomness is already reported with an octave, and one with $1/n$ is not. Randomness adds to it. The drawn strings of the table above varied by about 30 %. White noise makes each partial vary by about 50 %, and with that much, 74 of 200 strings with $1/n$ on average, all at 110 Hz, split. A real pluck excites high partials less than low ones, so real strings should fall between the two synths. We will know with recordings, in a later phase.
 
 On random voicings, five new seeds, additive scores 98 / 99 % and Karplus-Strong 93 / 75 %.
 
