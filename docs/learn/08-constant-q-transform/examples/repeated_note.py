@@ -4,6 +4,7 @@ uv run python docs/learn/08-constant-q-transform/examples/repeated_note.py
 """
 
 import numpy as np
+from low_thirds import faded
 
 from chordp.dsp.cqt import CqtConfig, cqt_kernel
 from chordp.dsp.stft import RealArray
@@ -38,9 +39,17 @@ def as_loudness(level: RealArray, n_samples: int) -> RealArray:
     return volume * sine(440.0, sr=SR, duration=n_samples / SR)
 
 
-if __name__ == "__main__":
+def listening_clip() -> RealArray:
+    """The string, then a tone as loud as the E2 bin, then one as loud as the E5 bin.
+
+    Only the ends of the three parts are faded. The strikes inside stay as sharp as they are.
+    """
     clip = repeated_note()
     parts = [clip / np.abs(clip).max()]
     parts += [as_loudness(level, len(clip)) for level in bin_levels(clip).values()]
-    write_wav("repeated-note.wav", 0.8 * np.concatenate(parts), sr=SR)
+    return 0.8 * np.concatenate([faded(part) for part in parts])
+
+
+if __name__ == "__main__":
+    write_wav("repeated-note.wav", listening_clip(), sr=SR)
     print("repeated-note.wav: the string, then the E2 bin, then the E5 bin (2 s each)")
